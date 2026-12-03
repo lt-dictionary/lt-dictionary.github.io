@@ -26,13 +26,13 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: ilia-shi/lt-dictionary
+          repository: lt-dictionary/lt-dictionary
           ref: ${{ steps.lock.outputs.dictionary }}
           path: data/lt-dictionary
 
       - uses: actions/checkout@v7
         with:
-          repository: ilia-shi/lt-categories
+          repository: lt-dictionary/lt-categories
           ref: ${{ steps.lock.outputs.categories }}
           path: data/lt-categories
 

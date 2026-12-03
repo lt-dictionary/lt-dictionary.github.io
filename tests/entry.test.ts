@@ -228,7 +228,7 @@ describe('unverified entries and sources', () => {
 describe('footer', () => {
 	test('the page of výras links the data repository and Wiktionary and names CC0 1.0', () => {
 		const footer = pageOf('noun/vyras.html').split('<footer class="site-footer">')[1].split('</footer>')[0];
-		expect(footer).toContain('<a href="https://github.com/ilia-shi/lt-dictionary">');
+		expect(footer).toContain('<a href="https://github.com/lt-dictionary/lt-dictionary">');
 		expect(footer).toContain('<a href="https://en.wiktionary.org">');
 		expect(footer).toContain('CC0 1.0');
 	});

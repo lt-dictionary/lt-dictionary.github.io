@@ -35,7 +35,7 @@ test.describe('with JavaScript turned off', () => {
 		await page.goto('adjective/aiskus.html');
 		await expect(page.locator('h1')).toHaveText('aiškùs');
 		await expect(page.locator('table')).toHaveCount(4);
-		await expect(page.locator('footer a[href="https://github.com/ilia-shi/lt-dictionary"]')).toBeVisible();
+		await expect(page.locator('footer a[href="https://github.com/lt-dictionary/lt-dictionary"]')).toBeVisible();
 	});
 });
 

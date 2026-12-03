@@ -1,6 +1,6 @@
 /**
- * Writes the static website from the two public releases: the dictionary (ilia-shi/lt-dictionary)
- * and the categories (ilia-shi/lt-categories).
+ * Writes the static website from the two public releases: the dictionary (lt-dictionary/lt-dictionary)
+ * and the categories (lt-dictionary/lt-categories).
  *
  * Run with:  make website-build   (builds the releases first)
  * Directly:  node .tmp/build.mjs <dictionary folder> <categories folder> <output folder> [--base-url=https://...]

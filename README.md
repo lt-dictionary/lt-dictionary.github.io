@@ -1,6 +1,6 @@
-# lt-dictionary-website
+# lt-dictionary.github.io
 
-The static website of a Lithuanian dictionary of inflected forms, published at <https://ilia-shi.github.io/lt-dictionary-website/>.
+The static website of a Lithuanian dictionary of inflected forms, published at <https://lt-dictionary.github.io/>.
 
 Every page is plain HTML and CSS and works without JavaScript, opened from a server or from disk.
 
@@ -8,8 +8,8 @@ Every page is plain HTML and CSS and works without JavaScript, opened from a ser
 
 The website builds from two data repositories:
 
-- [ilia-shi/lt-dictionary](https://github.com/ilia-shi/lt-dictionary): one JSON file per entry with its paradigm tables.
-- [ilia-shi/lt-categories](https://github.com/ilia-shi/lt-categories): categories of words, such as months or colours.
+- [lt-dictionary/lt-dictionary](https://github.com/lt-dictionary/lt-dictionary): one JSON file per entry with its paradigm tables.
+- [lt-dictionary/lt-categories](https://github.com/lt-dictionary/lt-categories): categories of words, such as months or colours.
 
 `data.lock.json` names the commit of each data repository that the site is built from. A change of the data changes that file, and the push builds and deploys the site.
 
@@ -18,8 +18,8 @@ The website builds from two data repositories:
 Node.js 24 or later.
 
 ```sh
-git clone https://github.com/ilia-shi/lt-dictionary data/lt-dictionary
-git clone https://github.com/ilia-shi/lt-categories data/lt-categories
+git clone https://github.com/lt-dictionary/lt-dictionary data/lt-dictionary
+git clone https://github.com/lt-dictionary/lt-categories data/lt-categories
 npm ci
 npm run build
 ```

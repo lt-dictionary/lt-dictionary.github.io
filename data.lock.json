@@ -1,10 +1,10 @@
 {
 	"lt-dictionary": {
-		"repository": "ilia-shi/lt-dictionary",
-		"commit": "3f38a1369f90c7264dfd0c4161806073410eb3e2"
+		"repository": "lt-dictionary/lt-dictionary",
+		"commit": "396093cd0fca9ab492379972f4215d9771d3856a"
 	},
 	"lt-categories": {
-		"repository": "ilia-shi/lt-categories",
-		"commit": "772e467cb7b586b2807a46b2b3a212b603e44347"
+		"repository": "lt-dictionary/lt-categories",
+		"commit": "fbb710938910b8e9b6697796dc7761c8be2aef06"
 	}
 }

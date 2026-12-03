@@ -1,6 +1,6 @@
 /**
- * The shapes the website reads from the public releases (ilia-shi/lt-dictionary and
- * ilia-shi/lt-categories). Written here rather than imported, so the website builds from the two
+ * The shapes the website reads from the public releases (lt-dictionary/lt-dictionary and
+ * lt-dictionary/lt-categories). Written here rather than imported, so the website builds from the two
  * data repositories alone. The usage fields are optional: the first release has none of them.
  */
 

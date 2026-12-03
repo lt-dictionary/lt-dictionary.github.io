@@ -50,7 +50,7 @@ export function href(from: string, to: string): string {
 
 export const SITE_NAME = 'Lithuanian dictionary';
 
-export const DATA_REPOSITORY = 'https://github.com/ilia-shi/lt-dictionary';
+export const DATA_REPOSITORY = 'https://github.com/lt-dictionary/lt-dictionary';
 
 /** Credits the data on every page: the release is CC0, and its forms were partly checked against Wiktionary. */
 const FOOTER = html`<footer class="site-footer">
