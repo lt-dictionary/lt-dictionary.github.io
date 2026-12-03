@@ -1,0 +1,22 @@
+{
+	"key": "noun/suo",
+	"id": "fixture-noun-suo",
+	"pos": "noun",
+	"baseForm": "šuõ",
+	"plain": "šuo",
+	"facts": [
+		{
+			"key": "masculine"
+		}
+	],
+	"tables": [],
+	"participles": [],
+	"idioms": [],
+	"categories": [
+		{
+			"id": "pets",
+			"scheme": "topic",
+			"position": 1
+		}
+	]
+}

@@ -1,0 +1,67 @@
+{
+	"key": "adjective/aiskus",
+	"id": "fixture-adjective-aiskus",
+	"pos": "adjective",
+	"baseForm": "aiškùs",
+	"plain": "aiškus",
+	"facts": [],
+	"tables": [
+		{
+			"title": "declension",
+			"titleText": null,
+			"rows": [
+				"nominative",
+				"genitive"
+			],
+			"columns": [
+				"masculine.singular",
+				"feminine.singular"
+			],
+			"cells": {
+				"masculine.singular": {
+					"nominative": "aiškùs",
+					"genitive": "aiškaũs"
+				},
+				"feminine.singular": {
+					"nominative": "aiškì",
+					"genitive": "aiškiõs"
+				}
+			}
+		}
+	],
+	"participles": [],
+	"idioms": [],
+	"categories": [],
+	"translations": {
+		"ru": [
+			"ясный"
+		],
+		"en": [
+			"clear"
+		],
+		"de": [
+			"klar"
+		]
+	},
+	"senses": [
+		{
+			"text": "",
+			"translations": {
+				"en": "clear, distinct"
+			},
+			"examples": [
+				{
+					"label": [
+						"masculine",
+						"singular",
+						"nominative"
+					],
+					"text": "Ryt bus áiškus oras",
+					"translations": {
+						"en": "The weather will be clear tomorrow"
+					}
+				}
+			]
+		}
+	]
+}

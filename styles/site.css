@@ -1,0 +1,248 @@
+/* Sizes in rem follow the reader's browser font size; colours keep text at 4.5:1 or more and borders and focus rings at 3:1 or more in both schemes. */
+:root {
+	--text: #111;
+	--muted: #4a4a4a;
+	--background: #fff;
+	--line: #767676;
+	--link: #0645ad;
+	--focus: #0645ad;
+	--band: #f2f2f2;
+	color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--text: #eee;
+		--muted: #c4c4c4;
+		--background: #121212;
+		--line: #8f8f8f;
+		--link: #8ab4f8;
+		--focus: #8ab4f8;
+		--band: #1e1e1e;
+	}
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0 auto;
+	max-width: 42rem;
+	padding: 0 1rem 3rem;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-size: 1rem;
+	line-height: 1.5;
+	color: var(--text);
+	background: var(--background);
+	overflow-wrap: break-word;
+}
+
+a {
+	color: var(--link);
+	text-decoration: underline;
+}
+
+a:focus-visible,
+[tabindex]:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.skip {
+	position: absolute;
+	left: -100vw;
+	top: 0;
+	padding: 0.5rem 1rem;
+	background: var(--background);
+}
+
+.skip:focus {
+	left: 1rem;
+}
+
+h1 {
+	font-size: 2rem;
+	line-height: 1.2;
+	margin: 1rem 0 0.25rem;
+}
+
+h1:focus {
+	outline: none;
+}
+
+h2 {
+	font-size: 1.25rem;
+	margin: 2rem 0 0.5rem;
+	border-bottom: 1px solid var(--line);
+}
+
+.note,
+.facts {
+	color: var(--muted);
+}
+
+.crumbs {
+	list-style: none;
+	margin: 0;
+	padding: 0.75rem 0;
+}
+
+.crumbs li {
+	display: inline;
+}
+
+.crumbs li + li::before {
+	content: ' / ';
+	color: var(--muted);
+}
+
+.crumbs a {
+	display: inline-block;
+	padding: 0.25rem 0;
+}
+
+.letters {
+	list-style: none;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+}
+
+/* Margins, not flex `gap`: flex gap arrived in Chrome 84 and Safari 14.1, after the target browsers. */
+.letters li {
+	margin: 0 0.5rem 0.5rem 0;
+}
+
+.letters a {
+	display: inline-block;
+	min-width: 2.75rem;
+	padding: 0.5rem;
+	text-align: center;
+	font-size: 1.25rem;
+	border: 1px solid var(--line);
+}
+
+.entries {
+	padding-left: 1.25rem;
+}
+
+.entries li {
+	padding: 0.25rem 0;
+}
+
+.translations,
+.glosses {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 0.75rem;
+	margin: 0.5rem 0;
+}
+
+.translations dt,
+.glosses dt {
+	color: var(--muted);
+}
+
+.translations dd,
+.glosses dd {
+	margin: 0;
+}
+
+.glosses abbr {
+	text-decoration: none;
+}
+
+.senses > li {
+	margin-bottom: 1rem;
+}
+
+.senses p,
+.examples p {
+	margin: 0.25rem 0;
+}
+
+.examples {
+	list-style: none;
+	padding-left: 0;
+}
+
+.examples li {
+	margin: 0.75rem 0;
+	padding-left: 0.75rem;
+	border-left: 3px solid var(--line);
+}
+
+.table-scroll {
+	overflow-x: auto;
+	margin: 1rem 0;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+caption {
+	text-align: left;
+	font-weight: bold;
+	padding-bottom: 0.25rem;
+}
+
+th,
+td {
+	border: 1px solid var(--line);
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+	vertical-align: top;
+}
+
+thead th,
+tbody th {
+	background: var(--band);
+	font-weight: normal;
+}
+
+tbody th .note {
+	display: block;
+	font-size: 0.875rem;
+}
+
+.categories {
+	margin: 0.25rem 0 0;
+	color: var(--muted);
+}
+
+.unverified {
+	margin: 0.25rem 0 0;
+	color: var(--muted);
+	font-style: italic;
+}
+
+.attribution {
+	margin: 0.5rem 0 0;
+	font-size: 0.875rem;
+	color: var(--muted);
+}
+
+.categories-list,
+.members {
+	padding-left: 1.25rem;
+}
+
+.categories-list li,
+.members li {
+	padding: 0.25rem 0;
+}
+
+.members span {
+	color: var(--muted);
+}
+
+.site-footer {
+	margin-top: 3rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--line);
+	font-size: 0.875rem;
+	color: var(--muted);
+}

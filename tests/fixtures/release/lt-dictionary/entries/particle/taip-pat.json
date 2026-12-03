@@ -1,0 +1,17 @@
+{
+	"key": "particle/taip-pat",
+	"id": "fixture-particle-taip-pat",
+	"pos": "particle",
+	"baseForm": "taĩp pàt",
+	"plain": "taip pat",
+	"facts": [],
+	"tables": [],
+	"participles": [],
+	"idioms": [],
+	"categories": [],
+	"translations": {
+		"en": [
+			"also"
+		]
+	}
+}

@@ -1,0 +1,39 @@
+{
+	"key": "verb/ryskinti",
+	"id": "fixture-verb-ryskinti",
+	"pos": "verb",
+	"baseForm": "rỹškinti",
+	"plain": "ryškinti",
+	"facts": [],
+	"tables": [
+		{
+			"title": "conjugation",
+			"titleText": null,
+			"rows": [
+				"firstSingular"
+			],
+			"columns": [
+				"present"
+			],
+			"cells": {
+				"present": {
+					"firstSingular": "rỹškinu"
+				}
+			}
+		}
+	],
+	"participles": [],
+	"idioms": [],
+	"categories": [],
+	"synonyms": [
+		{
+			"text": "aiškinti",
+			"entry": "verb/aiskinti",
+			"translations": {}
+		},
+		{
+			"text": "išrỹškinti",
+			"translations": {}
+		}
+	]
+}

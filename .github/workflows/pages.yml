@@ -1,0 +1,77 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # data.lock.json pins the data commits, so the site is rebuilt exactly when they change.
+      - id: lock
+        run: |
+          echo "dictionary=$(jq -r '."lt-dictionary".commit' data.lock.json)" >> "$GITHUB_OUTPUT"
+          echo "categories=$(jq -r '."lt-categories".commit' data.lock.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ilia-shi/lt-dictionary
+          ref: ${{ steps.lock.outputs.dictionary }}
+          path: data/lt-dictionary
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ilia-shi/lt-categories
+          ref: ${{ steps.lock.outputs.categories }}
+          path: data/lt-categories
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Gives the published address, which canonical links and the sitemap need.
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm run build
+        env:
+          WEBSITE_BASE_URL: ${{ steps.pages.outputs.base_url }}
+
+      - run: npm run check:static
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run check:browser
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          # Since v4 dotfiles are left out unless asked for; .nojekyll is part of the built site.
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

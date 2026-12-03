@@ -1,0 +1,20 @@
+{
+	"key": "participle/uzimtas",
+	"id": "fixture-participle-uzimtas",
+	"pos": "participle",
+	"baseForm": "ùžimtas",
+	"plain": "užimtas",
+	"facts": [
+		{
+			"key": "past-passive"
+		},
+		{
+			"key": "derivedFrom",
+			"text": "užim̃ti"
+		}
+	],
+	"tables": [],
+	"participles": [],
+	"idioms": [],
+	"categories": []
+}

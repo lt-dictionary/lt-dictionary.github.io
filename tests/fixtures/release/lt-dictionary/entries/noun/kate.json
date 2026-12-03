@@ -1,0 +1,27 @@
+{
+	"key": "noun/kate",
+	"id": "fixture-noun-kate",
+	"pos": "noun",
+	"baseForm": "katė̃",
+	"plain": "katė",
+	"facts": [
+		{
+			"key": "feminine"
+		}
+	],
+	"tables": [],
+	"participles": [],
+	"idioms": [],
+	"categories": [
+		{
+			"id": "pets",
+			"scheme": "topic",
+			"position": 2
+		}
+	],
+	"translations": {
+		"en": [
+			"cat"
+		]
+	}
+}

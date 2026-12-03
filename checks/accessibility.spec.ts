@@ -1,0 +1,68 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+import { CHECKED_PAGES } from './pages';
+
+const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const violationsOf = async (page: import('@playwright/test').Page) =>
+	(await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+
+for (const path of CHECKED_PAGES) {
+	test(`${path} has no WCAG 2.2 AA violations axe can find`, async ({ page }) => {
+		await page.goto(path);
+		expect(await violationsOf(page)).toEqual([]);
+	});
+
+	test(`${path} has no WCAG 2.2 AA violations in the dark scheme`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.goto(path);
+		expect(await violationsOf(page)).toEqual([]);
+	});
+}
+
+test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
+	const response = await page.goto('adjective/aiskuss.html');
+	expect(response?.status()).toBe(404);
+	expect(await violationsOf(page)).toEqual([]);
+});
+
+test('axe reports a link with no text', async ({ page }) => {
+	await page.setContent('<!doctype html><html lang="en"><title>t</title><main><a href="x.html"></a></main></html>');
+	expect((await violationsOf(page)).some((v) => v.startsWith('link-name'))).toBe(true);
+});
+
+test('the first Tab focuses the skip link, which moves focus to the heading', async ({ page }) => {
+	await page.goto('adjective/aiskus.html');
+	await page.keyboard.press('Tab');
+	const skip = page.locator('a.skip');
+	await expect(skip).toBeFocused();
+	await expect(skip).toBeInViewport();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('h1#content')).toBeFocused();
+});
+
+test('the Lithuanian heading and forms are marked with their language', async ({ page }) => {
+	await page.goto('adjective/aiskus.html');
+	await expect(page.locator('h1[lang="lt"]')).toHaveText('aiškùs');
+	await expect(page.locator('td[lang="lt"]', { hasText: 'aiškùs' }).first()).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('headings start with the base form and skip no level', async ({ page }) => {
+	await page.goto('adjective/aiskus.html');
+	const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((nodes) => nodes.map((n) => Number(n.tagName[1])));
+	expect(levels[0]).toBe(1);
+	expect(levels.filter((level) => level === 1)).toHaveLength(1);
+	for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+});
+
+test('text grows with the browser font size and nothing overlaps at 200%', async ({ page }) => {
+	await page.goto('verb/ryskinti.html');
+	const before = await page.locator('main p').first().evaluate((p) => getComputedStyle(p).fontSize);
+	await page.addStyleTag({ content: 'html { font-size: 200% }' });
+	const after = await page.locator('main p').first().evaluate((p) => getComputedStyle(p).fontSize);
+	expect(parseFloat(after)).toBeCloseTo(parseFloat(before) * 2, 0);
+	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+	expect(overflow).toBeLessThanOrEqual(0);
+});
