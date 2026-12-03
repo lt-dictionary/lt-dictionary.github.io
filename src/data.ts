@@ -31,9 +31,6 @@ export type Related = { text: string; entry?: string; translations: Translations
 export type Participle = { text: string; type: string; entry: string };
 export type Idiom = { text: string; entry: string };
 
-/** A source with a URL that some translation or sense of the entry comes from. `page`: the entry's page at that source. */
-export type Attribution = { name: string; url: string; license?: string; licenseUrl?: string; page?: string };
-
 /** `source`: the name of the sense's source. `case`: the case key a sense of a preposition is used with. */
 export type Sense = { text: string; translations: Record<string, string>; source?: { name: string }; case?: string; examples: Example[] };
 
@@ -48,6 +45,8 @@ export type ReleaseEntry = {
 	baseForm: string;
 	/** The base form without stress marks, letter case kept. */
 	plain: string;
+	/** Whether a person confirmed every fact the forms were generated from. */
+	checked: boolean;
 	facts: Fact[];
 	tables: Table[];
 	participles: Participle[];
@@ -60,14 +59,13 @@ export type ReleaseEntry = {
 	collocations?: string[];
 	synonyms?: Related[];
 	antonyms?: Related[];
-	attributions?: Attribution[];
 	unverified?: boolean;
 };
 
 /** What a page renders: a release entry with every usage field present, empty when the release has none. */
 export type Display = Required<ReleaseEntry>;
 
-export type Entry = { key: string; baseForm: string; plain: string; unverified: boolean; display: Display };
+export type Entry = { key: string; baseForm: string; plain: string; unverified: boolean; checked: boolean; display: Display };
 
 export type Names = { en: string; ru: string; lt: string };
 

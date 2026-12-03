@@ -4,6 +4,7 @@
 	"pos": "participle",
 	"baseForm": "ùžimtas",
 	"plain": "užimtas",
+	"checked": false,
 	"facts": [
 		{
 			"key": "past-passive"

@@ -2,14 +2,17 @@ import { partOfSpeech } from '../labels';
 import { type Crumb, href, html, page, SITE_NAME } from '../html';
 import { entryPath } from './entry';
 
-/** `unverified`: none of the entry's translations comes from a published or reviewed source. */
-export type ListedEntry = { key: string; baseForm: string; unverified?: boolean };
+/** `unverified`: none of the entry's translations comes from a published or reviewed source. `checked`: a person confirmed every fact its forms come from. */
+export type ListedEntry = { key: string; baseForm: string; unverified?: boolean; checked?: boolean };
 
 /** A letter with at most `LETTER_LIMIT` entries lists them; a longer one lists its two-letter beginnings. */
 export const LETTER_LIMIT = 500;
 
 /** The short unverified mark of a letter page line. */
 export const NOT_CHECKED = 'not checked';
+
+/** The short mark of a letter page line whose entry's facts no person has confirmed. */
+export const FORMS_NOT_CHECKED_NOTE = 'forms not checked';
 
 export type Letter<E extends ListedEntry = ListedEntry> = {
 	letter: string;
@@ -62,7 +65,7 @@ function countWords(letters: Letter[]): number {
 function entryList(path: string, entries: ListedEntry[]): ReturnType<typeof html> {
 	return html`<ul class="entries">${entries.map(
 		(entry) =>
-			html`<li><a href="${href(path, entryPath(entry.key))}" lang="lt">${entry.baseForm}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span>${entry.unverified ? html` <span class="note unverified">${NOT_CHECKED}</span>` : ''}</li>`
+			html`<li><a href="${href(path, entryPath(entry.key))}" lang="lt">${entry.baseForm}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span>${entry.checked === false ? html` <span class="note unverified">${FORMS_NOT_CHECKED_NOTE}</span>` : ''}${entry.unverified ? html` <span class="note unverified">${NOT_CHECKED}</span>` : ''}</li>`
 	)}</ul>`;
 }
 

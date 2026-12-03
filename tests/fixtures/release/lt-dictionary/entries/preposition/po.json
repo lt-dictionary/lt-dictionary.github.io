@@ -4,6 +4,7 @@
 	"pos": "preposition",
 	"baseForm": "põ",
 	"plain": "po",
+	"checked": false,
 	"facts": [
 		{
 			"key": "governs",

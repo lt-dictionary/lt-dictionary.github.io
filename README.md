@@ -40,4 +40,4 @@ The files are published from a private repository by a bot. Changes made here di
 
 ## Licence
 
-The website code is under the [MIT licence](LICENSE). The data has its own licence, CC0 1.0, stated in each data repository.
+The website code is under the [BSD Zero Clause licence (0BSD)](LICENSE): you may use it for any purpose without keeping a notice or giving credit. The data has its own licence, CC0 1.0, stated in each data repository.

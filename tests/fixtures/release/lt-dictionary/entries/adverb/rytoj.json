@@ -4,6 +4,7 @@
 	"pos": "adverb",
 	"baseForm": "rytój",
 	"plain": "rytoj",
+	"checked": true,
 	"facts": [],
 	"tables": [],
 	"participles": [],
@@ -14,26 +15,5 @@
 			"tomorrow"
 		]
 	},
-	"unverified": true,
-	"senses": [
-		{
-			"text": "",
-			"translations": {
-				"en": "tomorrow"
-			},
-			"source": {
-				"name": "English Wiktionary"
-			},
-			"examples": []
-		}
-	],
-	"attributions": [
-		{
-			"name": "English Wiktionary",
-			"url": "https://en.wiktionary.org",
-			"license": "CC BY-SA 4.0",
-			"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-			"page": "https://en.wiktionary.org/wiki/rytoj#Lithuanian"
-		}
-	]
+	"unverified": true
 }

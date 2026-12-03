@@ -33,11 +33,10 @@ export function toEntry(entry: ReleaseEntry): Entry {
 		collocations: [],
 		synonyms: [],
 		antonyms: [],
-		attributions: [],
 		unverified: false,
 		...entry
 	};
-	return { key: entry.key, baseForm: entry.baseForm, plain: entry.plain, unverified: display.unverified, display };
+	return { key: entry.key, baseForm: entry.baseForm, plain: entry.plain, unverified: display.unverified, checked: entry.checked, display };
 }
 
 export function readDictionary(dir: string): Entry[] {

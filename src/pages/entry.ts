@@ -1,7 +1,10 @@
-import type { Attribution, Display, Example, Related, Table, Translations } from '../data';
+import type { Display, Example, Related, Table, Translations } from '../data';
 
 import { capitalize, caseQuestion, label, languageName, partOfSpeech } from '../labels';
 import { type Crumb, href, html, Html, join, page } from '../html';
+
+/** The mark under the heading of an entry whose facts no person has confirmed. */
+export const FORMS_NOT_CHECKED = 'Forms not checked by a person';
 
 /** One scheme's published categories the entry belongs to, as links. */
 export type CategoryLine = { scheme: string; name: string; links: Crumb[] };
@@ -27,7 +30,6 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 
 	const sections = [
 		translationsSection(display.translations),
-		attributionSection(display.attributions),
 		tablesSection(display.tables, display.key),
 		sensesSection(display.senses),
 		examplesSection(display.examples),
@@ -64,7 +66,8 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1" lang="lt">${display.baseForm}</h1>
 <p class="facts">${join(facts, ' · ')}</p>
-${display.unverified ? html`<p class="unverified">Translations not checked</p>
+${display.checked ? '' : html`<p class="unverified">${FORMS_NOT_CHECKED}</p>
+`}${display.unverified ? html`<p class="unverified">Translations not checked</p>
 ` : ''}${categories.map(
 	(line) =>
 		html`<p class="categories">${line.name}: ${join(
@@ -99,17 +102,6 @@ function translationsSection(translations: Translations): Html | null {
 			([code, words]) => html`<dt>${languageName(code)}</dt><dd lang="${code}">${words.join(', ')}</dd>`
 		)}</dl>`
 	);
-}
-
-/** One line per source with a URL, as CC BY-SA asks of a page that shows Wiktionary text. */
-function attributionSection(attributions: Attribution[]): Html | null {
-	if (!attributions.length) return null;
-	return html`${attributions.map((source) => {
-		const name = html`<a href="${source.page ?? source.url}">${source.name}</a>`;
-		const license = source.license ? (source.licenseUrl ? html`, <a href="${source.licenseUrl}" rel="license">${source.license}</a>` : html`, ${source.license}`) : '';
-		return html`<p class="attribution">Source: ${name}${license}</p>
-`;
-	})}`;
 }
 
 function glosses(translations: Record<string, string>): Html {
