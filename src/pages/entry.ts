@@ -1,6 +1,6 @@
 import type { Display, Example, Related, Table, Translations } from '../data';
 
-import { capitalize, caseQuestion, label, languageName, partOfSpeech } from '../labels';
+import { caseQuestion, heading, label, languageName, partOfSpeech, tableTitleText } from '../labels';
 import { type Crumb, href, html, Html, join, page } from '../html';
 
 /** One scheme's published categories the entry belongs to, as links. */
@@ -23,23 +23,23 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 	const path = entryPath(key);
 	const pos = key.split('/')[0];
 	const link = (text: string, entry: string | undefined) =>
-		entry ? html`<a href="${href(path, entryPath(entry))}" lang="lt">${text}</a>` : html`<span lang="lt">${text}</span>`;
+		entry ? html`<a href="${href(path, entryPath(entry))}">${text}</a>` : html`${text}`;
 
 	const sections = [
 		translationsSection(display.translations),
 		tablesSection(display.tables, display.key),
 		sensesSection(display.senses),
 		examplesSection(display.examples),
-		listSection('Phrases', display.phrases.map((phrase) => html`<span lang="lt">${phrase.text}</span>`)),
-		listSection('Collocations', display.collocations.map((text) => html`<span lang="lt">${text}</span>`)),
-		relatedSection('Synonyms', display.synonyms, link),
-		relatedSection('Antonyms', display.antonyms, link),
+		listSection('Posakiai', display.phrases.map((phrase) => html`${phrase.text}`)),
+		listSection('Dažni junginiai', display.collocations.map((text) => html`${text}`)),
+		relatedSection('Sinonimai', display.synonyms, link),
+		relatedSection('Antonimai', display.antonyms, link),
 		listSection(
-			'Participles',
-			display.participles.map((participle) => html`${link(participle.text, participle.entry)} <span class="note">${label(participle.type).en}</span>`)
+			'Dalyviai',
+			display.participles.map((participle) => html`${link(participle.text, participle.entry)} <span class="note">${label(participle.type).text}</span>`)
 		),
 		listSection(
-			'Idioms',
+			'Pastovieji junginiai',
 			display.idioms.map((idiom) => link(idiom.text, idiom.entry))
 		)
 	];
@@ -48,20 +48,20 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 		html`${partOfSpeech(pos)}`,
 		...display.facts.map((fact) =>
 			fact.key === 'derivedFrom'
-				? html`${label(fact.key).en} ${link(fact.text ?? '', fact.entry)}`
+				? html`${label(fact.key).text} ${link(fact.text ?? '', fact.entry)}`
 				: fact.cases
-					? html`${label(fact.key).en} ${join(fact.cases.map(governedCase), ', ')}`
-					: html`${label(fact.key).en}`
+					? html`${label(fact.key).text} ${join(fact.cases.map(governedCase), ', ')}`
+					: html`${label(fact.key).text}`
 		)
 	];
 
 	return page({
 		path,
-		title: `${display.baseForm} (${partOfSpeech(pos)}) – Lithuanian dictionary`,
+		title: `${display.baseForm} (${partOfSpeech(pos)}) – lietuvių kalbos žodynas`,
 		description: describe(display, pos),
 		crumbs: listing,
 		baseUrl,
-		main: html`<h1 id="content" tabindex="-1" lang="lt">${display.baseForm}</h1>
+		main: html`<h1 id="content" tabindex="-1">${display.baseForm}</h1>
 <p class="facts">${join(facts, ' · ')}</p>
 ${categories.map(
 	(line) =>
@@ -76,7 +76,7 @@ ${categories.map(
 
 function describe(display: Display, pos: string): string {
 	const parts = Object.entries(display.translations).map(([code, words]) => `${languageName(code)}: ${words.join(', ')}`);
-	const text = `${display.baseForm}, Lithuanian ${partOfSpeech(pos)}.${parts.length ? ` ${parts.join('. ')}` : ''}`;
+	const text = `${display.baseForm}, lietuvių kalbos ${partOfSpeech(pos)}.${parts.length ? ` ${parts.join('. ')}` : ''}`;
 	return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
 }
 
@@ -92,7 +92,7 @@ function translationsSection(translations: Translations): Html | null {
 	const languages = Object.entries(translations).filter(([, words]) => words.length);
 	if (!languages.length) return null;
 	return section(
-		'Translations',
+		'Vertimai',
 		html`<dl class="translations">${languages.map(
 			([code, words]) => html`<dt>${languageName(code)}</dt><dd lang="${code}">${words.join(', ')}</dd>`
 		)}</dl>`
@@ -109,22 +109,22 @@ function glosses(translations: Record<string, string>): Html {
 
 function exampleList(examples: Example[]): Html {
 	return html`<ul class="examples">${examples.map(
-		(example) => html`<li>${example.label.length ? html`<span class="note">${example.label.map((key) => label(key).en).join(', ')}</span>
-` : ''}<p lang="lt">${example.text}</p>${glosses(example.translations)}</li>`
+		(example) => html`<li>${example.label.length ? html`<span class="note">${example.label.map((key) => label(key).text).join(', ')}</span>
+` : ''}<p>${example.text}</p>${glosses(example.translations)}</li>`
 	)}</ul>`;
 }
 
-/** A governed case by its English name and its Lithuanian question: genitive (ko?). */
+/** A governed case by its name and its question: kilmininkas (ko?). */
 function governedCase(key: string): Html {
-	return html`${label(key).en} (<span lang="lt">${caseQuestion(key)}</span>)`;
+	return html`${label(key).text} (${caseQuestion(key)})`;
 }
 
 function sensesSection(senses: Display['senses']): Html | null {
 	if (!senses.length) return null;
 	return section(
-		'Senses',
+		'Reikšmės',
 		html`<ol class="senses">${senses.map(
-			(sense) => html`<li>${sense.case ? html`<p class="note">+ ${governedCase(sense.case)}</p>` : ''}${sense.text ? html`<p lang="lt">${sense.text}</p>` : ''}${glosses(sense.translations)}${
+			(sense) => html`<li>${sense.case ? html`<p class="note">+ ${governedCase(sense.case)}</p>` : ''}${sense.text ? html`<p>${sense.text}</p>` : ''}${glosses(sense.translations)}${
 				sense.source ? html`<p class="note">${sense.source.name}</p>` : ''
 			}${
 				sense.examples.length ? exampleList(sense.examples) : ''
@@ -134,30 +134,30 @@ function sensesSection(senses: Display['senses']): Html | null {
 }
 
 function tableTitle(table: Table): Html {
-	const title = capitalize(label(table.title).en);
-	return table.titleText ? html`${title}: <span lang="lt">${table.titleText}</span>` : html`${title}`;
+	const title = tableTitleText(table.title);
+	return table.titleText ? html`${title}: ${table.titleText}` : html`${title}`;
 }
 
 function rowHeader(key: string): Html {
-	const { en, lt } = label(key);
-	return lt ? html`<span lang="lt">${lt}</span> <span class="note">${en}</span>` : html`${capitalize(en)}`;
+	const { text, pronoun } = label(key);
+	return pronoun ? html`${pronoun} <span class="note">${text}</span>` : html`${heading(key)}`;
 }
 
 function tablesSection(tables: Table[], entryKey: string): Html | null {
 	if (!tables.length) return null;
 	const id = (index: number) => `table-${entryKey.replace(/[^a-z0-9]/gi, '-')}-${index}`;
 	return section(
-		'Forms',
+		'Formos',
 		tables.map(
 			(table, index) => html`<div class="table-scroll" role="region" aria-labelledby="${id(index)}" tabindex="0">
 <table>
 <caption id="${id(index)}">${tableTitle(table)}</caption>
-<thead><tr><td></td>${table.columns.map((column) => html`<th scope="col">${capitalize(label(column).en)}</th>`)}</tr></thead>
+<thead><tr><td></td>${table.columns.map((column) => html`<th scope="col">${heading(column)}</th>`)}</tr></thead>
 <tbody>
 ${table.rows.map(
 	(row) => html`<tr><th scope="row">${rowHeader(row)}</th>${table.columns.map((column) => {
 		const form = table.cells[column]?.[row];
-		return form ? html`<td lang="lt">${form}</td>` : html`<td></td>`;
+		return form ? html`<td>${form}</td>` : html`<td></td>`;
 	})}</tr>
 `
 )}</tbody>
@@ -169,7 +169,7 @@ ${table.rows.map(
 }
 
 function examplesSection(examples: Example[]): Html | null {
-	return examples.length ? section('Examples', exampleList(examples)) : null;
+	return examples.length ? section('Pavyzdžiai', exampleList(examples)) : null;
 }
 
 function listSection(heading: string, items: Html[]): Html | null {

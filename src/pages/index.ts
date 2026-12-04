@@ -33,17 +33,17 @@ export function indexPage(letters: Letter[], baseUrl?: string, schemes: Crumb[] 
 	const path = 'index.html';
 	return page({
 		path,
-		title: `${SITE_NAME}: Lithuanian words with their forms and translations`,
-		description: `A Lithuanian dictionary with declension and conjugation tables, examples and translations into English, Russian and German. ${countWords(letters)} words.`,
+		title: `${SITE_NAME}: žodžiai su visomis formomis`,
+		description: `Lietuvių kalbos žodynas su linksniavimo ir asmenavimo lentelėmis. Žodžių: ${countWords(letters)}.`,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${SITE_NAME}</h1>
-<p>Lithuanian words with their translations into English, Russian and German, every inflected form and example sentences. Choose the letter a word starts with.</p>
+<p>Lietuvių kalbos žodžiai su visomis kaitymo formomis. Pasirinkite raidę, kuria prasideda žodis.</p>
 <ul class="letters">${letters.map(
-			(letter) => html`<li><a href="${href(path, letter.path)}" lang="lt">${upper(letter.letter)}</a></li>`
+			(letter) => html`<li><a href="${href(path, letter.path)}">${upper(letter.letter)}</a></li>`
 		)}</ul>
 ${
 	schemes.length
-		? html`<h2>Browse by</h2>
+		? html`<h2>Naršyti pagal</h2>
 <ul class="categories-list">${schemes.map((scheme) => html`<li><a href="${href(path, scheme.path)}">${scheme.text}</a></li>`)}</ul>
 `
 		: ''
@@ -58,7 +58,7 @@ function countWords(letters: Letter[]): number {
 function entryList(path: string, entries: ListedEntry[]): ReturnType<typeof html> {
 	return html`<ul class="entries">${entries.map(
 		(entry) =>
-			html`<li><a href="${href(path, entryPath(entry.key))}" lang="lt">${entry.baseForm}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span></li>`
+			html`<li><a href="${href(path, entryPath(entry.key))}">${entry.baseForm}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span></li>`
 	)}</ul>`;
 }
 
@@ -66,18 +66,18 @@ export function letterPage(letter: Letter, baseUrl?: string): string {
 	const path = letter.path;
 	const heading = upper(letter.letter);
 	const body = letter.beginnings
-		? html`<p>Words starting with <span lang="lt">${heading}</span>, by their first two letters.</p>
+		? html`<p>Žodžiai, prasidedantys raide ${heading}, suskirstyti pagal pirmąsias dvi raides.</p>
 <ul class="letters">${letter.beginnings.map(
-				(beginning) => html`<li><a href="${href(path, beginning.path)}" lang="lt">${upper(beginning.text)}</a></li>`
+				(beginning) => html`<li><a href="${href(path, beginning.path)}">${upper(beginning.text)}</a></li>`
 			)}</ul>`
 		: entryList(path, letter.entries);
 	return page({
 		path,
-		title: `Lithuanian words starting with ${heading} – ${SITE_NAME}`,
-		description: `Lithuanian words starting with ${heading}: ${letter.entries.length} words with their forms and translations.`,
+		title: `Žodžiai, prasidedantys raide ${heading} – ${SITE_NAME}`,
+		description: `Žodžiai, prasidedantys raide ${heading}, su visomis formomis. Žodžių: ${letter.entries.length}.`,
 		crumbs: [],
 		baseUrl,
-		main: html`<h1 id="content" tabindex="-1" lang="lt">${heading}</h1>
+		main: html`<h1 id="content" tabindex="-1">${heading}</h1>
 ${body}
 `
 	});
@@ -86,14 +86,14 @@ ${body}
 export function beginningPage(letter: Letter, beginning: Beginning, baseUrl?: string): string {
 	const path = beginning.path;
 	const heading = upper(beginning.text);
-	const crumbs: Crumb[] = [{ text: upper(letter.letter), path: letter.path, lang: 'lt' }];
+	const crumbs: Crumb[] = [{ text: upper(letter.letter), path: letter.path }];
 	return page({
 		path,
-		title: `Lithuanian words starting with ${heading} – ${SITE_NAME}`,
-		description: `Lithuanian words starting with ${heading}: ${beginning.entries.length} words with their forms and translations.`,
+		title: `Žodžiai, prasidedantys ${heading} – ${SITE_NAME}`,
+		description: `Žodžiai, prasidedantys ${heading}, su visomis formomis. Žodžių: ${beginning.entries.length}.`,
 		crumbs,
 		baseUrl,
-		main: html`<h1 id="content" tabindex="-1" lang="lt">${heading}</h1>
+		main: html`<h1 id="content" tabindex="-1">${heading}</h1>
 ${entryList(path, beginning.entries)}
 `
 	});

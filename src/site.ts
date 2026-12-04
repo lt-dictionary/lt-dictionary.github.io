@@ -78,11 +78,11 @@ export function planSite(
 
 	for (const letter of letters) {
 		files.set(letter.path, letterPage(letter, baseUrl));
-		const letterCrumb = { text: upper(letter.letter), path: letter.path, lang: 'lt' };
+		const letterCrumb = { text: upper(letter.letter), path: letter.path };
 		const groups = letter.beginnings ?? [{ text: '', path: letter.path, entries: letter.entries }];
 		for (const group of groups) {
 			if (letter.beginnings) files.set(group.path, beginningPage(letter, group, baseUrl));
-			const listing = letter.beginnings ? [letterCrumb, { text: upper(group.text), path: group.path, lang: 'lt' }] : [letterCrumb];
+			const listing = letter.beginnings ? [letterCrumb, { text: upper(group.text), path: group.path }] : [letterCrumb];
 			for (const entry of group.entries) {
 				files.set(entryPath(entry.key), entryPage({ key: entry.key, display: entry.display, listing, baseUrl, categories: linesOf(entry.display) }));
 			}

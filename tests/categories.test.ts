@@ -25,11 +25,11 @@ beforeAll(() => {
 afterAll(cleanUp);
 
 describe('reading categories', () => {
-	test('reads schemes and categories in scheme and position order with English names', () => {
-		expect(all.schemes).toContainEqual({ id: 'topic', name: 'Topics' });
+	test('reads schemes and categories in scheme and position order with Lithuanian names', () => {
+		expect(all.schemes).toContainEqual({ id: 'topic', name: 'Temos' });
 		const ids = all.categories.map((c) => c.id);
 		expect(ids.indexOf('colors')).toBeLessThan(ids.indexOf('months'));
-		expect(all.categories.find((c) => c.id === 'colors')?.name).toBe('Colors');
+		expect(all.categories.find((c) => c.id === 'colors')?.name).toBe('Spalvos');
 	});
 
 	test('keeps members in category order, with the entry key the entries give, and none for a member without an entry', () => {
@@ -85,34 +85,34 @@ const pageAt = (path: string, from = files) => {
 };
 
 describe('scheme page', () => {
-	test('topics lists Colors before Months and not Countries', () => {
+	test('topics lists Spalvos before Mėnesiai, and Šalys with its count', () => {
 		const topics = pageAt('categories/topic.html');
-		expect(topics).toContain('<h1 id="content" tabindex="-1">Topics</h1>');
-		expect(topics.indexOf('>Colors</a>')).toBeGreaterThan(0);
-		expect(topics.indexOf('>Colors</a>')).toBeLessThan(topics.indexOf('>Months</a>'));
+		expect(topics).toContain('<h1 id="content" tabindex="-1">Temos</h1>');
+		expect(topics.indexOf('>Spalvos</a>')).toBeGreaterThan(0);
+		expect(topics.indexOf('>Spalvos</a>')).toBeLessThan(topics.indexOf('>Mėnesiai</a>'));
 		expect(topics).toContain('href="../categories/topic/colors.html"');
-		expect(topics).toContain('>Countries</a> <span class="note">40</span>');
-		expect(topics).toContain('<a href="../index.html">Index</a>');
+		expect(topics).toContain('>Šalys</a> <span class="note">40</span>');
+		expect(topics).toContain('<a href="../index.html">Rodyklė</a>');
 	});
 
-	test('topics does not list Countries when no country has an entry', () => {
-		expect(pageAt('categories/topic.html', partial.files)).not.toContain('>Countries<');
+	test('topics does not list Šalys when no country has an entry', () => {
+		expect(pageAt('categories/topic.html', partial.files)).not.toContain('>Šalys<');
 	});
 });
 
 describe('category pages', () => {
 	test('months lists sausis first and gruodis last, each linking to its entry', () => {
 		const months = pageAt('categories/topic/months.html');
-		const keys = [...months.matchAll(/<a href="\.\.\/\.\.\/(noun\/[a-z]+)\.html" lang="lt">[^<]+<\/a>/g)].map((m) => m[1]);
+		const keys = [...months.matchAll(/<a href="\.\.\/\.\.\/(noun\/[a-z]+)\.html">[^<]+<\/a>/g)].map((m) => m[1]);
 		expect(keys).toHaveLength(12);
 		expect(keys[0]).toBe('noun/sausis');
 		expect(keys.at(-1)).toBe('noun/gruodis');
-		expect(months).toContain('<h1 id="content" tabindex="-1">Months</h1>');
+		expect(months).toContain('<h1 id="content" tabindex="-1">Mėnesiai</h1>');
 	});
 
 	test('pets lists katė and leaves out šuo, which has no entry in the release', () => {
 		const pets = pageAt('categories/topic/pets.html');
-		expect(pets).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html" lang="lt">[^<]+<\/a>/);
+		expect(pets).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">[^<]+<\/a>/);
 		expect(pets).not.toContain('šuo');
 		expect(pets).not.toContain('noun/suo.html');
 	});
@@ -120,15 +120,17 @@ describe('category pages', () => {
 	test('pets shows cat next to katė when the release gives that translation, and no translation when it gives none', () => {
 		const { entries: fixtureEntries, classification } = readFixture();
 		const page = planSite(fixtureEntries, { css, classification }).get('categories/topic/pets.html')!;
-		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html" lang="lt">katė̃<\/a> <span lang="en">cat<\/span>/);
-		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/suo\.html" lang="lt">šuõ<\/a><\/li>/);
+		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė̃<\/a> <span lang="en">cat<\/span>/);
+		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/suo\.html">šuõ<\/a><\/li>/);
 		expect(pageAt('categories/topic/pets.html')).not.toContain('<span lang="en">');
+		expect(page).toContain('<html lang="lt">');
+		expect(page.slice(page.indexOf('<body>'))).not.toContain('lang="lt"');
 	});
 
 	test('a category page links back to the index and its scheme', () => {
 		const colors = pageAt('categories/topic/colors.html');
-		expect(colors).toContain('<a href="../../index.html">Index</a>');
-		expect(colors).toContain('<a href="../../categories/topic.html">Topics</a>');
+		expect(colors).toContain('<a href="../../index.html">Rodyklė</a>');
+		expect(colors).toContain('<a href="../../categories/topic.html">Temos</a>');
 	});
 
 	test('no page exists for an unpublished category', () => {
@@ -137,21 +139,22 @@ describe('category pages', () => {
 
 	test('planets links the third member Žẽmė to zeme-2, not to the common noun žẽmė', () => {
 		const planets = pageAt('categories/topic/planets.html');
-		const links = [...planets.matchAll(/<a href="([^"]+)" lang="lt">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
+		const members = planets.split('<ul class="members">')[1].split('</ul>')[0];
+		const links = [...members.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
 		expect(links[2]).toEqual(['../../noun/zeme-2.html', 'Žẽmė']);
 		expect(planets).not.toContain('../../noun/zeme.html');
 	});
 });
 
 describe('links to categories', () => {
-	test('the index links Topics to its scheme page', () => {
-		expect(pageAt('index.html')).toContain('<h2>Browse by</h2>');
-		expect(pageAt('index.html')).toContain('<a href="categories/topic.html">Topics</a>');
+	test('the index links Temos to its scheme page', () => {
+		expect(pageAt('index.html')).toContain('<h2>Naršyti pagal</h2>');
+		expect(pageAt('index.html')).toContain('<a href="categories/topic.html">Temos</a>');
 	});
 
-	test('vyras names People and Family under Topics', () => {
+	test('vyras names Žmonės and Šeima under Temos', () => {
 		expect(pageAt('noun/vyras.html')).toContain(
-			'<p class="categories">Topics: <a href="../categories/topic/people.html">People</a>, <a href="../categories/topic/family.html">Family</a></p>'
+			'<p class="categories">Temos: <a href="../categories/topic/people.html">Žmonės</a>, <a href="../categories/topic/family.html">Šeima</a></p>'
 		);
 	});
 
@@ -159,7 +162,7 @@ describe('links to categories', () => {
 		expect(pageAt('noun/stotis.html')).not.toContain('class="categories"');
 	});
 
-	test('the only scheme any page links is Topics', () => {
+	test('the only scheme any page links is Temos (topic)', () => {
 		for (const [path, content] of files) {
 			if (!path.endsWith('.html')) continue;
 			for (const [, target] of content.matchAll(/href="(?:\.\.\/)*categories\/([^/".]+)[/.]/g)) expect(target, path).toBe('topic');

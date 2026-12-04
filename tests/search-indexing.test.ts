@@ -76,8 +76,16 @@ describe('titles and descriptions', () => {
 
 	test('aiškùs has its base form and part of speech in the title and the description', () => {
 		const page = withoutAddress().get('adjective/aiskus.html')!;
-		expect(titleOf(page)).toBe('aiškùs (adjective) – Lithuanian dictionary');
-		expect(descriptionOf(page)).toBe('aiškùs, Lithuanian adjective.');
+		expect(titleOf(page)).toBe('aiškùs (būdvardis) – lietuvių kalbos žodynas');
+		expect(descriptionOf(page)).toBe('aiškùs, lietuvių kalbos būdvardis.');
+	});
+
+	test('the letter page for š has a Lithuanian title that names Š', () => {
+		expect(titleOf(withoutAddress().get('letters/š.html')!)).toBe('Žodžiai, prasidedantys raide Š – Lietuvių kalbos žodynas');
+	});
+
+	test('the index description gives the word count without a plural ending', () => {
+		expect(descriptionOf(withoutAddress().get('index.html')!)).toMatch(/^Lietuvių kalbos žodynas su linksniavimo ir asmenavimo lentelėmis\. Žodžių: \d+\.$/);
 	});
 
 	test('every entry description is at most 160 characters', () => {

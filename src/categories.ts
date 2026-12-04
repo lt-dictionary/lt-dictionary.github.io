@@ -6,13 +6,13 @@ export type SiteScheme = { id: string; name: string };
 
 export type SiteCategory = { id: string; scheme: string; position: number; name: string; members: CategoryMember[] };
 
-/** Every scheme and category of the categories release, with English names. */
+/** Every scheme and category of the categories release, with Lithuanian names. */
 export type Classification = { schemes: SiteScheme[]; categories: SiteCategory[] };
 
 export const NO_CLASSIFICATION: Classification = { schemes: [], categories: [] };
 
 /**
- * Schemes and categories with English names, in scheme and position order. A member gets the
+ * Schemes and categories with Lithuanian names, in scheme and position order. A member gets the
  * entry key of the entry whose category list names this category at the member's position; the
  * website shows no scheme or category the categories release does not hold.
  */
@@ -21,14 +21,14 @@ export function classify(schemes: ReleaseScheme[], categories: ReleaseCategory[]
 	for (const entry of entries) for (const ref of entry.display.categories) keyAt.set(`${ref.id}#${ref.position}`, entry.key);
 	const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 	return {
-		schemes: [...schemes].sort((a, b) => byText(a.id, b.id)).map((scheme) => ({ id: scheme.id, name: scheme.names.en })),
+		schemes: [...schemes].sort((a, b) => byText(a.id, b.id)).map((scheme) => ({ id: scheme.id, name: scheme.names.lt })),
 		categories: [...categories]
 			.sort((a, b) => byText(a.scheme, b.scheme) || a.position - b.position)
 			.map((category) => ({
 				id: category.id,
 				scheme: category.scheme,
 				position: category.position,
-				name: category.names.en,
+				name: category.names.lt,
 				members: category.members.map((member, index) => ({ text: member.text, pos: member.pos, entryKey: keyAt.get(`${category.id}#${index + 1}`) ?? null }))
 			}))
 	};

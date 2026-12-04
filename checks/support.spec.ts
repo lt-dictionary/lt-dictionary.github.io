@@ -59,15 +59,15 @@ test.describe('under a subpath', () => {
 
 	test('an entry links back to the index under the subpath', async ({ page }) => {
 		await page.goto('adjective/aiskus.html');
-		await page.getByRole('link', { name: 'Index' }).click();
+		await page.getByRole('link', { name: 'Rodyklė' }).click();
 		await expect(page).toHaveURL(/\/repository\/index\.html$/);
 	});
 
 	test('a missing address shows the not-found page with a link to the index', async ({ page }) => {
 		const response = await page.goto('adjective/aiskuss.html');
 		expect(response?.status()).toBe(404);
-		await expect(page.locator('h1')).toHaveText('Page not found');
-		await expect(page.getByRole('link', { name: /index/i })).toBeVisible();
+		await expect(page.locator('h1')).toHaveText('Puslapis nerastas');
+		await expect(page.getByRole('link', { name: /rodyklę/i })).toBeVisible();
 	});
 });
 

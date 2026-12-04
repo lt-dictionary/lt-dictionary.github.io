@@ -33,15 +33,23 @@ describe('relative links', () => {
 describe('page shell', () => {
 	const shell = page({ path: 'adjective/aiskus.html', title: 'áiškus', description: 'd', crumbs: [], main: html`<h1>x</h1>` });
 
-	test('declares English, the viewport and the title', () => {
-		expect(shell).toContain('<html lang="en">');
+	test('declares Lithuanian, the viewport and the title', () => {
+		expect(shell).toContain('<html lang="lt">');
 		expect(shell).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
 		expect(shell).toContain('<title>áiškus</title>');
 	});
 
 	test('starts the body with a skip link and links back to the index', () => {
-		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Skip to content<\/a>/);
-		expect(shell).toContain('<a href="../index.html">Index</a>');
+		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>/);
+		expect(shell).toContain('<nav aria-label="Naršymo kelias">');
+		expect(shell).toContain('<a href="../index.html">Rodyklė</a>');
+	});
+
+	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {
+		const footer = shell.slice(shell.indexOf('<footer'));
+		expect(footer).toContain('Duomenys: <a href="https://github.com/lt-dictionary/lt-dictionary">lt-dictionary</a>, licencija CC0 1.0.');
+		expect(footer).toContain('pagal paties projekto taisykles');
+		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary']);
 	});
 
 	test('has no canonical link unless the site address is known', () => {

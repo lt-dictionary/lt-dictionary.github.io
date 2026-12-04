@@ -1,89 +1,94 @@
 import type { Display } from './data';
 
-/** `lt` is the Lithuanian pronoun a conjugation row is known by, shown next to the English. */
-export type Label = { en: string; lt?: string };
+/**
+ * `text` is the term as it reads inside a sentence, an example label or a note (`vardininkas`, `vns.`);
+ * a table heading capitalizes it unless `heading` gives the heading's own text (`Vienaskaita`), and a
+ * table title capitalizes it unless `title` does (`Liepiamoji nuosaka`). `pronoun` is the pronoun a
+ * conjugation row is known by, shown before the person.
+ */
+export type Label = { text: string; heading?: string; title?: string; pronoun?: string };
 
 export const LABELS: Record<string, Label> = {
-	nominative: { en: 'nominative' },
-	genitive: { en: 'genitive' },
-	dative: { en: 'dative' },
-	accusative: { en: 'accusative' },
-	instrumental: { en: 'instrumental' },
-	locative: { en: 'locative' },
-	vocative: { en: 'vocative' },
+	nominative: { text: 'vardininkas' },
+	genitive: { text: 'kilmininkas' },
+	dative: { text: 'naudininkas' },
+	accusative: { text: 'galininkas' },
+	instrumental: { text: 'įnagininkas' },
+	locative: { text: 'vietininkas' },
+	vocative: { text: 'šauksmininkas' },
 
-	firstSingular: { en: '1st person singular', lt: 'aš' },
-	secondSingular: { en: '2nd person singular', lt: 'tu' },
-	thirdSingular: { en: '3rd person singular', lt: 'jis / ji' },
-	firstPlural: { en: '1st person plural', lt: 'mes' },
-	secondPlural: { en: '2nd person plural', lt: 'jūs' },
-	thirdPlural: { en: '3rd person plural', lt: 'jie / jos' },
+	firstSingular: { text: '1 asm. vns.', pronoun: 'aš' },
+	secondSingular: { text: '2 asm. vns.', pronoun: 'tu' },
+	thirdSingular: { text: '3 asm. vns.', pronoun: 'jis / ji' },
+	firstPlural: { text: '1 asm. dgs.', pronoun: 'mes' },
+	secondPlural: { text: '2 asm. dgs.', pronoun: 'jūs' },
+	thirdPlural: { text: '3 asm. dgs.', pronoun: 'jie / jos' },
 
-	singular: { en: 'singular' },
-	plural: { en: 'plural' },
-	masculine: { en: 'masculine' },
-	feminine: { en: 'feminine' },
-	'masculine.singular': { en: 'masculine singular' },
-	'masculine.plural': { en: 'masculine plural' },
-	'feminine.singular': { en: 'feminine singular' },
-	'feminine.plural': { en: 'feminine plural' },
+	singular: { text: 'vns.', heading: 'Vienaskaita' },
+	plural: { text: 'dgs.', heading: 'Daugiskaita' },
+	masculine: { text: 'vyr. g.' },
+	feminine: { text: 'mot. g.' },
+	'masculine.singular': { text: 'vyr. vns.', heading: 'vyr. vns.' },
+	'masculine.plural': { text: 'vyr. dgs.', heading: 'vyr. dgs.' },
+	'feminine.singular': { text: 'mot. vns.', heading: 'mot. vns.' },
+	'feminine.plural': { text: 'mot. dgs.', heading: 'mot. dgs.' },
 
-	present: { en: 'present' },
-	past: { en: 'past' },
-	pastFrequent: { en: 'past frequentative' },
-	future: { en: 'future' },
-	conditional: { en: 'conditional' },
-	imperative: { en: 'imperative' },
-	infinitive: { en: 'infinitive' },
+	present: { text: 'esamasis' },
+	past: { text: 'būtasis kartinis' },
+	pastFrequent: { text: 'būtasis dažninis' },
+	future: { text: 'būsimasis' },
+	conditional: { text: 'tariamoji' },
+	imperative: { text: 'liepiamoji', heading: 'Forma', title: 'Liepiamoji nuosaka' },
+	infinitive: { text: 'bendratis' },
 
-	declension: { en: 'declension' },
-	pronominal: { en: 'pronominal (definite) forms' },
-	conjugation: { en: 'conjugation' },
-	degrees: { en: 'degrees of comparison' },
-	comparative: { en: 'comparative' },
-	superlative: { en: 'superlative' },
-	form: { en: 'form' },
-	baseForm: { en: 'base form' },
+	declension: { text: 'linksniavimas' },
+	pronominal: { text: 'įvardžiuotinės formos' },
+	conjugation: { text: 'asmenavimas' },
+	degrees: { text: 'laipsniai' },
+	comparative: { text: 'aukštesnysis laipsnis' },
+	superlative: { text: 'aukščiausiasis laipsnis' },
+	form: { text: 'forma' },
+	baseForm: { text: 'pagrindinė forma' },
 
-	reflexive: { en: 'reflexive' },
-	governs: { en: 'governs' },
-	derivedFrom: { en: 'from' },
-	imperfective: { en: 'imperfective' },
-	perfective: { en: 'perfective' },
-	biaspectual: { en: 'biaspectual' },
-	interrogative: { en: 'interrogative pronoun' },
-	demonstrative: { en: 'demonstrative pronoun' },
-	other: { en: 'other pronoun' },
+	reflexive: { text: 'sangrąžinis' },
+	governs: { text: 'valdo' },
+	derivedFrom: { text: 'iš' },
+	imperfective: { text: 'eigos veikslas' },
+	perfective: { text: 'įvykio veikslas' },
+	biaspectual: { text: 'dvigubas veikslas' },
+	interrogative: { text: 'klausiamasis įvardis' },
+	demonstrative: { text: 'parodomasis įvardis' },
+	other: { text: 'kitas įvardis' },
 
-	'present-active': { en: 'present active participle' },
-	'past-active': { en: 'past active participle' },
-	'past-passive': { en: 'past passive participle' },
-	'present-passive': { en: 'present passive participle' },
-	'future-passive': { en: 'future passive participle' },
-	necessitative: { en: 'necessitative participle' }
+	'present-active': { text: 'veikiamasis esamojo laiko dalyvis' },
+	'past-active': { text: 'veikiamasis būtojo laiko dalyvis' },
+	'past-passive': { text: 'neveikiamasis būtojo laiko dalyvis' },
+	'present-passive': { text: 'neveikiamasis esamojo laiko dalyvis' },
+	'future-passive': { text: 'neveikiamasis būsimojo laiko dalyvis' },
+	necessitative: { text: 'reikiamybės dalyvis' }
 };
 
 export const LANGUAGES: Record<string, string> = {
-	en: 'English',
-	ru: 'Russian',
-	de: 'German',
-	lt: 'Lithuanian'
+	en: 'anglų',
+	ru: 'rusų',
+	de: 'vokiečių',
+	lt: 'lietuvių'
 };
 
 export const PARTS_OF_SPEECH: Record<string, string> = {
-	noun: 'noun',
-	verb: 'verb',
-	adjective: 'adjective',
-	adverb: 'adverb',
-	participle: 'participle',
-	pronoun: 'pronoun',
-	preposition: 'preposition',
-	conjunction: 'conjunction',
-	particle: 'particle',
-	interjection: 'interjection'
+	noun: 'daiktavardis',
+	verb: 'veiksmažodis',
+	adjective: 'būdvardis',
+	adverb: 'prieveiksmis',
+	participle: 'dalyvis',
+	pronoun: 'įvardis',
+	preposition: 'prielinksnis',
+	conjunction: 'jungtukas',
+	particle: 'dalelytė',
+	interjection: 'jaustukas'
 };
 
-/** The Lithuanian question of each case a preposition can govern, shown beside its English name. */
+/** The question of each case a preposition can govern, shown beside the case's name. */
 export const CASE_QUESTIONS: Record<string, string> = {
 	genitive: 'ko?',
 	dative: 'kam?',
@@ -94,19 +99,19 @@ export const CASE_QUESTIONS: Record<string, string> = {
 
 export function label(key: string): Label {
 	const found = LABELS[key];
-	if (!found) throw new Error(`No English text for the label key "${key}"`);
+	if (!found) throw new Error(`No Lithuanian text for the label key "${key}"`);
 	return found;
 }
 
 export function languageName(code: string): string {
 	const found = LANGUAGES[code];
-	if (!found) throw new Error(`No English name for the language "${code}"`);
+	if (!found) throw new Error(`No Lithuanian name for the language "${code}"`);
 	return found;
 }
 
 export function partOfSpeech(key: string): string {
 	const found = PARTS_OF_SPEECH[key];
-	if (!found) throw new Error(`No English name for the part of speech "${key}"`);
+	if (!found) throw new Error(`No Lithuanian name for the part of speech "${key}"`);
 	return found;
 }
 
@@ -116,12 +121,24 @@ export function caseQuestion(key: string): string {
 	return found;
 }
 
+/** The text of [key] as a row or column heading. */
+export function heading(key: string): string {
+	const found = label(key);
+	return found.heading ?? capitalize(found.text);
+}
+
+/** The text of [key] as a table title. */
+export function tableTitleText(key: string): string {
+	const found = label(key);
+	return found.title ?? capitalize(found.text);
+}
+
 export function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
- * Every key in `entries` the website has no English text for, prefixed by the table it belongs in.
+ * Every key in `entries` the website has no Lithuanian text for, prefixed by the table it belongs in.
  * Checked before any page is written, so a new key in the release fails the build instead of
  * reaching a page as a raw key.
  */

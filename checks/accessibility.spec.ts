@@ -28,7 +28,7 @@ test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ p
 });
 
 test('axe reports a link with no text', async ({ page }) => {
-	await page.setContent('<!doctype html><html lang="en"><title>t</title><main><a href="x.html"></a></main></html>');
+	await page.setContent('<!doctype html><html lang="lt"><title>t</title><main><a href="x.html"></a></main></html>');
 	expect((await violationsOf(page)).some((v) => v.startsWith('link-name'))).toBe(true);
 });
 
@@ -42,11 +42,11 @@ test('the first Tab focuses the skip link, which moves focus to the heading', as
 	await expect(page.locator('h1#content')).toBeFocused();
 });
 
-test('the Lithuanian heading and forms are marked with their language', async ({ page }) => {
+test('the page declares Lithuanian, so its heading and forms need no mark of their own', async ({ page }) => {
 	await page.goto('adjective/aiskus.html');
-	await expect(page.locator('h1[lang="lt"]')).toHaveText('aiškùs');
-	await expect(page.locator('td[lang="lt"]', { hasText: 'aiškùs' }).first()).toBeVisible();
-	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'lt');
+	await expect(page.locator('h1')).toHaveText('aiškùs');
+	await expect(page.locator('body [lang="lt"]')).toHaveCount(0);
 });
 
 test('headings start with the base form and skip no level', async ({ page }) => {

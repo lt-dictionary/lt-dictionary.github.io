@@ -67,10 +67,15 @@ describe('host files', () => {
 		expect(files.get('.nojekyll')).toBe('');
 	});
 
-	test('the not-found page says so in English and links to the index', () => {
+	test('the not-found page says so in Lithuanian and links to the index', () => {
 		const page = planSite(realEntries(), { css }).get('404.html')!;
-		expect(page).toContain('<h1 id="content" tabindex="-1">Page not found</h1>');
-		expect(page).toContain('href="index.html"');
+		expect(page).toContain('<h1 id="content" tabindex="-1">Puslapis nerastas</h1>');
+		expect(page).toContain('<a href="index.html">Eiti į žodyno rodyklę</a>');
+	});
+
+	test('the letter page for a lists aiškùs with the part of speech būdvardis', () => {
+		const page = planSite(realEntries(), { css }).get('letters/a.html')!;
+		expect(page).toContain('<a href="../adjective/aiskus.html">aiškùs</a> <span class="note">būdvardis</span>');
 	});
 
 	test('the not-found page links to the index absolutely when the site address is known', () => {
@@ -87,7 +92,7 @@ describe('host files', () => {
 
 describe('alphabetical index', () => {
 	const index = () => planSite(realEntries(), { css }).get('index.html')!;
-	const letterLinks = () => [...index().matchAll(/<a href="letters\/([^"]+)\.html" lang="lt">/g)].map((m) => decodeURIComponent(m[1]));
+	const letterLinks = () => [...index().matchAll(/<a href="letters\/([^"]+)\.html">/g)].map((m) => decodeURIComponent(m[1]));
 
 	test('lists č and ž as letters of their own, after c and z', () => {
 		const letters = letterLinks();
