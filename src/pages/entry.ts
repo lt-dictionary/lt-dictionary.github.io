@@ -3,9 +3,6 @@ import type { Display, Example, Related, Table, Translations } from '../data';
 import { capitalize, caseQuestion, label, languageName, partOfSpeech } from '../labels';
 import { type Crumb, href, html, Html, join, page } from '../html';
 
-/** The mark under the heading of an entry whose facts no person has confirmed. */
-export const FORMS_NOT_CHECKED = 'Forms not checked by a person';
-
 /** One scheme's published categories the entry belongs to, as links. */
 export type CategoryLine = { scheme: string; name: string; links: Crumb[] };
 
@@ -66,9 +63,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1" lang="lt">${display.baseForm}</h1>
 <p class="facts">${join(facts, ' · ')}</p>
-${display.checked ? '' : html`<p class="unverified">${FORMS_NOT_CHECKED}</p>
-`}${display.unverified ? html`<p class="unverified">Translations not checked</p>
-` : ''}${categories.map(
+${categories.map(
 	(line) =>
 		html`<p class="categories">${line.name}: ${join(
 			line.links.map((link) => html`<a href="${href(path, link.path)}">${link.text}</a>`),

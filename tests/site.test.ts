@@ -107,21 +107,11 @@ describe('alphabetical index', () => {
 	});
 
 	test('the k page lists kìtas (adjective) right before kìtas (pronoun) when the release holds both', () => {
-		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', checked: true, facts: [], tables: [], participles: [], idioms: [], categories: [] };
+		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', facts: [], tables: [], participles: [], idioms: [], categories: [] };
 		const entries = [toEntry({ ...kitas, key: 'pronoun/kitas', pos: 'pronoun', baseForm: 'kitas' }), toEntry(kitas), toEntry({ ...kitas, key: 'noun/kitis', baseForm: 'kìtis', plain: 'kitis' })];
 		const page = planSite(entries, { css }).get('letters/k.html')!;
 		const links = [...page.matchAll(/href="\.\.\/([a-z]+\/[a-z0-9-]+)\.html"/g)].map((m) => m[1]);
 		expect(links).toEqual(['adjective/kitas', 'pronoun/kitas', 'noun/kitis']);
-	});
-
-	test('a letter page line carries forms not checked for an unchecked entry and no mark for a checked one', () => {
-		const base = { id: 'v', pos: 'noun', facts: [], tables: [], participles: [], idioms: [], categories: [] };
-		const vyras = toEntry({ ...base, key: 'noun/vyras', baseForm: 'výras', plain: 'vyras', checked: false });
-		const vanduo = toEntry({ ...base, key: 'noun/vanduo', baseForm: 'vanduõ', plain: 'vanduo', checked: true });
-		const page = planSite([vyras, vanduo], { css }).get('letters/v.html')!;
-		const line = (key: string) => page.split('<li>').find((l) => l.includes(`${key}.html`))!;
-		expect(line('noun/vyras')).toContain('<span class="note unverified">forms not checked</span>');
-		expect(line('noun/vanduo')).not.toContain('not checked');
 	});
 
 	test('the s page lists no entry starting with š', () => {

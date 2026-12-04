@@ -45,8 +45,6 @@ export type ReleaseEntry = {
 	baseForm: string;
 	/** The base form without stress marks, letter case kept. */
 	plain: string;
-	/** Whether a person confirmed every fact the forms were generated from. */
-	checked: boolean;
 	facts: Fact[];
 	tables: Table[];
 	participles: Participle[];
@@ -59,13 +57,12 @@ export type ReleaseEntry = {
 	collocations?: string[];
 	synonyms?: Related[];
 	antonyms?: Related[];
-	unverified?: boolean;
 };
 
 /** What a page renders: a release entry with every usage field present, empty when the release has none. */
 export type Display = Required<ReleaseEntry>;
 
-export type Entry = { key: string; baseForm: string; plain: string; unverified: boolean; checked: boolean; display: Display };
+export type Entry = { key: string; baseForm: string; plain: string; display: Display };
 
 export type Names = { en: string; ru: string; lt: string };
 

@@ -4,7 +4,6 @@
 	"pos": "adverb",
 	"baseForm": "rytój",
 	"plain": "rytoj",
-	"checked": true,
 	"facts": [],
 	"tables": [],
 	"participles": [],
@@ -14,6 +13,5 @@
 		"en": [
 			"tomorrow"
 		]
-	},
-	"unverified": true
+	}
 }

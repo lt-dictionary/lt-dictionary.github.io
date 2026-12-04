@@ -194,24 +194,27 @@ describe('function words', () => {
 	});
 });
 
-describe('unverified entries and sources', () => {
-	test('the page of rytój, which the release marks unverified, says so under its heading', () => {
-		expect(fixturePage('adverb/rytoj.html')).toMatch(/<\/h1>\n<p class="facts">[^\n]*<\/p>\n<p class="unverified">Translations not checked<\/p>/);
-	});
-
-	test('the letter page listing rytój marks its line not checked', () => {
-		expect(fixturePage('letters/r.html')).toMatch(/>rytój<\/a> <span class="note">adverb<\/span> <span class="note unverified">not checked<\/span><\/li>/);
-	});
-
-	test('no page of the real release says Translations not checked, and no letter page carries not checked', () => {
-		pageOf('index.html');
-		for (const [path, content] of real!) {
-			if (!path.endsWith('.html')) continue;
-			expect(content, path).not.toContain('Translations not checked');
-			expect(content, path).not.toContain('>not checked</span>');
+// The review status of the data is kept in ROADMAP.md of the monorepo, not on the pages.
+describe('no review mark', () => {
+	test('the pages of rytój and áiškus and the letter pages a and r carry no review mark', () => {
+		for (const path of ['adverb/rytoj.html', 'adjective/aiskus.html', 'letters/a.html', 'letters/r.html']) {
+			const page = fixturePage(path);
+			expect(page, path).not.toMatch(/not checked/i);
+			expect(page, path).not.toContain('class="unverified"');
+			expect(page, path).not.toContain('note unverified');
 		}
 	});
 
+	test('no page of the real release carries a review mark', () => {
+		pageOf('index.html');
+		for (const [path, content] of real!) {
+			if (!path.endsWith('.html')) continue;
+			expect(content, path).not.toMatch(/not checked/i);
+		}
+	});
+});
+
+describe('sources', () => {
 	test('no page of the fixture release carries an attribution or links outside the site and the data repository', () => {
 		fixturePage('index.html');
 		for (const [path, content] of fixture!) {
@@ -219,16 +222,6 @@ describe('unverified entries and sources', () => {
 			expect(outside, path).toEqual([]);
 			expect(content, path).not.toContain('class="attribution"');
 		}
-	});
-});
-
-describe('the forms not checked mark', () => {
-	test('an entry the release marks as not checked says so under its heading', () => {
-		expect(fixturePage('adjective/aiskus.html')).toMatch(/<\/h1>\n<p class="facts">[^\n]*<\/p>\n<p class="unverified">Forms not checked by a person<\/p>/);
-	});
-
-	test('an entry the release marks as checked carries no mark', () => {
-		expect(fixturePage('noun/kate.html')).not.toContain('Forms not checked by a person');
 	});
 });
 
