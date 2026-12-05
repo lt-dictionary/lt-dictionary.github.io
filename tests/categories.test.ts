@@ -122,7 +122,7 @@ describe('category pages', () => {
 		const page = planSite(fixtureEntries, { css, classification }).get('categories/topic/pets.html')!;
 		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė̃<\/a> <span lang="en">cat<\/span>/);
 		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/suo\.html">šuõ<\/a><\/li>/);
-		expect(pageAt('categories/topic/pets.html')).not.toContain('<span lang="en">');
+		expect(pageAt('categories/topic/pets.html')).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė̃<\/a> <span lang="en">cat<\/span>/);
 		expect(page).toContain('<html lang="lt">');
 		expect(page.slice(page.indexOf('<body>'))).not.toContain('lang="lt"');
 	});

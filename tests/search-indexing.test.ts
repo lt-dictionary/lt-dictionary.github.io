@@ -77,7 +77,7 @@ describe('titles and descriptions', () => {
 	test('aiškùs has its base form and part of speech in the title and the description', () => {
 		const page = withoutAddress().get('adjective/aiskus.html')!;
 		expect(titleOf(page)).toBe('aiškùs (būdvardis) – lietuvių kalbos žodynas');
-		expect(descriptionOf(page)).toBe('aiškùs, lietuvių kalbos būdvardis.');
+		expect(descriptionOf(page)).toBe('aiškùs, lietuvių kalbos būdvardis. anglų: clear, bright, understandable. rusų: ясный, понятный, отчётливый');
 	});
 
 	test('the letter page for š has a Lithuanian title that names Š', () => {

@@ -117,11 +117,17 @@ describe('translations and senses', () => {
 		expect(headings.slice(0, 3)).toEqual(['Vertimai', 'Formos', 'Reikšmės']);
 	});
 
-	test('výras, built from a release without translations and senses, has no translation block and no senses section', () => {
+	test('výras shows the English and Russian translations the release gives, and no senses section', () => {
 		const page = pageOf('noun/vyras.html');
+		expect(page).toContain('<h2>Vertimai</h2>');
+		expect(page).toContain('<dl class="translations"><dt>anglų</dt><dd lang="en">man, husband</dd><dt>rusų</dt><dd lang="ru">мужчина, муж</dd></dl>');
+		expect(page).not.toContain('<h2>Reikšmės</h2>');
+	});
+
+	test('stotìs, whose release entry has no translations, has no translation block and no empty heading for one', () => {
+		const page = pageOf('noun/stotis.html');
 		expect(page).not.toContain('<h2>Vertimai</h2>');
 		expect(page).not.toContain('class="translations"');
-		expect(page).not.toContain('<h2>Reikšmės</h2>');
 	});
 });
 
