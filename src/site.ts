@@ -6,7 +6,8 @@ export const DICTIONARY_PATH = 'zodynas/';
 /**
  * The top-level folders of the dictionary website from when it was published at the domain root,
  * from 2026-12-04 until its move to zodynas/. A missing address under one of them is forwarded to the same path under zodynas/;
- * a test where both sites are developed holds this list equal to a built dictionary website's.
+ * a test where both sites are developed checks that a built dictionary website still has each of them.
+ * Folders added after the move, such as pronoun/, never had a former address and are not listed.
  */
 export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb'];
 
