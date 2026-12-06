@@ -1,37 +1,47 @@
 /**
- * Serves the built site under a subpath and answers a missing file with 404.html and status
- * 404, the way a GitHub Pages project site does, so the checks catch links that only work at
- * a domain root.
+ * Serves the built portal at the root, the way GitHub Pages serves lt-dictionary.github.io, with a
+ * stand-in for the dictionary website at zodynas/: the sample index and a small page for every
+ * other address there. A missing file gets 404.html with status 404.
  *
- * Usage: node checks/server.mjs <built site folder> <port>
+ * Usage: node checks/server.mjs <built portal folder> <port>
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 
-export const BASE_PATH = '/repository/';
-
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
 	'.css': 'text/css; charset=utf-8',
 	'.js': 'text/javascript; charset=utf-8',
+	'.json': 'application/json; charset=utf-8',
 	'.xml': 'application/xml; charset=utf-8',
 	'.txt': 'text/plain; charset=utf-8'
 };
 
 const [dirArg, portArg] = process.argv.slice(2);
 const root = resolve(dirArg ?? 'dist');
-const port = Number(portArg ?? 4173);
+const port = Number(portArg ?? 4175);
+const sampleIndex = resolve(import.meta.dirname, '../tests/fixtures/paieska.json');
 
 createServer((request, response) => {
 	const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-	let file = pathname.startsWith(BASE_PATH) ? normalize(join(root, pathname.slice(BASE_PATH.length))) : null;
-	if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-	if (!file || !file.startsWith(root) || !existsSync(file)) {
+	if (pathname === '/zodynas/paieska.json') {
+		response.writeHead(200, { 'content-type': TYPES['.json'] });
+		response.end(readFileSync(sampleIndex));
+		return;
+	}
+	if (pathname.startsWith('/zodynas/')) {
+		response.writeHead(200, { 'content-type': TYPES['.html'] });
+		response.end(`<!doctype html><html lang="lt"><title>Žodynas</title><h1>Žodyno puslapis ${pathname.slice('/zodynas/'.length)}</h1></html>`);
+		return;
+	}
+	let file = normalize(join(root, pathname));
+	if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+	if (!file.startsWith(root) || !existsSync(file)) {
 		response.writeHead(404, { 'content-type': TYPES['.html'] });
 		response.end(readFileSync(join(root, '404.html')));
 		return;
 	}
 	response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
 	response.end(readFileSync(file));
-}).listen(port, () => console.log(`Serving ${root} at http://localhost:${port}${BASE_PATH}`));
+}).listen(port, () => console.log(`Serving ${root} at http://localhost:${port}/`));

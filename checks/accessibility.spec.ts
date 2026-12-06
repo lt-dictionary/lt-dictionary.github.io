@@ -1,68 +1,62 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-
-import { CHECKED_PAGES } from './pages';
+import { expect, type Page, test } from '@playwright/test';
 
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const violationsOf = async (page: import('@playwright/test').Page) =>
+const violationsOf = async (page: Page) =>
 	(await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 
-for (const path of CHECKED_PAGES) {
-	test(`${path} has no WCAG 2.2 AA violations axe can find`, async ({ page }) => {
-		await page.goto(path);
+const openSuggestions = async (page: Page) => {
+	await page.goto('/');
+	await page.getByRole('combobox').fill('s');
+	await expect(page.getByRole('option')).toHaveCount(10);
+	await page.keyboard.press('ArrowDown');
+};
+
+for (const scheme of ['light', 'dark'] as const) {
+	test(`the home page has no WCAG 2.2 AA violations axe can find, in the ${scheme} scheme`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.goto('/');
 		expect(await violationsOf(page)).toEqual([]);
 	});
 
-	test(`${path} has no WCAG 2.2 AA violations in the dark scheme`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: 'dark' });
-		await page.goto(path);
+	test(`the home page with its suggestions open has none, in the ${scheme} scheme`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await openSuggestions(page);
 		expect(await violationsOf(page)).toEqual([]);
 	});
 }
 
 test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
-	const response = await page.goto('adjective/aiskuss.html');
+	const response = await page.goto('/nera.html');
 	expect(response?.status()).toBe(404);
 	expect(await violationsOf(page)).toEqual([]);
 });
 
-test('axe reports a link with no text', async ({ page }) => {
-	await page.setContent('<!doctype html><html lang="lt"><title>t</title><main><a href="x.html"></a></main></html>');
-	expect((await violationsOf(page)).some((v) => v.startsWith('link-name'))).toBe(true);
+test('the arrow keys highlight a suggestion while focus stays in the field', async ({ page }) => {
+	await page.goto('/');
+	const field = page.getByRole('combobox');
+	await field.fill('aišk');
+	// The index arrives after the first keystroke; an arrow pressed before the suggestions has nothing to move to.
+	const first = page.getByRole('option').first();
+	await expect(first).toBeVisible();
+	await page.keyboard.press('ArrowDown');
+	await expect(field).toBeFocused();
+	await expect(first).toHaveAttribute('aria-selected', 'true');
+	await expect(field).toHaveAttribute('aria-activedescendant', (await first.getAttribute('id'))!);
+	await expect(field).toHaveAttribute('aria-expanded', 'true');
+	await page.keyboard.press('Escape');
+	await expect(field).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByRole('listbox')).toBeHidden();
+	await expect(field).toBeFocused();
 });
 
-test('the first Tab focuses the skip link, which moves focus to the heading', async ({ page }) => {
-	await page.goto('adjective/aiskus.html');
-	await page.keyboard.press('Tab');
-	const skip = page.locator('a.skip');
-	await expect(skip).toBeFocused();
-	await expect(skip).toBeInViewport();
-	await page.keyboard.press('Enter');
-	await expect(page.locator('h1#content')).toBeFocused();
-});
-
-test('the page declares Lithuanian, so its heading and forms need no mark of their own', async ({ page }) => {
-	await page.goto('adjective/aiskus.html');
-	await expect(page.locator('html')).toHaveAttribute('lang', 'lt');
-	await expect(page.locator('h1')).toHaveText('aiškus');
-	await expect(page.locator('body [lang="lt"]')).toHaveCount(0);
-});
-
-test('headings start with the base form and skip no level', async ({ page }) => {
-	await page.goto('adjective/aiskus.html');
-	const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((nodes) => nodes.map((n) => Number(n.tagName[1])));
-	expect(levels[0]).toBe(1);
-	expect(levels.filter((level) => level === 1)).toHaveLength(1);
-	for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
-});
-
-test('text grows with the browser font size and nothing overlaps at 200%', async ({ page }) => {
-	await page.goto('verb/ryskinti.html');
-	const before = await page.locator('main p').first().evaluate((p) => getComputedStyle(p).fontSize);
-	await page.addStyleTag({ content: 'html { font-size: 200% }' });
-	const after = await page.locator('main p').first().evaluate((p) => getComputedStyle(p).fontSize);
-	expect(parseFloat(after)).toBeCloseTo(parseFloat(before) * 2, 0);
-	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-	expect(overflow).toBeLessThanOrEqual(0);
+test('the live region announces the number of suggestions and that nothing was found', async ({ page }) => {
+	await page.goto('/');
+	const field = page.getByRole('combobox');
+	await field.fill('s');
+	await expect(page.getByRole('status')).toHaveText('10 pasiūlymų');
+	await field.fill('qqq');
+	await expect(page.getByRole('status')).toHaveText('Nieko nerasta');
+	await expect(page.getByRole('option')).toHaveCount(0);
 });

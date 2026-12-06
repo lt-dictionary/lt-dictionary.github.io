@@ -1,11 +1,4 @@
-export class Html {
-	constructor(readonly value: string) {}
-	toString(): string {
-		return this.value;
-	}
-}
-
-type Value = Html | string | number | null | undefined | false | Value[];
+// Written again rather than shared with the dictionary website's: this repository is built alone.
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -13,95 +6,43 @@ export function escape(text: string): string {
 	return text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 }
 
-function render(value: Value): string {
-	if (value === null || value === undefined || value === false) return '';
-	if (Array.isArray(value)) return value.map(render).join('');
-	if (value instanceof Html) return value.value;
-	return escape(String(value));
+export function absolute(baseUrl: string, path: string): string {
+	return baseUrl.replace(/\/?$/, '/') + path.split('/').map(encodeURIComponent).join('/');
 }
 
-/** Escapes every interpolated value unless it is already `Html`. */
-export function html(strings: TemplateStringsArray, ...values: Value[]): Html {
-	let out = strings[0];
-	values.forEach((value, index) => {
-		out += render(value) + strings[index + 1];
-	});
-	return new Html(out);
-}
-
-/** A ` lang` attribute, or nothing: an empty `lang=""` would tell screen readers the language is unknown. */
-export function lang(code: string | undefined): Html {
-	return code ? html` lang="${code}"` : new Html('');
-}
-
-export function join(parts: Html[], separator: string): Html {
-	return new Html(parts.map((part) => part.value).join(escape(separator)));
-}
-
-/** `../` repeated once per folder the page sits in, so links work under any base path. */
-export function rootOf(path: string): string {
-	return '../'.repeat(path.split('/').length - 1);
-}
-
-/** A relative link from the page at `from` to the site path `to`, each segment percent-encoded. */
-export function href(from: string, to: string): string {
-	return rootOf(from) + to.split('/').map(encodeURIComponent).join('/');
-}
-
-export const SITE_NAME = 'Lietuvių kalbos žodynas';
-
-export const DATA_REPOSITORY = 'https://github.com/lt-dictionary/lt-dictionary';
-
-/** Credits the data on every page. It names no other source: only sources whose licence asks for no credit reach the release. */
-const FOOTER = html`<footer class="site-footer">
-<p>Duomenys: <a href="${DATA_REPOSITORY}">lt-dictionary</a>, licencija CC0 1.0. Formos sugeneruotos pagal paties projekto taisykles.</p>
-</footer>`;
-
-export type Crumb = { text: string; path: string; lang?: string };
+export const SITE_NAME = 'lt-dictionary';
 
 export type PageOptions = {
 	path: string;
 	title: string;
 	description: string;
-	/** Breadcrumb trail after the index; the index page itself has none. */
-	crumbs?: Crumb[];
-	main: Html;
-	/** Absolute site address, given only when the build knows where the site is published. */
+	main: string;
 	baseUrl?: string;
 	/** Inline stylesheet instead of the shared file; for the not-found page, see notFoundPage. */
 	inlineCss?: string;
+	/** Extra elements at the end of `head`, already HTML. */
+	head?: string;
 	noindex?: boolean;
 };
 
-export function page({ path, title, description, crumbs, main, baseUrl, inlineCss, noindex }: PageOptions): string {
-	const style = inlineCss === undefined ? html`<link rel="stylesheet" href="${href(path, 'site.css')}">` : html`<style>${new Html(inlineCss)}</style>`;
-	const canonical = baseUrl ? html`<link rel="canonical" href="${absolute(baseUrl, path)}">` : '';
-	const nav = crumbs
-		? html`<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="${href(path, 'index.html')}">Rodyklė</a></li>${crumbs.map(
-				(crumb) => html`<li><a href="${href(path, crumb.path)}"${lang(crumb.lang)}>${crumb.text}</a></li>`
-			)}</ol></nav>`
-		: '';
+export function page({ path, title, description, main, baseUrl, inlineCss, head = '', noindex }: PageOptions): string {
+	const style = inlineCss === undefined ? '<link rel="stylesheet" href="site.css">' : `<style>${inlineCss}</style>`;
+	const canonical = baseUrl && !noindex ? `<link rel="canonical" href="${escape(absolute(baseUrl, path === 'index.html' ? '' : path))}">\n` : '';
 	return `<!doctype html>
-${html`<html lang="lt">
+<html lang="lt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<meta name="description" content="${description}">
-${noindex ? html`<meta name="robots" content="noindex">\n` : ''}${canonical}${style}
-</head>
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${style}
+${head}</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>
-${nav}
 <main>
 ${main}
 </main>
-${FOOTER}
 </body>
-</html>`.value}
+</html>
 `;
-}
-
-export function absolute(baseUrl: string, path: string): string {
-	return baseUrl.replace(/\/?$/, '/') + path.split('/').map(encodeURIComponent).join('/');
 }

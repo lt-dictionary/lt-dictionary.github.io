@@ -1,84 +1,128 @@
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
-
 import { expect, test } from '@playwright/test';
-
-import { CHECKED_PAGES } from './pages';
 
 test.describe('at a viewport 320 CSS pixels wide', () => {
 	test.use({ viewport: { width: 320, height: 568 } });
 
-	for (const path of CHECKED_PAGES) {
-		test(`${path} does not scroll sideways`, async ({ page }) => {
+	for (const [name, path, query] of [
+		['the home page', '/', ''],
+		['the home page with suggestions open', '/', 's'],
+		['the not-found page', '/nera.html', '']
+	]) {
+		test(`${name} does not scroll sideways`, async ({ page }) => {
 			await page.goto(path);
+			if (query) {
+				await page.getByRole('combobox').fill(query);
+				await expect(page.getByRole('option').first()).toBeVisible();
+			}
 			const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 			expect(overflow).toBeLessThanOrEqual(0);
 		});
 	}
-
-	test('the rỹškinti conjugation table scrolls sideways in its block with the keyboard', async ({ page }) => {
-		await page.goto('verb/ryskinti.html');
-		const block = page.locator('.table-scroll').first();
-		const widths = await block.evaluate((b) => ({ scroll: b.scrollWidth, client: b.clientWidth }));
-		expect(widths.scroll).toBeGreaterThan(widths.client);
-		await block.focus();
-		await expect(block).toBeFocused();
-		await page.keyboard.press('ArrowRight');
-		await expect.poll(() => block.evaluate((b) => b.scrollLeft)).toBeGreaterThan(0);
-	});
 });
 
 test.describe('with JavaScript turned off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the page of aiškùs shows its plain heading, its stressed form, its four tables without and four with stress marks, and the footer', async ({ page }) => {
-		await page.goto('adjective/aiskus.html');
-		await expect(page.locator('h1')).toHaveText('aiškus');
-		await expect(page.locator('p.stress')).toHaveText('Kirčiavimas: aiškùs');
-		await expect(page.locator('table')).toHaveCount(8);
-		await expect(page.locator('table').first()).toContainText('aiškaus');
-		await expect(page.locator('table').nth(4)).toContainText('aiškaũs');
-		await expect(page.locator('footer a[href="https://github.com/lt-dictionary/lt-dictionary"]')).toBeVisible();
-	});
-});
-
-test('every request of the checked pages goes to the site itself', async ({ page, baseURL }) => {
-	const origin = new URL(baseURL!).origin;
-	const requests: string[] = [];
-	page.on('request', (request) => requests.push(request.url()));
-	for (const path of CHECKED_PAGES) await page.goto(path);
-	expect(requests.filter((url) => new URL(url).origin !== origin)).toEqual([]);
-});
-
-test.describe('under a subpath', () => {
-	test('the index, a letter page with a Lithuanian letter and the stylesheet load', async ({ page }) => {
-		await page.goto('index.html');
-		await page.getByRole('link', { name: 'Š', exact: true }).click();
-		await expect(page).toHaveURL(/\/repository\/letters\/%C5%A1\.html$/);
-		await expect(page.locator('h1')).toHaveText('Š');
-		const maxWidth = await page.locator('body').evaluate((body) => getComputedStyle(body).maxWidth);
-		expect(maxWidth).not.toBe('none');
+	test('the home page shows its heading, its sentence and the link Žodynas, and no search field', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.locator('h1')).toHaveText('Lietuvių kalba');
+		await expect(page.locator('main p').first()).toContainText('Įrankiai lietuvių kalbai mokytis');
+		await expect(page.getByRole('link', { name: 'Žodynas', exact: true })).toHaveAttribute('href', 'zodynas/');
+		await expect(page.getByRole('combobox')).toBeHidden();
 	});
 
-	test('an entry links back to the index under the subpath', async ({ page }) => {
-		await page.goto('adjective/aiskus.html');
-		await page.getByRole('link', { name: 'Rodyklė' }).click();
-		await expect(page).toHaveURL(/\/repository\/index\.html$/);
-	});
-
-	test('a missing address shows the not-found page with a link to the index', async ({ page }) => {
-		const response = await page.goto('adjective/aiskuss.html');
+	test('a former dictionary address shows the not-found page with its links', async ({ page }) => {
+		const response = await page.goto('/adjective/aiskus.html');
 		expect(response?.status()).toBe(404);
 		await expect(page.locator('h1')).toHaveText('Puslapis nerastas');
-		await expect(page.getByRole('link', { name: /rodyklę/i })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Žodynas' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Pradžia' })).toBeVisible();
 	});
 });
 
-test('the site works opened from disk, without a server', async ({ page }) => {
-	await page.goto(pathToFileURL(resolve('dist/index.html')).href);
-	await page.getByRole('link', { name: 'A', exact: true }).click();
-	await page.getByRole('link', { name: 'aiškus', exact: true }).click();
-	await expect(page.locator('h1')).toHaveText('aiškus');
-	const maxWidth = await page.locator('body').evaluate((body) => getComputedStyle(body).maxWidth);
-	expect(maxWidth).not.toBe('none');
+test.describe('the search index', () => {
+	test('is not requested before the field is focused, and once for two focuses and two words', async ({ page }) => {
+		const requests: string[] = [];
+		page.on('request', (request) => {
+			if (request.url().endsWith('paieska.json')) requests.push(new URL(request.url()).pathname);
+		});
+		await page.goto('/');
+		await page.waitForLoadState('networkidle');
+		expect(requests).toEqual([]);
+		const field = page.getByRole('combobox');
+		await field.focus();
+		await field.fill('aišk');
+		await expect(page.getByRole('option').first()).toBeVisible();
+		await page.getByRole('link', { name: 'Žodynas' }).focus();
+		await field.focus();
+		await field.fill('zod');
+		await expect(page.getByRole('option')).toHaveText(['žõdis daiktavardis']);
+		expect(requests).toEqual(['/zodynas/paieska.json']);
+	});
+
+	test('that cannot be fetched makes the page say search is unavailable, and Žodynas still works', async ({ page }) => {
+		await page.route('**/paieska.json', (route) => route.fulfill({ status: 404, body: '' }));
+		await page.goto('/');
+		await page.getByRole('combobox').focus();
+		await expect(page.getByRole('status')).toContainText('Paieška šiuo metu neveikia');
+		await page.getByRole('link', { name: 'Žodynas' }).click();
+		await expect(page).toHaveURL(/\/zodynas\/$/);
+	});
+
+	test('of an unknown format version makes the page say search is unavailable', async ({ page }) => {
+		await page.route('**/paieska.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"version":2,"entries":[]}' }));
+		await page.goto('/');
+		await page.getByRole('combobox').fill('s');
+		await expect(page.getByRole('status')).toContainText('Paieška šiuo metu neveikia');
+	});
+});
+
+test.describe('choosing a suggestion', () => {
+	test('a click on aiškùs opens zodynas/adjective/aiskus.html', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('combobox').fill('aišk');
+		await page.getByRole('option', { name: /aiškùs/ }).click();
+		await expect(page).toHaveURL(/\/zodynas\/adjective\/aiskus\.html$/);
+	});
+
+	test('Enter without a highlight opens the first suggestion', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('combobox').fill('zod');
+		await expect(page.getByRole('option')).toHaveCount(1);
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/zodynas\/noun\/zodis\.html$/);
+	});
+
+	test('Enter with no suggestion does nothing', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('combobox').fill('qqq');
+		await expect(page.getByRole('status')).toHaveText('Nieko nerasta');
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/$/);
+	});
+});
+
+test.describe('former dictionary addresses', () => {
+	test('/adjective/aiskus.html?x#y lands on zodynas/adjective/aiskus.html?x#y', async ({ page }) => {
+		await page.goto('/adjective/aiskus.html?x#y');
+		await expect(page).toHaveURL(/\/zodynas\/adjective\/aiskus\.html\?x#y$/);
+	});
+
+	test('/nera.html stays on the not-found page', async ({ page }) => {
+		const response = await page.goto('/nera.html');
+		expect(response?.status()).toBe(404);
+		await page.waitForLoadState('networkidle');
+		await expect(page).toHaveURL(/\/nera\.html$/);
+		await expect(page.locator('h1')).toHaveText('Puslapis nerastas');
+	});
+});
+
+test('every request goes to the site\'s own origin', async ({ page }) => {
+	const requests: string[] = [];
+	page.on('request', (request) => requests.push(request.url()));
+	await page.goto('/');
+	await page.getByRole('combobox').fill('aišk');
+	await expect(page.getByRole('option').first()).toBeVisible();
+	const origin = new URL(page.url()).origin;
+	expect(requests.filter((url) => new URL(url).origin !== origin)).toEqual([]);
 });

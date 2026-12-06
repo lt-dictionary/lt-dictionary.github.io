@@ -1,5 +1,5 @@
 {
-	"name": "website",
+	"name": "portal",
 	"version": "0.0.1",
 	"private": true,
 	"license": "0BSD",
@@ -8,12 +8,9 @@
 		"supports es6-module"
 	],
 	"scripts": {
-		"build": "esbuild src/build.ts --bundle --platform=node --format=esm --external:lightningcss --external:browserslist --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs ${WEBSITE_DICTIONARY:-data/lt-dictionary} ${WEBSITE_CATEGORIES:-data/lt-categories} dist",
+		"build": "esbuild src/build.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs dist",
 		"check:static": "esbuild checks/budgets.ts --bundle --platform=node --format=esm --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist && es-check es2017 'dist/**/*.js' --module --checkFeatures --looseGlobMatching",
 		"check:browser": "playwright test && CHROME_PATH=$(node -e \"console.log(require('playwright-core').chromium.executablePath())\") lhci autorun"
-	},
-	"dependencies": {
-		"ajv": "^8.20.0"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",
@@ -21,6 +18,7 @@
 		"@playwright/test": "^1.65.1",
 		"browserslist": "^4.28.0",
 		"es-check": "^9.9.1",
+		"esbuild": "^0.21.5",
 		"lightningcss": "^1.30.0",
 		"vitest": "^3.2.7"
 	}

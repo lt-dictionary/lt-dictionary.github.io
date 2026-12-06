@@ -1,4 +1,4 @@
-/* Sizes in rem follow the reader's browser font size; colours keep text at 4.5:1 or more and borders and focus rings at 3:1 or more in both schemes. */
+/* The dictionary website's colours and type, so the two read as one site. Text keeps 4.5:1 or more and borders and focus rings 3:1 or more in both schemes. */
 :root {
 	--text: #111;
 	--muted: #4a4a4a;
@@ -45,6 +45,7 @@ a {
 }
 
 a:focus-visible,
+input:focus-visible,
 [tabindex]:focus-visible {
 	outline: 3px solid var(--focus);
 	outline-offset: 2px;
@@ -65,184 +66,80 @@ a:focus-visible,
 h1 {
 	font-size: 2rem;
 	line-height: 1.2;
-	margin: 1rem 0 0.25rem;
+	margin: 1.5rem 0 0.5rem;
 }
 
 h1:focus {
 	outline: none;
 }
 
-/* The stressed form belongs to the heading above it, so it sits as close to it as the heading's own margin. */
-.stress {
-	font-size: 1.25rem;
-	margin: 0;
+[hidden] {
+	display: none !important;
 }
 
-h2 {
-	font-size: 1.25rem;
-	margin: 2rem 0 0.5rem;
-	border-bottom: 1px solid var(--line);
+.search {
+	margin: 1.5rem 0 1rem;
 }
 
-.note,
-.facts {
-	color: var(--muted);
-}
-
-.crumbs {
-	list-style: none;
-	margin: 0;
-	padding: 0.75rem 0;
-}
-
-.crumbs li {
-	display: inline;
-}
-
-.crumbs li + li::before {
-	content: ' / ';
-	color: var(--muted);
-}
-
-.crumbs a {
-	display: inline-block;
-	padding: 0.25rem 0;
-}
-
-.letters {
-	list-style: none;
-	padding: 0;
-	display: flex;
-	flex-wrap: wrap;
-}
-
-/* Margins, not flex `gap`: flex gap arrived in Chrome 84 and Safari 14.1, after the target browsers. */
-.letters li {
-	margin: 0 0.5rem 0.5rem 0;
-}
-
-.letters a {
-	display: inline-block;
-	min-width: 2.75rem;
-	padding: 0.5rem;
-	text-align: center;
-	font-size: 1.25rem;
-	border: 1px solid var(--line);
-}
-
-.entries {
-	padding-left: 1.25rem;
-}
-
-.entries li {
-	padding: 0.25rem 0;
-}
-
-.translations,
-.glosses {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 0.25rem 0.75rem;
-	margin: 0.5rem 0;
-}
-
-.translations dt,
-.glosses dt {
-	color: var(--muted);
-}
-
-.translations dd,
-.glosses dd {
-	margin: 0;
-}
-
-.glosses abbr {
-	text-decoration: none;
-}
-
-.senses > li {
-	margin-bottom: 1rem;
-}
-
-.senses p,
-.examples p {
-	margin: 0.25rem 0;
-}
-
-.examples {
-	list-style: none;
-	padding-left: 0;
-}
-
-.examples li {
-	margin: 0.75rem 0;
-	padding-left: 0.75rem;
-	border-left: 3px solid var(--line);
-}
-
-.table-scroll {
-	overflow-x: auto;
-	margin: 1rem 0;
-}
-
-table {
-	border-collapse: collapse;
-}
-
-caption {
-	text-align: left;
-	font-weight: bold;
-	padding-bottom: 0.25rem;
-}
-
-th,
-td {
-	border: 1px solid var(--line);
-	padding: 0.25rem 0.5rem;
-	text-align: left;
-	vertical-align: top;
-}
-
-thead th,
-tbody th {
-	background: var(--band);
-	font-weight: normal;
-}
-
-tbody th .note {
+.search label {
 	display: block;
-	font-size: 0.875rem;
+	font-weight: bold;
+	margin-bottom: 0.25rem;
 }
 
-.categories {
+.search input {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.5rem 0.75rem;
+	font: inherit;
+	font-size: 1.25rem;
+	color: var(--text);
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-radius: 0;
+}
+
+.suggestions {
+	border: 1px solid var(--line);
+	border-top: 0;
+	max-height: 22rem;
+	overflow-y: auto;
+}
+
+.suggestions a {
+	display: block;
+	padding: 0.5rem 0.75rem;
+	text-decoration: none;
+	color: var(--text);
+}
+
+.suggestions a + a {
+	border-top: 1px solid var(--band);
+}
+
+.suggestions a:hover,
+.suggestions a[aria-selected='true'] {
+	background: var(--band);
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+.suggestions .word {
+	font-size: 1.125rem;
+}
+
+.suggestions .pos {
+	color: var(--muted);
+}
+
+.status {
+	min-height: 1.5rem;
 	margin: 0.25rem 0 0;
 	color: var(--muted);
 }
 
-.attribution {
-	margin: 0.5rem 0 0;
-	font-size: 0.875rem;
-	color: var(--muted);
-}
-
-.categories-list,
-.members {
-	padding-left: 1.25rem;
-}
-
-.categories-list li,
-.members li {
-	padding: 0.25rem 0;
-}
-
-.members span {
-	color: var(--muted);
-}
-
-.site-footer {
-	margin-top: 3rem;
-	padding-top: 0.5rem;
-	border-top: 1px solid var(--line);
-	font-size: 0.875rem;
-	color: var(--muted);
+.dictionary a {
+	display: inline-block;
+	padding: 0.5rem 0;
+	font-size: 1.25rem;
 }

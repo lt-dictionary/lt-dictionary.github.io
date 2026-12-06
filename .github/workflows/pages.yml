@@ -18,24 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # data.lock.json pins the data commits, so the site is rebuilt exactly when they change.
-      - id: lock
-        run: |
-          echo "dictionary=$(jq -r '."lt-dictionary".commit' data.lock.json)" >> "$GITHUB_OUTPUT"
-          echo "categories=$(jq -r '."lt-categories".commit' data.lock.json)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v7
-        with:
-          repository: lt-dictionary/lt-dictionary
-          ref: ${{ steps.lock.outputs.dictionary }}
-          path: data/lt-dictionary
-
-      - uses: actions/checkout@v7
-        with:
-          repository: lt-dictionary/lt-categories
-          ref: ${{ steps.lock.outputs.categories }}
-          path: data/lt-categories
-
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -43,7 +25,7 @@ jobs:
 
       - run: npm ci
 
-      # Gives the published address, which canonical links and the sitemap need.
+      # Gives the published address, which canonical links, robots.txt and the sitemap need.
       - id: pages
         uses: actions/configure-pages@v6
 
@@ -55,6 +37,7 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
+      # Runs against the sample index in tests/fixtures, so the portal is checked without the dictionary.
       - run: npm run check:browser
 
       - uses: actions/upload-pages-artifact@v5
