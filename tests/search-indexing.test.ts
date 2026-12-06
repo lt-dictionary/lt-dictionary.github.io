@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { toEntry } from '../src/release';
 import { planSite } from '../src/site';
 import { sitemapFiles } from '../src/sitemap';
 import { css, realEntries } from './helpers';
@@ -74,10 +75,18 @@ describe('titles and descriptions', () => {
 		expect(new Set(titles).size).toBe(titles.length);
 	});
 
-	test('aiškùs has its base form and part of speech in the title and the description', () => {
+	test('aiškùs has its plain base form and part of speech in the title, and its plain and stressed base forms in the description', () => {
 		const page = withoutAddress().get('adjective/aiskus.html')!;
-		expect(titleOf(page)).toBe('aiškùs (būdvardis) – lietuvių kalbos žodynas');
-		expect(descriptionOf(page)).toBe('aiškùs, lietuvių kalbos būdvardis. anglų: clear, bright, understandable. rusų: ясный, понятный, отчётливый');
+		expect(titleOf(page)).toBe('aiškus (būdvardis) – lietuvių kalbos žodynas');
+		expect(descriptionOf(page)).toBe('aiškus (aiškùs), lietuvių kalbos būdvardis. anglų: clear, bright, understandable. rusų: ясный, понятный, отчётливый');
+	});
+
+	test('two nouns rãstas and rastas, the same without stress marks, name their stressed base forms in their titles', () => {
+		const noun = (key: string, baseForm: string) =>
+			toEntry({ key, id: key, pos: 'noun', baseForm, plain: 'rastas', stressedForms: [baseForm], plainForms: ['rastas'], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] });
+		const pages = planSite([noun('noun/rastas', 'rãstas'), noun('noun/rastas-2', 'rastas')], { css });
+		expect(titleOf(pages.get('noun/rastas.html')!)).toBe('rastas (rãstas, daiktavardis) – lietuvių kalbos žodynas');
+		expect(titleOf(pages.get('noun/rastas-2.html')!)).toBe('rastas (rastas, daiktavardis) – lietuvių kalbos žodynas');
 	});
 
 	test('the letter page for š has a Lithuanian title that names Š', () => {

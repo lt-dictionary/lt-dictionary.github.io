@@ -13,13 +13,15 @@ export type EntryPage = {
 	listing: Crumb[];
 	baseUrl?: string;
 	categories?: CategoryLine[];
+	/** Another entry has the same plain base form and part of speech: the title names the stressed one too. */
+	sharesTitle?: boolean;
 };
 
 export function entryPath(key: string): string {
 	return `${key}.html`;
 }
 
-export function entryPage({ key, display, listing, baseUrl, categories = [] }: EntryPage): string {
+export function entryPage({ key, display, listing, baseUrl, categories = [], sharesTitle = false }: EntryPage): string {
 	const path = entryPath(key);
 	const pos = key.split('/')[0];
 	const link = (text: string, entry: string | undefined) =>
@@ -27,7 +29,8 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 
 	const sections = [
 		translationsSection(display.translations),
-		tablesSection(display.tables, display.key),
+		tablesSection('Formos', 'plain', display.plainTables, display.key),
+		tablesSection('Kirčiuotos formos', 'stressed', display.tables, display.key),
 		sensesSection(display.senses),
 		examplesSection(display.examples),
 		listSection('Posakiai', display.phrases.map((phrase) => html`${phrase.text}`)),
@@ -57,11 +60,12 @@ export function entryPage({ key, display, listing, baseUrl, categories = [] }: E
 
 	return page({
 		path,
-		title: `${display.baseForm} (${partOfSpeech(pos)}) – lietuvių kalbos žodynas`,
+		title: `${display.plain} (${sharesTitle ? `${display.baseForm}, ` : ''}${partOfSpeech(pos)}) – lietuvių kalbos žodynas`,
 		description: describe(display, pos),
 		crumbs: listing,
 		baseUrl,
-		main: html`<h1 id="content" tabindex="-1">${display.baseForm}</h1>
+		main: html`<h1 id="content" tabindex="-1">${display.plain}</h1>
+<p class="stress">Kirčiavimas: ${display.stressedForms.join(', ')}</p>
 <p class="facts">${join(facts, ' · ')}</p>
 ${categories.map(
 	(line) =>
@@ -76,13 +80,13 @@ ${categories.map(
 
 function describe(display: Display, pos: string): string {
 	const parts = Object.entries(display.translations).map(([code, words]) => `${languageName(code)}: ${words.join(', ')}`);
-	const text = `${display.baseForm}, lietuvių kalbos ${partOfSpeech(pos)}.${parts.length ? ` ${parts.join('. ')}` : ''}`;
+	const text = `${display.plain} (${display.stressedForms.join(', ')}), lietuvių kalbos ${partOfSpeech(pos)}.${parts.length ? ` ${parts.join('. ')}` : ''}`;
 	return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
 }
 
-function section(heading: string, body: Html | Html[]): Html {
+function section(heading: string, body: Html | Html[], headingId?: string): Html {
 	return html`<section>
-<h2>${heading}</h2>
+<h2${headingId ? html` id="${headingId}"` : ''}>${heading}</h2>
 ${body}
 </section>
 `;
@@ -143,13 +147,15 @@ function rowHeader(key: string): Html {
 	return pronoun ? html`${pronoun} <span class="note">${text}</span>` : html`${heading(key)}`;
 }
 
-function tablesSection(tables: Table[], entryKey: string): Html | null {
+/** The plain and the stressed copy of one table share a caption, so each region is named by its section heading too. */
+function tablesSection(sectionTitle: string, prefix: string, tables: Table[], entryKey: string): Html | null {
 	if (!tables.length) return null;
-	const id = (index: number) => `table-${entryKey.replace(/[^a-z0-9]/gi, '-')}-${index}`;
+	const headingId = `forms-${prefix}`;
+	const id = (index: number) => `table-${prefix}-${entryKey.replace(/[^a-z0-9]/gi, '-')}-${index}`;
 	return section(
-		'Formos',
+		sectionTitle,
 		tables.map(
-			(table, index) => html`<div class="table-scroll" role="region" aria-labelledby="${id(index)}" tabindex="0">
+			(table, index) => html`<div class="table-scroll" role="region" aria-labelledby="${headingId} ${id(index)}" tabindex="0">
 <table>
 <caption id="${id(index)}">${tableTitle(table)}</caption>
 <thead><tr><td></td>${table.columns.map((column) => html`<th scope="col">${heading(column)}</th>`)}</tr></thead>
@@ -164,7 +170,8 @@ ${table.rows.map(
 </table>
 </div>
 `
-		)
+		),
+		headingId
 	);
 }
 

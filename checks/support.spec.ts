@@ -31,10 +31,13 @@ test.describe('at a viewport 320 CSS pixels wide', () => {
 test.describe('with JavaScript turned off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the page of aiškùs shows its heading, its four tables and the footer', async ({ page }) => {
+	test('the page of aiškùs shows its plain heading, its stressed form, its four tables without and four with stress marks, and the footer', async ({ page }) => {
 		await page.goto('adjective/aiskus.html');
-		await expect(page.locator('h1')).toHaveText('aiškùs');
-		await expect(page.locator('table')).toHaveCount(4);
+		await expect(page.locator('h1')).toHaveText('aiškus');
+		await expect(page.locator('p.stress')).toHaveText('Kirčiavimas: aiškùs');
+		await expect(page.locator('table')).toHaveCount(8);
+		await expect(page.locator('table').first()).toContainText('aiškaus');
+		await expect(page.locator('table').nth(4)).toContainText('aiškaũs');
 		await expect(page.locator('footer a[href="https://github.com/lt-dictionary/lt-dictionary"]')).toBeVisible();
 	});
 });
@@ -74,8 +77,8 @@ test.describe('under a subpath', () => {
 test('the site works opened from disk, without a server', async ({ page }) => {
 	await page.goto(pathToFileURL(resolve('dist/index.html')).href);
 	await page.getByRole('link', { name: 'A', exact: true }).click();
-	await page.getByRole('link', { name: 'aiškùs' }).click();
-	await expect(page.locator('h1')).toHaveText('aiškùs');
+	await page.getByRole('link', { name: 'aiškus', exact: true }).click();
+	await expect(page.locator('h1')).toHaveText('aiškus');
 	const maxWidth = await page.locator('body').evaluate((body) => getComputedStyle(body).maxWidth);
 	expect(maxWidth).not.toBe('none');
 });

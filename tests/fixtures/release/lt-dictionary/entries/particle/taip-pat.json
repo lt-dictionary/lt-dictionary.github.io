@@ -4,8 +4,15 @@
 	"pos": "particle",
 	"baseForm": "taĩp pàt",
 	"plain": "taip pat",
+	"stressedForms": [
+		"taĩp pàt"
+	],
+	"plainForms": [
+		"taip pat"
+	],
 	"facts": [],
 	"tables": [],
+	"plainTables": [],
 	"participles": [],
 	"idioms": [],
 	"categories": [],

@@ -44,7 +44,7 @@ export function categoryPage(
 <ul class="members">${category.members.map((member) => {
 			const display = displays.get(member.entryKey!)!;
 			const english = display.translations.en ?? [];
-			return html`<li><a href="${href(path, entryPath(member.entryKey!))}">${display.baseForm}</a>${
+			return html`<li><a href="${href(path, entryPath(member.entryKey!))}">${display.plain}</a>${
 				english.length ? html` <span lang="en">${english.join(', ')}</span>` : ''
 			}</li>`;
 		})}</ul>

@@ -76,6 +76,10 @@ export function planSite(
 	files.set('.nojekyll', '');
 	files.set('robots.txt', robotsTxt(baseUrl));
 
+	const titleOf = (entry: Entry) => `${entry.key.split('/')[0]} ${entry.plain}`;
+	const titleCount = new Map<string, number>();
+	for (const entry of entries) titleCount.set(titleOf(entry), (titleCount.get(titleOf(entry)) ?? 0) + 1);
+
 	for (const letter of letters) {
 		files.set(letter.path, letterPage(letter, baseUrl));
 		const letterCrumb = { text: upper(letter.letter), path: letter.path };
@@ -84,7 +88,8 @@ export function planSite(
 			if (letter.beginnings) files.set(group.path, beginningPage(letter, group, baseUrl));
 			const listing = letter.beginnings ? [letterCrumb, { text: upper(group.text), path: group.path }] : [letterCrumb];
 			for (const entry of group.entries) {
-				files.set(entryPath(entry.key), entryPage({ key: entry.key, display: entry.display, listing, baseUrl, categories: linesOf(entry.display) }));
+				const sharesTitle = titleCount.get(titleOf(entry))! > 1;
+				files.set(entryPath(entry.key), entryPage({ key: entry.key, display: entry.display, listing, baseUrl, categories: linesOf(entry.display), sharesTitle }));
 			}
 		}
 	}

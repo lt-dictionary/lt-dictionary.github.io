@@ -2,7 +2,7 @@ import { partOfSpeech } from '../labels';
 import { type Crumb, href, html, page, SITE_NAME } from '../html';
 import { entryPath } from './entry';
 
-export type ListedEntry = { key: string; baseForm: string };
+export type ListedEntry = { key: string; plain: string };
 
 /** A letter with at most `LETTER_LIMIT` entries lists them; a longer one lists its two-letter beginnings. */
 export const LETTER_LIMIT = 500;
@@ -58,7 +58,7 @@ function countWords(letters: Letter[]): number {
 function entryList(path: string, entries: ListedEntry[]): ReturnType<typeof html> {
 	return html`<ul class="entries">${entries.map(
 		(entry) =>
-			html`<li><a href="${href(path, entryPath(entry.key))}">${entry.baseForm}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span></li>`
+			html`<li><a href="${href(path, entryPath(entry.key))}">${entry.plain}</a> <span class="note">${partOfSpeech(entry.key.split('/')[0])}</span></li>`
 	)}</ul>`;
 }
 

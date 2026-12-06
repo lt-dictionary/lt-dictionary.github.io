@@ -4,12 +4,19 @@
 	"pos": "noun",
 	"baseForm": "katė̃",
 	"plain": "katė",
+	"stressedForms": [
+		"katė̃"
+	],
+	"plainForms": [
+		"katė"
+	],
 	"facts": [
 		{
 			"key": "feminine"
 		}
 	],
 	"tables": [],
+	"plainTables": [],
 	"participles": [],
 	"idioms": [],
 	"categories": [

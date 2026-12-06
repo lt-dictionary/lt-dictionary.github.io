@@ -45,7 +45,7 @@ test('the first Tab focuses the skip link, which moves focus to the heading', as
 test('the page declares Lithuanian, so its heading and forms need no mark of their own', async ({ page }) => {
 	await page.goto('adjective/aiskus.html');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'lt');
-	await expect(page.locator('h1')).toHaveText('aiškùs');
+	await expect(page.locator('h1')).toHaveText('aiškus');
 	await expect(page.locator('body [lang="lt"]')).toHaveCount(0);
 });
 

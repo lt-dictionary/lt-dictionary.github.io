@@ -75,7 +75,7 @@ describe('host files', () => {
 
 	test('the letter page for a lists aiškùs with the part of speech būdvardis', () => {
 		const page = planSite(realEntries(), { css }).get('letters/a.html')!;
-		expect(page).toContain('<a href="../adjective/aiskus.html">aiškùs</a> <span class="note">būdvardis</span>');
+		expect(page).toContain('<a href="../adjective/aiskus.html">aiškus</a> <span class="note">būdvardis</span>');
 	});
 
 	test('the not-found page links to the index absolutely when the site address is known', () => {
@@ -112,11 +112,15 @@ describe('alphabetical index', () => {
 	});
 
 	test('the k page lists kìtas (adjective) right before kìtas (pronoun) when the release holds both', () => {
-		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', facts: [], tables: [], participles: [], idioms: [], categories: [] };
-		const entries = [toEntry({ ...kitas, key: 'pronoun/kitas', pos: 'pronoun', baseForm: 'kitas' }), toEntry(kitas), toEntry({ ...kitas, key: 'noun/kitis', baseForm: 'kìtis', plain: 'kitis' })];
+		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', stressedForms: ['kìtas'], plainForms: ['kitas'], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] };
+		const entries = [
+			toEntry({ ...kitas, key: 'pronoun/kitas', pos: 'pronoun', baseForm: 'kitas', stressedForms: ['kitas'] }),
+			toEntry(kitas),
+			toEntry({ ...kitas, key: 'noun/kitis', baseForm: 'kìtis', plain: 'kitis', stressedForms: ['kìtis'], plainForms: ['kitis'] })
+		];
 		const page = planSite(entries, { css }).get('letters/k.html')!;
-		const links = [...page.matchAll(/href="\.\.\/([a-z]+\/[a-z0-9-]+)\.html"/g)].map((m) => m[1]);
-		expect(links).toEqual(['adjective/kitas', 'pronoun/kitas', 'noun/kitis']);
+		const links = [...page.matchAll(/href="\.\.\/([a-z]+\/[a-z0-9-]+)\.html">([^<]+)</g)].map((m) => [m[1], m[2]]);
+		expect(links).toEqual([['adjective/kitas', 'kitas'], ['pronoun/kitas', 'kitas'], ['noun/kitis', 'kitis']]);
 	});
 
 	test('the s page lists no entry starting with š', () => {
@@ -135,7 +139,7 @@ describe('alphabetical index', () => {
 		const many = Array.from({ length: 800 }, (_, i) => {
 			const baseForm = `${i % 2 ? 'pa' : 'pe'}${String.fromCharCode(97 + (i % 26))}${i}`;
 			const key = `noun/x${i}`;
-			return toEntry({ key, id: key, pos: 'noun', baseForm, plain: baseForm, facts: [], tables: [], participles: [], idioms: [], categories: [] });
+			return toEntry({ key, id: key, pos: 'noun', baseForm, plain: baseForm, stressedForms: [baseForm], plainForms: [baseForm], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] });
 		});
 		const files = planSite(many, { css });
 		const letter = files.get('letters/p.html')!;

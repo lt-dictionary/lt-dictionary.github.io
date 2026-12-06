@@ -4,6 +4,12 @@
 	"pos": "preposition",
 	"baseForm": "põ",
 	"plain": "po",
+	"stressedForms": [
+		"põ"
+	],
+	"plainForms": [
+		"po"
+	],
 	"facts": [
 		{
 			"key": "governs",
@@ -15,6 +21,7 @@
 		}
 	],
 	"tables": [],
+	"plainTables": [],
 	"participles": [],
 	"idioms": [],
 	"categories": [],

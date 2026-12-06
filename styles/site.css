@@ -72,6 +72,12 @@ h1:focus {
 	outline: none;
 }
 
+/* The stressed form belongs to the heading above it, so it sits as close to it as the heading's own margin. */
+.stress {
+	font-size: 1.25rem;
+	margin: 0;
+}
+
 h2 {
 	font-size: 1.25rem;
 	margin: 2rem 0 0.5rem;

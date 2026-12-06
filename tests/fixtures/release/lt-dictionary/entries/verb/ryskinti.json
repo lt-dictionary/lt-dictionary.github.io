@@ -4,6 +4,13 @@
 	"pos": "verb",
 	"baseForm": "rỹškinti",
 	"plain": "ryškinti",
+	"stressedForms": [
+		"rỹškinti"
+	],
+	"plainForms": [
+		"ryškinti",
+		"ryškinu"
+	],
 	"facts": [],
 	"tables": [
 		{
@@ -18,6 +25,23 @@
 			"cells": {
 				"present": {
 					"firstSingular": "rỹškinu"
+				}
+			}
+		}
+	],
+	"plainTables": [
+		{
+			"title": "conjugation",
+			"titleText": null,
+			"rows": [
+				"firstSingular"
+			],
+			"columns": [
+				"present"
+			],
+			"cells": {
+				"present": {
+					"firstSingular": "ryškinu"
 				}
 			}
 		}

@@ -120,9 +120,9 @@ describe('category pages', () => {
 	test('pets shows cat next to katė when the release gives that translation, and no translation when it gives none', () => {
 		const { entries: fixtureEntries, classification } = readFixture();
 		const page = planSite(fixtureEntries, { css, classification }).get('categories/topic/pets.html')!;
-		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė̃<\/a> <span lang="en">cat<\/span>/);
-		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/suo\.html">šuõ<\/a><\/li>/);
-		expect(pageAt('categories/topic/pets.html')).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė̃<\/a> <span lang="en">cat<\/span>/);
+		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė<\/a> <span lang="en">cat<\/span>/);
+		expect(page).toMatch(/<a href="\.\.\/\.\.\/noun\/suo\.html">šuo<\/a><\/li>/);
+		expect(pageAt('categories/topic/pets.html')).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">katė<\/a> <span lang="en">cat<\/span>/);
 		expect(page).toContain('<html lang="lt">');
 		expect(page.slice(page.indexOf('<body>'))).not.toContain('lang="lt"');
 	});
@@ -137,11 +137,11 @@ describe('category pages', () => {
 		expect([...partial.files.keys()].some((path) => path.includes('countries'))).toBe(false);
 	});
 
-	test('planets links the third member Žẽmė to zeme-2, not to the common noun žẽmė', () => {
+	test('planets links the third member Žemė to zeme-2, not to the common noun žẽmė', () => {
 		const planets = pageAt('categories/topic/planets.html');
 		const members = planets.split('<ul class="members">')[1].split('</ul>')[0];
 		const links = [...members.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-		expect(links[2]).toEqual(['../../noun/zeme-2.html', 'Žẽmė']);
+		expect(links[2]).toEqual(['../../noun/zeme-2.html', 'Žemė']);
 		expect(planets).not.toContain('../../noun/zeme.html');
 	});
 });

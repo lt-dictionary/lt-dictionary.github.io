@@ -4,6 +4,15 @@
 	"pos": "adjective",
 	"baseForm": "aiškùs",
 	"plain": "aiškus",
+	"stressedForms": [
+		"aiškùs"
+	],
+	"plainForms": [
+		"aiškus",
+		"aiški",
+		"aiškaus",
+		"aiškios"
+	],
 	"facts": [],
 	"tables": [
 		{
@@ -25,6 +34,30 @@
 				"feminine.singular": {
 					"nominative": "aiškì",
 					"genitive": "aiškiõs"
+				}
+			}
+		}
+	],
+	"plainTables": [
+		{
+			"title": "declension",
+			"titleText": null,
+			"rows": [
+				"nominative",
+				"genitive"
+			],
+			"columns": [
+				"masculine.singular",
+				"feminine.singular"
+			],
+			"cells": {
+				"masculine.singular": {
+					"nominative": "aiškus",
+					"genitive": "aiškaus"
+				},
+				"feminine.singular": {
+					"nominative": "aiški",
+					"genitive": "aiškios"
 				}
 			}
 		}

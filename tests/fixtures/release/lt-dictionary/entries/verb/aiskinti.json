@@ -4,8 +4,15 @@
 	"pos": "verb",
 	"baseForm": "áiškinti",
 	"plain": "aiškinti",
+	"stressedForms": [
+		"áiškinti"
+	],
+	"plainForms": [
+		"aiškinti"
+	],
 	"facts": [],
 	"tables": [],
+	"plainTables": [],
 	"participles": [],
 	"idioms": [],
 	"categories": []

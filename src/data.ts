@@ -45,8 +45,14 @@ export type ReleaseEntry = {
 	baseForm: string;
 	/** The base form without stress marks, letter case kept. */
 	plain: string;
+	/** Every form of the base cell with stress marks, main first. */
+	stressedForms: string[];
+	/** Every form of the base cell and the tables without stress marks, each once. */
+	plainForms: string[];
 	facts: Fact[];
 	tables: Table[];
+	/** The tables with every form and title word without stress marks. */
+	plainTables: Table[];
 	participles: Participle[];
 	idioms: Idiom[];
 	categories: CategoryPosition[];
