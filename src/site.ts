@@ -3,6 +3,9 @@ import { absolute, escape, page, SITE_NAME } from './html';
 /** Where the dictionary website is published, relative to the portal. */
 export const DICTIONARY_PATH = 'zodynas/';
 
+/** Where the practice app is published, relative to the portal. */
+export const PRACTICE_PATH = 'practice/';
+
 /**
  * The top-level folders of the dictionary website from when it was published at the domain root,
  * from 2026-12-04 until its move to zodynas/. A missing address under one of them is forwarded to the same path under zodynas/;
@@ -17,18 +20,19 @@ function homePage(baseUrl?: string): string {
 	return page({
 		path: 'index.html',
 		title: `Lietuvių kalba – ${SITE_NAME}`,
-		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu.',
+		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.',
 		baseUrl,
 		head: '<script type="module" src="search.js"></script>\n',
 		main: `<h1 id="content" tabindex="-1">Lietuvių kalba</h1>
-<p>Įrankiai lietuvių kalbai mokytis. Pirmasis – žodynas su visomis žodžių formomis ir kirčiavimu.</p>
+<p>Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.</p>
 <div id="search" class="search" hidden>
 <label for="search-input">Ieškoti žodyne</label>
 <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" autocomplete="off" autocapitalize="none" spellcheck="false">
 <div id="search-list" class="suggestions" role="listbox" aria-label="Pasiūlymai" hidden></div>
 <p id="search-status" class="status" role="status" aria-live="polite"></p>
 </div>
-<p class="dictionary"><a href="${DICTIONARY_PATH}">Žodynas</a></p>`
+<p class="dictionary"><a href="${DICTIONARY_PATH}">Žodynas</a></p>
+<p class="dictionary"><a href="${PRACTICE_PATH}">Pratybos</a></p>`
 	});
 }
 
@@ -67,7 +71,9 @@ function notFoundPage(css: string, baseUrl?: string): string {
 }
 
 function robotsTxt(baseUrl?: string): string {
-	const sitemaps = baseUrl ? `\nSitemap: ${absolute(baseUrl, 'sitemap.xml')}\nSitemap: ${absolute(baseUrl, `${DICTIONARY_PATH}sitemap.xml`)}\n` : '';
+	const sitemaps = baseUrl
+		? `\nSitemap: ${absolute(baseUrl, 'sitemap.xml')}\nSitemap: ${absolute(baseUrl, `${DICTIONARY_PATH}sitemap.xml`)}\nSitemap: ${absolute(baseUrl, `${PRACTICE_PATH}sitemap.xml`)}\n`
+		: '';
 	return `User-agent: *\nAllow: /\n${sitemaps}`;
 }
 

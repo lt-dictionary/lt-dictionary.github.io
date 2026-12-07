@@ -23,11 +23,12 @@ test.describe('at a viewport 320 CSS pixels wide', () => {
 test.describe('with JavaScript turned off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the home page shows its heading, its sentence and the link Žodynas, and no search field', async ({ page }) => {
+	test('the home page shows its heading, its sentence and the links Žodynas and Pratybos, and no search field', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('h1')).toHaveText('Lietuvių kalba');
 		await expect(page.locator('main p').first()).toContainText('Įrankiai lietuvių kalbai mokytis');
 		await expect(page.getByRole('link', { name: 'Žodynas', exact: true })).toHaveAttribute('href', 'zodynas/');
+		await expect(page.getByRole('link', { name: 'Pratybos', exact: true })).toHaveAttribute('href', 'practice/');
 		await expect(page.getByRole('combobox')).toBeHidden();
 	});
 

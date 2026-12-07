@@ -17,13 +17,14 @@ describe('portal files', () => {
 		expect(home).toContain('<html lang="lt">');
 		expect(home).toMatch(/<h1[^>]*>Lietuvių kalba<\/h1>/);
 		expect(home).toContain('<a href="zodynas/">Žodynas</a>');
+		expect(home).toContain('<a href="practice/">Pratybos</a>');
 		expect(home).toContain('<div id="search" class="search" hidden>');
 		expect(home).toContain('<script type="module" src="search.js"></script>');
 		expect(home).toContain(`<link rel="canonical" href="${BASE}">`);
 	});
 
-	test('robots.txt allows every crawler and names both sitemaps', () => {
-		expect(withAddress.get('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${BASE}sitemap.xml\nSitemap: ${BASE}zodynas/sitemap.xml\n`);
+	test('robots.txt allows every crawler and names the sitemaps of the portal, the dictionary and the practice app', () => {
+		expect(withAddress.get('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${BASE}sitemap.xml\nSitemap: ${BASE}zodynas/sitemap.xml\nSitemap: ${BASE}practice/sitemap.xml\n`);
 		expect(withoutAddress.get('robots.txt')).toBe('User-agent: *\nAllow: /\n');
 	});
 
