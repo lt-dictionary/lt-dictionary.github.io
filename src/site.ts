@@ -14,7 +14,7 @@ export const PRACTICE_PATH = 'practice/';
  */
 export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb'];
 
-export type PortalOptions = { css: string; script: string; baseUrl?: string };
+export type PortalOptions = { css: string; script: string; sessionsScript: string; baseUrl?: string };
 
 function homePage(baseUrl?: string): string {
 	return page({
@@ -22,7 +22,7 @@ function homePage(baseUrl?: string): string {
 		title: `Lietuvių kalba – ${SITE_NAME}`,
 		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.',
 		baseUrl,
-		head: '<script type="module" src="search.js"></script>\n',
+		head: '<script type="module" src="search.js"></script>\n<script type="module" src="sessions.js"></script>\n',
 		main: `<h1 id="content" tabindex="-1">Lietuvių kalba</h1>
 <p>Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.</p>
 <div id="search" class="search" hidden>
@@ -31,6 +31,10 @@ function homePage(baseUrl?: string): string {
 <div id="search-list" class="suggestions" role="listbox" aria-label="Pasiūlymai" hidden></div>
 <p id="search-status" class="status" role="status" aria-live="polite"></p>
 </div>
+<section id="sessions" class="sessions" aria-labelledby="sessions-heading" hidden>
+<h2 id="sessions-heading">Nebaigtos pratybos</h2>
+<ul id="sessions-list"></ul>
+</section>
 <p class="dictionary"><a href="${DICTIONARY_PATH}">Žodynas</a></p>
 <p class="dictionary"><a href="${PRACTICE_PATH}">Pratybos</a></p>`
 	});
@@ -83,12 +87,13 @@ function sitemap(baseUrl: string, pages: string[]): string {
 }
 
 /** Every file of the portal, path to content. */
-export function planPortal({ css, script, baseUrl }: PortalOptions): Map<string, string> {
+export function planPortal({ css, script, sessionsScript, baseUrl }: PortalOptions): Map<string, string> {
 	const files = new Map<string, string>();
 	files.set('index.html', homePage(baseUrl));
 	files.set('404.html', notFoundPage(css, baseUrl));
 	files.set('site.css', css);
 	files.set('search.js', script);
+	files.set('sessions.js', sessionsScript);
 	files.set('.nojekyll', '');
 	files.set('robots.txt', robotsTxt(baseUrl));
 	if (baseUrl) {

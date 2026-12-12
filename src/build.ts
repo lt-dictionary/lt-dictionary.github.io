@@ -23,7 +23,7 @@ export function buildCss(source: string, packageDir: string): string {
 	return transform({ filename: 'site.css', code: readFileSync(source), minify: true, targets }).code.toString();
 }
 
-/** The search script as one ECMAScript 2017 module. */
+/** A script of the home page, the search or the session list, as one ECMAScript 2017 module. */
 export function buildScript(entry: string): string {
 	const result = buildSync({ entryPoints: [entry], bundle: true, format: 'esm', target: 'es2017', minify: true, write: false, logLevel: 'warning' });
 	return result.outputFiles[0].text;
@@ -40,6 +40,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	const files = planPortal({
 		css: buildCss(join(PACKAGE_DIR, 'styles/site.css'), PACKAGE_DIR),
 		script: buildScript(join(PACKAGE_DIR, 'src/search.ts')),
+		sessionsScript: buildScript(join(PACKAGE_DIR, 'src/sessions.ts')),
 		baseUrl
 	});
 	rmSync(out, { recursive: true, force: true });

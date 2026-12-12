@@ -3,12 +3,12 @@ import { describe, expect, test } from 'vitest';
 import { forwardingScript, planPortal } from '../src/site';
 
 const BASE = 'https://lt-dictionary.github.io/';
-const withAddress = planPortal({ css: 'body{margin:0}', script: 'export{};', baseUrl: BASE });
-const withoutAddress = planPortal({ css: 'body{margin:0}', script: 'export{};' });
+const withAddress = planPortal({ css: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};', baseUrl: BASE });
+const withoutAddress = planPortal({ css: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};' });
 
 describe('portal files', () => {
-	test('the root holds the home page, the not-found page, the stylesheet, the script, .nojekyll, robots.txt and the sitemap', () => {
-		expect([...withAddress.keys()].sort()).toEqual(['.nojekyll', '404.html', 'index.html', 'robots.txt', 'search.js', 'site.css', 'sitemap.xml']);
+	test('the root holds the home page, the not-found page, the stylesheet, the scripts, .nojekyll, robots.txt and the sitemap', () => {
+		expect([...withAddress.keys()].sort()).toEqual(['.nojekyll', '404.html', 'index.html', 'robots.txt', 'search.js', 'sessions.js', 'site.css', 'sitemap.xml']);
 		expect(withAddress.get('.nojekyll')).toBe('');
 	});
 
@@ -21,6 +21,15 @@ describe('portal files', () => {
 		expect(home).toContain('<div id="search" class="search" hidden>');
 		expect(home).toContain('<script type="module" src="search.js"></script>');
 		expect(home).toContain(`<link rel="canonical" href="${BASE}">`);
+	});
+
+	test('the home page holds the unfinished-session list hidden, after the search field and before the links, until its script fills it', () => {
+		const home = withAddress.get('index.html')!;
+		expect(home).toContain('<section id="sessions" class="sessions" aria-labelledby="sessions-heading" hidden>');
+		expect(home).toContain('<h2 id="sessions-heading">Nebaigtos pratybos</h2>');
+		expect(home).toContain('<script type="module" src="sessions.js"></script>');
+		expect(home.indexOf('id="search"')).toBeLessThan(home.indexOf('id="sessions"'));
+		expect(home.indexOf('id="sessions"')).toBeLessThan(home.indexOf('href="zodynas/"'));
 	});
 
 	test('robots.txt allows every crawler and names the sitemaps of the portal, the dictionary and the practice app', () => {

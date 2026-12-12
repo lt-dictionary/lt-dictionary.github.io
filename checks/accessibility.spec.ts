@@ -27,6 +27,25 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
+test('the home page with an unfinished session listed has no WCAG 2.2 AA violations axe can find, in both schemes', async ({ page }) => {
+	const keys = ['noun/gatve#declension.singular.nominative', 'noun/gatve#declension.plural.genitive'];
+	const deck = { id: 'k3x9q2', name: 'Gatvė ir kt.', updatedAt: '2026-12-08', cards: keys.map((key) => ({ key, entry: 'noun/gatve', cell: key.split('#')[1], baseForm: 'gãtvė', label: 'Linksniavimas', forms: ['gãtvė'], addedAt: '2026-12-08', results: [] })) };
+	await page.goto('/');
+	await page.evaluate(
+		([decks, session]) => {
+			localStorage.setItem('practice-decks', JSON.stringify(decks));
+			localStorage.setItem('practice-decks-session:k3x9q2', JSON.stringify(session));
+		},
+		[{ version: 1, current: 'k3x9q2', decks: [deck] }, { deck: 'k3x9q2', mode: 'flashcards', order: 'deck', cards: keys, queue: keys.slice(1), attempts: {}, deckCards: keys }]
+	);
+	for (const scheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.reload();
+		await expect(page.getByRole('region', { name: 'Nebaigtos pratybos' })).toBeVisible();
+		expect(await violationsOf(page), scheme).toEqual([]);
+	}
+});
+
 test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
 	const response = await page.goto('/nera.html');
 	expect(response?.status()).toBe(404);

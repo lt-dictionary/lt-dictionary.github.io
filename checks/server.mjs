@@ -1,7 +1,8 @@
 /**
  * Serves the built portal at the root, the way GitHub Pages serves lt-dictionary.github.io, with a
  * stand-in for the dictionary website at zodynas/: the sample index and a small page for every
- * other address there. A missing file gets 404.html with status 404.
+ * other address there, and a stand-in for the practice app at practice/. A missing file gets
+ * 404.html with status 404.
  *
  * Usage: node checks/server.mjs <built portal folder> <port>
  */
@@ -33,6 +34,11 @@ createServer((request, response) => {
 	if (pathname.startsWith('/zodynas/')) {
 		response.writeHead(200, { 'content-type': TYPES['.html'] });
 		response.end(`<!doctype html><html lang="lt"><title>Žodynas</title><h1>Žodyno puslapis ${pathname.slice('/zodynas/'.length)}</h1></html>`);
+		return;
+	}
+	if (pathname.startsWith('/practice/')) {
+		response.writeHead(200, { 'content-type': TYPES['.html'] });
+		response.end(`<!doctype html><html lang="lt"><title>Pratybos</title><h1>Pratybų puslapis ${pathname.slice('/practice/'.length)}</h1></html>`);
 		return;
 	}
 	let file = normalize(join(root, pathname));
