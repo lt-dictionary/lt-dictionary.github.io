@@ -35,6 +35,13 @@ test('with no unfinished session the page shows neither the list nor its heading
 	await expect(page.getByRole('heading', { name: 'Nebaigtos pratybos' })).toBeHidden();
 });
 
+test('with decks but no unfinished session the link Kaladės still opens the deck list', async ({ page }) => {
+	await store(page, { 'practice-decks': decks() });
+	await expect(page.locator('#sessions')).toBeHidden();
+	await page.getByRole('link', { name: 'Kaladės', exact: true }).click();
+	await expect(page).toHaveURL(/\/practice\/decks\.html$/);
+});
+
 test('a session of a deck whose cards changed since it started is not listed, and stays stored', async ({ page }) => {
 	await store(page, { 'practice-decks': decks(KEYS.slice(1)), 'practice-decks-session:k3x9q2': session });
 	await expect(page.locator('#sessions')).toBeHidden();

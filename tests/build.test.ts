@@ -18,6 +18,7 @@ describe('portal files', () => {
 		expect(home).toMatch(/<h1[^>]*>Lietuvių kalba<\/h1>/);
 		expect(home).toContain('<a href="zodynas/">Žodynas</a>');
 		expect(home).toContain('<a href="practice/">Pratybos</a>');
+		expect(home).toContain('<a href="practice/decks.html">Kaladės</a>');
 		expect(home).toContain('<div id="search" class="search" hidden>');
 		expect(home).toContain('<script type="module" src="search.js"></script>');
 		expect(home).toContain(`<link rel="canonical" href="${BASE}">`);

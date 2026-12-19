@@ -6,6 +6,9 @@ export const DICTIONARY_PATH = 'zodynas/';
 /** Where the practice app is published, relative to the portal. */
 export const PRACTICE_PATH = 'practice/';
 
+/** The practice app's deck list, relative to the portal. */
+export const DECKS_PATH = 'practice/decks.html';
+
 /**
  * The top-level folders of the dictionary website from when it was published at the domain root,
  * from 2026-12-04 until its move to zodynas/. A missing address under one of them is forwarded to the same path under zodynas/;
@@ -36,7 +39,8 @@ function homePage(baseUrl?: string): string {
 <ul id="sessions-list"></ul>
 </section>
 <p class="dictionary"><a href="${DICTIONARY_PATH}">Žodynas</a></p>
-<p class="dictionary"><a href="${PRACTICE_PATH}">Pratybos</a></p>`
+<p class="dictionary"><a href="${PRACTICE_PATH}">Pratybos</a></p>
+<p class="dictionary"><a href="${DECKS_PATH}">Kaladės</a></p>`
 	});
 }
 
