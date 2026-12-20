@@ -1,0 +1,24 @@
+{
+	"id": "pets",
+	"scheme": "topic",
+	"position": 1,
+	"names": {
+		"en": "Pets",
+		"ru": "Домашние животные",
+		"lt": "Naminiai gyvūnai"
+	},
+	"members": [
+		{
+			"text": "šuo",
+			"pos": "noun"
+		},
+		{
+			"text": "katė",
+			"pos": "noun"
+		},
+		{
+			"text": "papūga",
+			"pos": "noun"
+		}
+	]
+}

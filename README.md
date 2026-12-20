@@ -1,34 +1,73 @@
 # lt-dictionary.github.io
 
-The home page of the `lt-dictionary` organization, published at <https://lt-dictionary.github.io/>: tools for learning Lithuanian, starting with a search field that leads into the dictionary at <https://lt-dictionary.github.io/zodynas/>.
+The public site of the `lt-dictionary` organization, published at <https://lt-dictionary.github.io/>: tools for learning Lithuanian. One build writes the whole site:
 
-The page is plain HTML and CSS and works without JavaScript; with it, a search field suggests dictionary entries as you type. The dictionary itself is a separate site, built from [lt-dictionary/zodynas](https://github.com/lt-dictionary/zodynas): this repository holds no dictionary data. The search field reads the index the dictionary publishes at `zodynas/paieska.json` when it is first focused.
+- the home page at the root, with a search field that leads into the dictionary and the list of unfinished deck sessions;
+- the dictionary of inflected forms at `zodynas/`, one page per entry, plus letter pages, categories, the case reference and the sentence builder;
+- the practice app at `practice/`: sentence exercises and decks of word forms.
 
-A missing address at the root is answered by `404.html`. An address under one of the dictionary's former folders (`adjective/`, `noun/`, `letters/` and the others), from when the dictionary was published at the root, is sent on to the same path under `zodynas/`.
+The home page and every dictionary page are plain HTML and CSS and work without JavaScript; scripts only add to them (search suggestions, the deck controls of an entry page, the sentence builder's controls). The practice app is rendered by its scripts in the browser.
+
+A missing address anywhere on the site is answered by the root `404.html`. An address under one of the dictionary's former folders (`adjective/`, `noun/`, `letters/` and the others), from when the dictionary was published at the root, is sent on to the same path under `zodynas/`.
+
+## Source
+
+- `html/`: the pages the build writes as finished HTML and the scripts they load. `html/portal/` writes the home and not-found pages; `html/dictionary/` writes everything under `zodynas/`.
+- `app/`: the practice app. `practice/index.html` is one page whose fragment chooses the view: `practice/` the sentence form, `practice/#/sentences/<session id>` a session, `practice/#/decks` the deck list, `practice/#/decks/<deck id>` a deck.
+- `shared/`: code both use.
+- `styles/`, `checks/`, `tests/`: the stylesheets, the checks of the built site and the unit tests.
+
+`html/` and `app/` do not import each other.
+
+## Sentence builder
+
+For each verb whose release entry has a frame, `zodynas/sakiniai/<slug>.html` composes sentences with that verb, and `zodynas/sakiniai/index.html` lists these pages. Without JavaScript a builder page lists five example sentences composed when the site is built. With JavaScript it shows controls for the subject, the tense, the time word and each word the verb takes, a button for another random sentence, and two exercises made from the sentence: fill in the verb, or fill in a noun group.
+
+The sentences are composed by the sentence engine that the dictionary release carries in `data/lt-dictionary/sentence/`, from the files `data/lt-dictionary/sentences/verb/<slug>.json`. The build bundles that engine into the pages and the practice app; this repository holds no copy of it.
+
+## Practice sessions
+
+A reader picks exercise types (fill in the verb, fill in a noun group), verbs and a number of exercises, and gets a session at `practice/#/sentences/<session id>`, such as `practice/#/sentences/v1.1.3-7-10.xhul4y`. The id names the data release, the settings and a seed, so the same link gives the same exercises in every browser, also after later releases. Progress and decks are kept in the browser's local storage; nothing is sent anywhere.
+
+## Data
+
+The site builds from two data repositories:
+
+- [lt-dictionary/lt-dictionary](https://github.com/lt-dictionary/lt-dictionary): one JSON file per entry with its paradigm tables, the sentence files of verbs with a frame, and the sentence engine.
+- [lt-dictionary/lt-categories](https://github.com/lt-dictionary/lt-categories): categories of words, such as months or colours.
+
+`data.lock.json` names the commit of each data repository that the dictionary pages are built from. A change of the data changes that file, and the push builds and deploys the site.
+
+`releases.json` lists every data release the practice app serves, in order: its name, the commit of `lt-dictionary/lt-dictionary` it comes from, and the git tree ids of that commit's `sentences/` and `sentence/`. The publication appends a release when either tree changes, and never changes or removes one. Each release is published unchanged under `practice/data/<name>/`, so a session link keeps the exercises its author saw. A commit `releases.json` names must stay in the history of `lt-dictionary/lt-dictionary`: if it were removed, the build would fail and name that release.
 
 ## Building
 
-Node.js 24 or later.
+Node.js 24 or later, and git.
 
 ```sh
+git clone https://github.com/lt-dictionary/lt-dictionary data/lt-dictionary
+git -C data/lt-dictionary checkout "$(jq -r '."lt-dictionary".commit' data.lock.json)"
+git clone https://github.com/lt-dictionary/lt-categories data/lt-categories
+git -C data/lt-categories checkout "$(jq -r '."lt-categories".commit' data.lock.json)"
 npm ci
-npm run build
+npm run releases                       # .tmp/releases/<name>/verb/<slug>.json from the history
+npm run build                          # dist/
 ```
 
-The site is written to `dist/`. Set `WEBSITE_BASE_URL` to the published address to add canonical links, absolute links on the not-found page, the sitemaps in `robots.txt` and `sitemap.xml`.
+Serve `dist/` with any static file server. Set `SITE_BASE_URL` to the published address to add canonical links, the sitemaps and their entries in `robots.txt`. `SITE_DICTIONARY`, `SITE_CATEGORIES` and `SITE_RELEASES` point the build at other data folders.
 
-Checks of the built site, run against the sample index `tests/fixtures/paieska.json` instead of the dictionary:
+Checks of the built site:
 
 ```sh
-npm run check:static                   # page weight and script language level
+npm run check:static                   # page weight and script language level, inline scripts included
 npx playwright install chromium
-npm run check:browser                  # accessibility (axe), search, layout and loading budgets (Lighthouse)
+npm run check:browser                  # pages, search, sessions, decks, accessibility (axe), loading budgets (Lighthouse)
 ```
 
 ## How this repository is made
 
-The files are published from a private repository by a bot. Changes made here directly are overwritten by the next publication.
+The files are published from a private repository by a bot. Changes made here directly are overwritten by the next publication, except `releases.json`, which the publication extends.
 
 ## Licence
 
-The code is under the [BSD Zero Clause licence (0BSD)](LICENSE): you may use it for any purpose without keeping a notice or giving credit.
+The code is under the [BSD Zero Clause licence (0BSD)](LICENSE): you may use it for any purpose without keeping a notice or giving credit. The data has its own licence, CC0 1.0, stated in each data repository.

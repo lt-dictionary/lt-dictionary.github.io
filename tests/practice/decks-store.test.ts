@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, test } from 'vitest';
+
+import {
+	addCards,
+	type Card,
+	createDeck,
+	deckDroppedByNew,
+	type Decks,
+	deckStorage,
+	deleteDeck,
+	markOf,
+	parseDecks,
+	recordResults,
+	removeCard,
+	renameDeck,
+	setCurrent,
+	STORAGE_KEY
+} from '../../app/decks/store';
+
+type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
+
+export const EXAMPLES: Example[] = JSON.parse(readFileSync(resolve(__dirname, '../../checks/practice/deck-examples.json'), 'utf8')).examples;
+
+function stateOf(before: unknown): Decks {
+	const parsed = parseDecks(before === null ? null : JSON.stringify(before));
+	if (typeof parsed === 'string') throw new Error(`the example's state reads as ${parsed}`);
+	return parsed;
+}
+
+function run(example: Example): { after: unknown; result?: { added: number; full: boolean } } {
+	const { action } = example;
+	if (action.type === 'read') {
+		const parsed = parseDecks(JSON.stringify(example.before));
+		return { after: parsed };
+	}
+	const state = stateOf(example.before);
+	switch (action.type) {
+		case 'add': {
+			const { state: next, added, full } = addCards(state, action.forms, action.today, () => action.id);
+			return { after: next, result: { added, full } };
+		}
+		case 'create':
+			return { after: createDeck(state, action.name, action.today, action.id) };
+		case 'rename':
+			return { after: renameDeck(state, action.deck, action.name) };
+		case 'delete':
+			return { after: deleteDeck(state, action.deck) };
+		case 'setCurrent':
+			return { after: setCurrent(state, action.deck) };
+		case 'removeCard':
+			return { after: removeCard(state, action.deck, action.key, action.today) };
+		case 'record':
+			return { after: recordResults(state, action.deck, action.results, action.today) };
+	}
+	throw new Error(`unknown action ${action.type}`);
+}
+
+describe('the stored deck examples', () => {
+	test.each(EXAMPLES.map((example) => [example.name, example] as const))('%s', (_, example) => {
+		const { after, result } = run(example);
+		expect(after).toEqual(example.after === 'unchanged' ? stateOf(example.before) : example.after);
+		if (example.result) expect(result).toEqual(example.result);
+		if (example.dropped) expect(deckDroppedByNew(stateOf(example.before))?.id).toBe(example.dropped);
+	});
+});
+
+const card = (results: boolean[]): Card => ({
+	key: 'noun/gatve#declension.plural.genitive',
+	entry: 'noun/gatve',
+	cell: 'declension.plural.genitive',
+	baseForm: 'gãtvė',
+	label: 'Linksniavimas: Kilmininkas, Daugiskaita',
+	forms: ['gãtvių'],
+	addedAt: '2026-12-01',
+	results
+});
+
+describe('mastered and difficult cards', () => {
+	test('right first time in each of the last 3 sessions: mastered', () => {
+		expect(markOf(card([true, true, true]))).toBe('mastered');
+	});
+
+	test('not right first time in 2 or 3 of the last 3: difficult', () => {
+		expect(markOf(card([false, false, true]))).toBe('difficult');
+		expect(markOf(card([true, false, false]))).toBe('difficult');
+		expect(markOf(card([false, false, false]))).toBe('difficult');
+	});
+
+	test('one error in three, fewer than 3 sessions, or none: no mark', () => {
+		expect(markOf(card([true, false, true]))).toBeNull();
+		expect(markOf(card([true, true]))).toBeNull();
+		expect(markOf(card([]))).toBeNull();
+	});
+});
+
+function memory() {
+	const items = new Map<string, string>();
+	return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key), items };
+}
+
+describe('decks in local storage', () => {
+	test('saved decks load back from the one key practice-decks', () => {
+		const storage = memory();
+		const decks = deckStorage(() => storage);
+		const { state } = addCards({ version: 1, current: null, decks: [] }, [card([])], '2026-12-08', () => 'k7f3q2');
+		expect(decks.save(state)).toBe(true);
+		expect([...storage.items.keys()]).toEqual([STORAGE_KEY]);
+		expect(decks.load()).toEqual({ kind: 'ok', state });
+	});
+
+	test('storage that throws, refuses writes or is missing reads as unavailable and saves nothing', () => {
+		const refusing = { ...memory(), setItem: () => { throw new Error('QuotaExceededError'); } };
+		for (const storage of [() => { throw new Error('SecurityError'); }, () => null, () => refusing]) {
+			const decks = deckStorage(storage);
+			expect(decks.load()).toEqual({ kind: 'unavailable' });
+			expect(decks.save({ version: 1, current: null, decks: [] })).toBe(false);
+		}
+	});
+
+	test('a later format version reads as newer, and text that is not decks as unreadable', () => {
+		const storage = memory();
+		storage.setItem(STORAGE_KEY, '{"version":2}');
+		expect(deckStorage(() => storage).load()).toEqual({ kind: 'newer' });
+		storage.setItem(STORAGE_KEY, 'not json');
+		expect(deckStorage(() => storage).load()).toEqual({ kind: 'unreadable' });
+	});
+});

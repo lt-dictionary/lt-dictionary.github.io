@@ -1,0 +1,637 @@
+/* The dictionary website's and the portal's colours and type, so the three read as one site. Text keeps 4.5:1 or more and borders and focus rings 3:1 or more in both schemes. */
+:root {
+	--text: #111;
+	--muted: #4a4a4a;
+	--background: #fff;
+	--line: #767676;
+	--link: #0645ad;
+	--focus: #0645ad;
+	--band: #f2f2f2;
+	--mastered: #1a6b32;
+	--difficult: #a8251b;
+	color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--text: #eee;
+		--muted: #c4c4c4;
+		--background: #121212;
+		--line: #8f8f8f;
+		--link: #8ab4f8;
+		--focus: #8ab4f8;
+		--band: #1e1e1e;
+		--mastered: #7ee2a8;
+		--difficult: #ff9b8f;
+	}
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0 auto;
+	max-width: 42rem;
+	padding: 0 1rem 3rem;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-size: 1rem;
+	line-height: 1.5;
+	color: var(--text);
+	background: var(--background);
+	overflow-wrap: break-word;
+}
+
+a {
+	color: var(--link);
+	text-decoration: underline;
+}
+
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.skip {
+	position: absolute;
+	left: -100vw;
+	top: 0;
+	padding: 0.5rem 1rem;
+	background: var(--background);
+}
+
+.skip:focus {
+	left: 1rem;
+}
+
+h1 {
+	font-size: 2rem;
+	line-height: 1.2;
+	margin: 1.5rem 0 0.5rem;
+}
+
+h1:focus {
+	outline: none;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+.settings fieldset {
+	margin: 1rem 0;
+	padding: 0.5rem 1rem 0.75rem;
+	border: 1px solid var(--line);
+}
+
+.settings legend {
+	font-weight: bold;
+	padding: 0 0.25rem;
+}
+
+.settings label {
+	display: block;
+	padding: 0.25rem 0;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0 0.5rem 0 0;
+	vertical-align: -0.2rem;
+}
+
+button {
+	padding: 0.5rem 1.25rem;
+	font: inherit;
+	color: var(--background);
+	background: var(--link);
+	border: 2px solid var(--link);
+	border-radius: 0;
+	cursor: pointer;
+}
+
+.icon {
+	width: 1.125em;
+	height: 1.125em;
+	margin-right: 0.375em;
+	vertical-align: -0.2em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+button:disabled {
+	color: var(--muted);
+	background: var(--band);
+	border-color: var(--line);
+	cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	color: var(--link);
+	background: transparent;
+	border-color: transparent;
+}
+
+.icon-button:hover {
+	border-color: var(--line);
+}
+
+.icon-button .icon {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+}
+
+.error,
+.message {
+	min-height: 1.5rem;
+	margin: 0.5rem 0;
+}
+
+.error {
+	font-weight: bold;
+}
+
+.session h2 {
+	font-size: 1.25rem;
+	margin: 1.5rem 0 0.5rem;
+}
+
+.session h2:focus {
+	outline: none;
+}
+
+.exercise {
+	font-size: 1.375rem;
+	line-height: 1.6;
+	margin: 0.5rem 0 1rem;
+}
+
+.exercise .number-mark {
+	padding: 0 0.5rem;
+	font-size: 1.125rem;
+	color: var(--link);
+	background: var(--background);
+}
+
+.numeral {
+	min-height: 1.5rem;
+	margin: -0.5rem 0 0.5rem;
+	font-size: 1.125rem;
+}
+
+/* The word of a hint's set reads as part of the phrase; its dotted line says it can be changed. */
+.exercise .hint-word {
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	border-bottom: 2px dotted var(--link);
+	cursor: pointer;
+}
+
+.word-choices {
+	margin: -0.5rem 0 1rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--line);
+}
+
+.word-choices legend {
+	padding: 0 0.25rem;
+	color: var(--muted);
+}
+
+.word-choices button {
+	margin: 0.25rem 0.5rem 0.25rem 0;
+}
+
+.word-choices button[aria-pressed='true'] {
+	font-weight: bold;
+}
+
+.form-label {
+	margin: -0.5rem 0 1rem;
+	color: var(--muted);
+}
+
+/* The answer field stands in the hint's blank; on a narrow screen it takes its own line. */
+.exercise input {
+	box-sizing: border-box;
+	max-width: 100%;
+	padding: 0.125rem 0.5rem;
+	font: inherit;
+	font-size: 1.125rem;
+	color: var(--text);
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-radius: 0;
+}
+
+.exercise input::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
+
+/* On a phone the field takes a line of its own; a smaller size fits a label such as `Asmenavimas: aš, Būtasis kartinis` in 288 px. */
+@media (max-width: 30rem) {
+	.exercise input {
+		font-size: 1rem;
+	}
+}
+
+.answer-form label {
+	display: block;
+	font-weight: bold;
+	margin-bottom: 0.25rem;
+}
+
+.answer-form > input {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 24rem;
+	margin: 0 0.5rem 0.5rem 0;
+	padding: 0.5rem 0.75rem;
+	font: inherit;
+	font-size: 1.25rem;
+	color: var(--text);
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-radius: 0;
+}
+
+.result {
+	min-height: 1.5rem;
+	margin: 0.75rem 0;
+}
+
+.result.right,
+.result.wrong {
+	padding-left: 0.75rem;
+	border-left: 4px solid var(--line);
+}
+
+.answer {
+	font-weight: bold;
+}
+
+.score {
+	font-size: 1.375rem;
+}
+
+.actions a {
+	display: inline-block;
+	padding: 0.5rem 1rem 0.5rem 0;
+}
+
+.links {
+	margin-top: 2rem;
+	color: var(--muted);
+}
+
+/* The deck list and its sessions. */
+a.button {
+	display: inline-block;
+	padding: 0.5rem 1.25rem;
+	color: var(--background);
+	background: var(--link);
+	border: 2px solid var(--link);
+	text-decoration: none;
+}
+
+.decks h2 {
+	font-size: 1.25rem;
+	margin: 1.5rem 0 0.25rem;
+}
+
+.decks h2:focus {
+	outline: none;
+}
+
+.deck-item {
+	border-top: 1px solid var(--line);
+	margin-top: 1rem;
+}
+
+.word-group h3 {
+	font-size: 1.125rem;
+}
+
+.meta {
+	margin: 0 0 0.5rem;
+	color: var(--muted);
+}
+
+.deck-buttons a,
+.deck-buttons button {
+	margin: 0 0.5rem 0.5rem 0;
+}
+
+.current-mark,
+.mark {
+	display: inline-block;
+	padding: 0 0.375rem;
+	font-size: 0.875rem;
+	font-weight: normal;
+	border: 1px solid currentColor;
+}
+
+.mark.mastered {
+	color: var(--mastered);
+}
+
+.mark.difficult {
+	color: var(--difficult);
+}
+
+.summary {
+	padding-left: 1.25rem;
+}
+
+.summary li {
+	margin: 0.25rem 0;
+}
+
+/* A table wider than the screen scrolls in this box, never the page. Relative, so that a
+   visually hidden header inside is placed in the box and does not widen the page. */
+.table-scroll {
+	position: relative;
+	max-width: 100%;
+	overflow-x: auto;
+	margin: 0.5rem 0;
+}
+
+.cards {
+	border-collapse: collapse;
+}
+
+.cards th,
+.cards td {
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+	vertical-align: top;
+	border-bottom: 1px solid var(--line);
+}
+
+.cards thead th {
+	font-size: 0.875rem;
+	color: var(--muted);
+}
+
+/* A form never breaks inside itself; a cell of several forms breaks only between them. */
+.cards .form,
+.cards .mark {
+	white-space: nowrap;
+}
+
+/*
+ * A removed card's row: collapse.ts sets each .cell's max-height and waits for its transition. The
+ * overflow is clipped only here, since a clipped cell would also cut off the button's focus outline.
+ */
+.cards {
+	--collapse-time: 200ms;
+}
+
+.cards tr.removing {
+	opacity: 0;
+	transition: opacity var(--collapse-time);
+}
+
+.cards tr.removing td {
+	padding-top: 0;
+	padding-bottom: 0;
+	transition: padding var(--collapse-time);
+}
+
+.cards tr.removing .cell {
+	overflow: hidden;
+	transition: max-height var(--collapse-time);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.base,
+.forms {
+	font-weight: bold;
+}
+
+.confirm,
+.unfinished {
+	margin: 0.75rem 0;
+	padding: 0.25rem 0.75rem;
+	border-left: 4px solid var(--line);
+}
+
+.rename label {
+	display: block;
+	font-weight: bold;
+}
+
+.rename input {
+	margin: 0.25rem 0.5rem 0.5rem 0;
+	padding: 0.375rem 0.5rem;
+	font: inherit;
+	color: var(--text);
+	background: var(--background);
+	border: 1px solid var(--line);
+}
+
+summary {
+	cursor: pointer;
+}
+
+summary:focus-visible,
+a.button:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+/* The deck page's words before a noun: each word with its remove button, and the buttons that add one. */
+.word-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+	margin: 1.25rem 0 0.25rem;
+}
+
+.word-line h3 {
+	margin: 0;
+}
+
+.words {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+.word-chip {
+	display: inline-flex;
+	align-items: center;
+	font-size: 1.125rem;
+}
+
+/* In a table the words of a card stay on one line; the table scrolls in its own box. */
+.cards .words {
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+
+.no-pronoun {
+	padding: 0 0.5rem;
+}
+
+/* A text button, like the icon buttons: the page's filled buttons stay for the actions of a whole deck. */
+.add-word {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-height: 2.5rem;
+	padding: 0 0.5rem;
+	color: var(--link);
+	background: transparent;
+	border-color: transparent;
+}
+
+.add-word:hover {
+	border-color: var(--line);
+}
+
+.add-word .icon {
+	margin: 0;
+}
+
+.together {
+	margin: 0 0 0.5rem;
+}
+
+.join {
+	margin: 0 0 0.75rem;
+	padding: 0.5rem 0.75rem;
+	border-left: 4px solid var(--line);
+}
+
+.join p {
+	margin: 0.25rem 0;
+}
+
+.word-search {
+	position: relative;
+	display: inline-block;
+}
+
+.word-search input {
+	box-sizing: border-box;
+	width: 14rem;
+	max-width: 100%;
+	padding: 0.25rem 0.5rem;
+	font: inherit;
+	color: var(--text);
+	background: var(--background);
+	border: 1px solid var(--line);
+}
+
+.word-search .suggestions {
+	position: absolute;
+	z-index: 1;
+	left: 0;
+	min-width: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-top: 0;
+	max-height: 22rem;
+	overflow-y: auto;
+}
+
+.word-search li {
+	padding: 0.5rem 0.75rem;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.word-search li + li {
+	border-top: 1px solid var(--band);
+}
+
+.word-search li:hover,
+.word-search li[aria-selected='true'] {
+	background: var(--band);
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+.word-search .pos,
+.search-status {
+	color: var(--muted);
+}
+
+.search-status:not(.visually-hidden) {
+	position: absolute;
+	z-index: 1;
+	top: 100%;
+	left: 0;
+	padding: 0.25rem 0.5rem;
+	white-space: nowrap;
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-top: 0;
+}
+
+.search-status:empty {
+	display: none;
+}
+
+/* Like the add button: a text control, not a filled one. */
+.add-pronoun {
+	min-height: 2.5rem;
+	padding: 0 0.5rem;
+	font: inherit;
+	color: var(--link);
+	background: var(--background);
+	border: 1px solid transparent;
+	cursor: pointer;
+}
+
+.add-pronoun option {
+	color: var(--text);
+}
+
+.add-pronoun:hover {
+	border-color: var(--line);
+}
+
+.add-pronoun:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}

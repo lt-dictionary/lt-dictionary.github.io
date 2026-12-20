@@ -1,5 +1,5 @@
 {
-	"name": "portal",
+	"name": "site",
 	"version": "0.0.1",
 	"private": true,
 	"license": "0BSD",
@@ -8,9 +8,14 @@
 		"supports es6-module"
 	],
 	"scripts": {
-		"build": "esbuild src/build.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs dist",
-		"check:static": "esbuild checks/budgets.ts --bundle --platform=node --format=esm --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist && es-check es2017 'dist/**/*.js' --module --checkFeatures --looseGlobMatching",
+		"releases": "esbuild app/scripts/releases.ts --bundle --platform=node --format=esm --outfile=.tmp/releases.mjs --log-level=warning && node .tmp/releases.mjs releases.json ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_RELEASES:-.tmp/releases}",
+		"build": "esbuild build.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_CATEGORIES:-./data/lt-categories} ${SITE_RELEASES:-.tmp/releases} dist",
+		"check:static": "esbuild checks/budgets.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist .tmp/inline-scripts && es-check es2017 'dist/**/*.js' '.tmp/inline-scripts/*.js' --module --checkFeatures --looseGlobMatching",
 		"check:browser": "playwright test && CHROME_PATH=$(node -e \"console.log(require('playwright-core').chromium.executablePath())\") lhci autorun"
+	},
+	"dependencies": {
+		"ajv": "^8.20.0",
+		"preact": "^10.29.8"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",

@@ -1,0 +1,96 @@
+import { absolute, escape, page } from './html';
+import { DECK_LABELS, LABELS } from './labels';
+import { indexOf, type Release } from './releases';
+import { DECKS_ROUTE } from './routes';
+
+/** Where the dictionary website and the portal are published, relative to the practice app. */
+export const DICTIONARY_PATH = '../zodynas/';
+export const PORTAL_PATH = '../';
+
+/** The exercise types the form offers, in the session id's bit order. */
+export const FORM_TYPES = ['fill-verb', 'fill-group'] as const;
+export const COUNTS = [5, 10, 20];
+export const DEFAULT_COUNT = 10;
+
+/** The page's own script, which loads the script of the view the fragment names. */
+export const START_SCRIPT = 'start.js';
+export const SENTENCES_SCRIPT = 'sentences.js';
+export const DECKS_SCRIPT = 'decks.js';
+
+export type PracticeOptions = { css: string; startScript: string; script: string; deckScript: string; releases: Release[]; links: Record<string, string>; baseUrl?: string };
+
+const json = (value: unknown) => `${JSON.stringify(value, null, '\t')}\n`;
+
+/**
+ * The one page, holding the markup of both views, each hidden until its script shows it. Without
+ * scripts it says that the exercises and the decks need JavaScript, so no control is there that does
+ * nothing. The form's verbs are the newest release's.
+ */
+function indexPage(newest: Release, baseUrl?: string): string {
+	const types = FORM_TYPES.map((type) => `<label><input type="checkbox" name="tipas" value="${type}" checked> ${escape(LABELS.typeNames[type])}</label>`).join('\n');
+	const verbs = newest.verbs.map((verb, position) => `<label><input type="checkbox" name="veiksmazodis" value="${position}" checked> <span lang="lt">${escape(verb.baseForm)}</span></label>`).join('\n');
+	const counts = COUNTS.map((count) => `<label><input type="radio" name="kiekis" value="${count}"${count === DEFAULT_COUNT ? ' checked' : ''}> ${count}</label>`).join('\n');
+	return page({
+		path: 'index.html',
+		title: `${LABELS.title} – lt-dictionary`,
+		description: LABELS.description,
+		baseUrl,
+		head: `<script type="module" src="${START_SCRIPT}" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n`,
+		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
+<div id="no-script">
+<p>${escape(LABELS.noScript)}</p>
+<p>${escape(LABELS.builder)} <a href="${DICTIONARY_PATH}sakiniai/">${escape(LABELS.builderLink)}</a></p>
+</div>
+<div id="sentences" hidden>
+<p>${escape(LABELS.intro)}</p>
+<p id="pranesimas" class="message" role="status" aria-live="polite"></p>
+<form id="nustatymai" class="settings" data-release="${escape(newest.name)}" hidden novalidate>
+<fieldset>
+<legend>${escape(LABELS.types)}</legend>
+${types}
+</fieldset>
+<fieldset>
+<legend>${escape(LABELS.verbs)}</legend>
+${verbs}
+</fieldset>
+<fieldset>
+<legend>${escape(LABELS.count)}</legend>
+${counts}
+</fieldset>
+<p id="nustatymu-klaida" class="error" role="alert"></p>
+<button type="submit">${escape(LABELS.start)}</button>
+</form>
+<section id="pratybos" class="session" hidden></section>
+<p class="links"><a href="${DECKS_ROUTE}">${escape(DECK_LABELS.title)}</a></p>
+</div>
+<div id="deck-view" hidden>
+<p id="intro">${escape(DECK_LABELS.intro)}</p>
+<p id="message" class="message" role="status" aria-live="polite"></p>
+<section id="decks" class="decks" hidden></section>
+<p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
+</div>
+<p class="links"><a href="${PORTAL_PATH}">${escape(LABELS.home)}</a> · <a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>`
+	});
+}
+
+function sitemap(baseUrl: string): string {
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${escape(absolute(baseUrl, ''))}</loc></url>\n</urlset>\n`;
+}
+
+/** Every file of the practice app, path to content. */
+export function planPractice({ css, startScript, script, deckScript, releases, links, baseUrl }: PracticeOptions): Map<string, string> {
+	const newest = releases[releases.length - 1];
+	const files = new Map<string, string>();
+	files.set('index.html', indexPage(newest, baseUrl));
+	files.set('site.css', css);
+	files.set(START_SCRIPT, startScript);
+	files.set(SENTENCES_SCRIPT, script);
+	files.set(DECKS_SCRIPT, deckScript);
+	for (const release of releases) {
+		files.set(`data/${release.name}/index.json`, json(indexOf(release)));
+		for (const verb of release.verbs) files.set(`data/${release.name}/verb/${verb.slug}.json`, verb.text);
+	}
+	files.set('data/links.json', json(links));
+	if (baseUrl) files.set('sitemap.xml', sitemap(baseUrl));
+	return files;
+}

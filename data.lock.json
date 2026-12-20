@@ -1,0 +1,10 @@
+{
+	"lt-dictionary": {
+		"repository": "lt-dictionary/lt-dictionary",
+		"commit": "51a924f47cfd21fe19a824b645038533f7e264d4"
+	},
+	"lt-categories": {
+		"repository": "lt-dictionary/lt-categories",
+		"commit": "a5924a809fc4519e379dd0894c1d69765f8ab04b"
+	}
+}

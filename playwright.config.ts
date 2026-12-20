@@ -1,16 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4175;
+const PORT = 4173;
+const SITE = `http://localhost:${PORT}/`;
 
+/** One server for the whole built site; each part's checks start from that part's folder. */
 export default defineConfig({
-	testDir: 'checks',
 	reporter: 'list',
 	outputDir: '.tmp/playwright',
-	use: { baseURL: `http://localhost:${PORT}/` },
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	projects: [
+		{ name: 'site', testDir: 'checks/site', use: { ...devices['Desktop Chrome'], baseURL: SITE } },
+		{ name: 'portal', testDir: 'checks/portal', use: { ...devices['Desktop Chrome'], baseURL: SITE } },
+		{ name: 'dictionary', testDir: 'checks/dictionary', use: { ...devices['Desktop Chrome'], baseURL: `${SITE}zodynas/` } },
+		{ name: 'practice', testDir: 'checks/practice', use: { ...devices['Desktop Chrome'], baseURL: `${SITE}practice/`, reducedMotion: 'reduce' } }
+	],
 	webServer: {
 		command: `node checks/server.mjs dist ${PORT}`,
-		url: `http://localhost:${PORT}/index.html`,
+		url: `${SITE}index.html`,
 		reuseExistingServer: false
 	}
 });

@@ -1,0 +1,11 @@
+{
+	"dictionary": "lt-dictionary/lt-dictionary",
+	"releases": [
+		{
+			"name": "1",
+			"commit": "c6b9cc9a283996d6520101049db5a4b97d12612f",
+			"sentences": "7df92de8a3268b040b9fc6c83df1ff96d6255e30",
+			"sentence": "2f1f1b96f04f11ca8ec9a05459afca7d96daffde"
+		}
+	]
+}
