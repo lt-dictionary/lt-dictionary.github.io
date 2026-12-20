@@ -37,8 +37,8 @@ test.describe('with JavaScript turned off', () => {
 		const response = await page.goto('/adjective/aiskus.html');
 		expect(response?.status()).toBe(404);
 		await expect(page.locator('h1')).toHaveText('Puslapis nerastas');
-		await expect(page.getByRole('link', { name: 'Žodynas' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Pradžia' })).toBeVisible();
+		await expect(page.locator('main').getByRole('link', { name: 'Žodynas' })).toBeVisible();
+		await expect(page.locator('main').getByRole('link', { name: 'Pradžia' })).toBeVisible();
 	});
 });
 

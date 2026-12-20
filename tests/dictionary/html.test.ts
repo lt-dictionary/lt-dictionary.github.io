@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { href, html, page } from '../../html/dictionary/html';
+import { menuHead } from '../../shared/menu';
 
 describe('escaping', () => {
 	test('escapes interpolated text', () => {
@@ -39,8 +40,12 @@ describe('page shell', () => {
 		expect(shell).toContain('<title>áiškus</title>');
 	});
 
-	test('starts the body with a skip link, then the trail from the home page through Žodynas to the page itself', () => {
-		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>\n<nav aria-label="Naršymo kelias">/);
+	test('applies the saved colour scheme first in the head and loads the menu module from the site root', () => {
+		expect(shell).toContain(`<meta charset="utf-8">\n${menuHead('../../')}\n<meta name="viewport"`);
+	});
+
+	test('starts the body with a skip link, then the slot planSite fills with the menu, then the trail from the home page through Žodynas to the page itself', () => {
+		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>\n<!--menu-->\n<nav aria-label="Naršymo kelias">/);
 		expect(shell).toContain(
 			'<ol class="crumbs"><li><a href="../../">Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>'
 		);

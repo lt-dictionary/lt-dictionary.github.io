@@ -2,6 +2,7 @@ import { absolute, escape, page } from './html';
 import { DECK_LABELS, LABELS } from './labels';
 import { indexOf, type Release } from './releases';
 import { DECKS_ROUTE, TRAIL_ID } from './routes';
+import { type MenuTopic } from '../shared/menu';
 import { trail } from '../shared/trail';
 
 /** Where the dictionary website and the portal are published, relative to the practice app. */
@@ -18,7 +19,7 @@ export const START_SCRIPT = 'start.js';
 export const SENTENCES_SCRIPT = 'sentences.js';
 export const DECKS_SCRIPT = 'decks.js';
 
-export type PracticeOptions = { css: string; startScript: string; script: string; deckScript: string; releases: Release[]; links: Record<string, string>; baseUrl?: string };
+export type PracticeOptions = { css: string; startScript: string; script: string; deckScript: string; releases: Release[]; links: Record<string, string>; baseUrl?: string; topics?: MenuTopic[] };
 
 const json = (value: unknown) => `${JSON.stringify(value, null, '\t')}\n`;
 
@@ -27,7 +28,7 @@ const json = (value: unknown) => `${JSON.stringify(value, null, '\t')}\n`;
  * scripts it says that the exercises and the decks need JavaScript, so no control is there that does
  * nothing. The form's verbs are the newest release's.
  */
-function indexPage(newest: Release, baseUrl?: string): string {
+function indexPage(newest: Release, baseUrl: string | undefined, topics: MenuTopic[]): string {
 	const types = FORM_TYPES.map((type) => `<label><input type="checkbox" name="tipas" value="${type}" checked> ${escape(LABELS.typeNames[type])}</label>`).join('\n');
 	const verbs = newest.verbs.map((verb, position) => `<label><input type="checkbox" name="veiksmazodis" value="${position}" checked> <span lang="lt">${escape(verb.baseForm)}</span></label>`).join('\n');
 	const counts = COUNTS.map((count) => `<label><input type="radio" name="kiekis" value="${count}"${count === DEFAULT_COUNT ? ' checked' : ''}> ${count}</label>`).join('\n');
@@ -36,6 +37,7 @@ function indexPage(newest: Release, baseUrl?: string): string {
 		title: `${LABELS.title} – lt-dictionary`,
 		description: LABELS.description,
 		baseUrl,
+		topics,
 		trail: trail([{ text: LABELS.home, href: PORTAL_PATH }, { text: LABELS.title }], TRAIL_ID),
 		head: `<script type="module" src="${START_SCRIPT}" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n`,
 		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
@@ -80,10 +82,10 @@ function sitemap(baseUrl: string): string {
 }
 
 /** Every file of the practice app, path to content. */
-export function planPractice({ css, startScript, script, deckScript, releases, links, baseUrl }: PracticeOptions): Map<string, string> {
+export function planPractice({ css, startScript, script, deckScript, releases, links, baseUrl, topics = [] }: PracticeOptions): Map<string, string> {
 	const newest = releases[releases.length - 1];
 	const files = new Map<string, string>();
-	files.set('index.html', indexPage(newest, baseUrl));
+	files.set('index.html', indexPage(newest, baseUrl, topics));
 	files.set('site.css', css);
 	files.set(START_SCRIPT, startScript);
 	files.set(SENTENCES_SCRIPT, script);

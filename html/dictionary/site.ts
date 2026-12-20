@@ -1,7 +1,9 @@
+import { menu, type MenuTopic } from '../../shared/menu';
 import type { CaseReference, Entry, SentenceFile } from './data';
 
 import { beginning, compareEntries, compareText, firstLetter } from './alphabet';
 import { categoryPath, type Classification, NO_CLASSIFICATION, published, schemePath } from './categories';
+import { MENU_SLOT, rootOf, SITE_HOME } from './html';
 import { missingLabels } from './labels';
 import { BUILDER_INDEX, builderIndexPage, builderPage, builderPath } from './pages/builder';
 import { CASES_PAGE, CASES_SCRIPT } from './case-links';
@@ -54,6 +56,8 @@ export type SiteOptions = {
 	deckScript?: string;
 	/** The release's case reference; given, the site has the case page and entry pages link case names to it. */
 	cases?: CaseReference;
+	/** The topics the site's menu lists under Žodynas, their paths relative to the site's root. */
+	topics?: MenuTopic[];
 	/** The case links' tooltip script, one file the entry pages with described cases load. */
 	casesScript?: string;
 };
@@ -61,7 +65,7 @@ export type SiteOptions = {
 /** Every file of the site, path to content. */
 export function planSite(
 	entries: Entry[],
-	{ css, baseUrl, letterLimit, sitemapLimit, classification = NO_CLASSIFICATION, sentences = [], builderScript, deckScript, cases, casesScript }: SiteOptions
+	{ css, baseUrl, letterLimit, sitemapLimit, classification = NO_CLASSIFICATION, sentences = [], builderScript, deckScript, cases, casesScript, topics = [] }: SiteOptions
 ): Map<string, string> {
 	const missing = missingLabels(entries);
 	if (missing.length) throw new Error(`No English text for these label keys: ${missing.join(', ')}`);
@@ -123,6 +127,8 @@ export function planSite(
 		files.set(schemePath(scheme.id), schemePage(scheme, categories, baseUrl));
 		for (const category of categories) files.set(categoryPath(scheme.id, category.id), categoryPage(category, scheme, displays, baseUrl));
 	}
+
+	for (const [path, content] of files) if (path.endsWith('.html')) files.set(path, content.replace(MENU_SLOT, menu(rootOf(path) + SITE_HOME, topics)));
 
 	if (baseUrl) {
 		const pages = [...files.keys()].filter((path) => path.endsWith('.html'));

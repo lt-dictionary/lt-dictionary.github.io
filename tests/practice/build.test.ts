@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { linksOf, readReleases } from '../../app/releases';
 import { planPractice } from '../../app/site';
+import { menu, menuHead } from '../../shared/menu';
 import { realDictionary, tempDir } from './helpers';
 
 /** Release 1 as the real dictionary release has it; release 2 with the infinitive of važiuoti changed. */
@@ -86,27 +87,27 @@ describe('the page', () => {
 		expect(html).not.toMatch(/value="(5|20)" checked/);
 	});
 
-	test('loads only start.js, which names the script of each view, and declares Lithuanian', () => {
+	test('loads start.js, which names the script of each view, besides the menu’s scheme script and module, and declares Lithuanian', () => {
 		expect(html).toContain('<script type="module" src="start.js" data-view-sentences="sentences.js" data-view-decks="decks.js"></script>');
-		expect(html.match(/<script/g)).toHaveLength(1);
+		expect(html).toContain(menuHead('../'));
+		expect(html.match(/<script/g)).toHaveLength(3);
 		expect(files.get('start.js')).toBe('export{start}');
 		expect(files.get('sentences.js')).toBe('export{sentences}');
 		expect(files.get('decks.js')).toBe('export{decks}');
 		expect(html).toContain('<html lang="lt">');
 	});
 
-	test('shows the trail Pradžia / Pratybos before main, the only navigation landmark, which the deck script rewrites by its id', () => {
+	test('shows the site menu after the skip link, then the trail Pradžia / Pratybos before main, which the deck script rewrites by its id', () => {
 		expect(html).toContain(
-			'<a class="skip" href="#content">Pereiti prie turinio</a>\n<nav id="trail" aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Pratybos</span></li></ol></nav>\n<main>'
+			`<a class="skip" href="#content">Pereiti prie turinio</a>\n${menu('../', [])}\n<nav id="trail" aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Pratybos</span></li></ol></nav>\n<main>`
 		);
-		expect(html.match(/<nav/g)).toHaveLength(1);
+		expect([...html.matchAll(/<nav[^>]* aria-label="([^"]+)"/g)].map((m) => m[1])).toEqual(['Svetainės meniu', 'Naršymo kelias']);
 	});
 
 	test('its foot links to the dictionary and not to the home page, which the trail links to', () => {
 		const foot = html.slice(html.lastIndexOf('<p class="links">'));
 		expect(foot).toContain('<a href="../zodynas/">Žodynas</a>');
 		expect(foot).not.toContain('Pradžia');
-		expect(html.match(/>Pradžia</g)).toHaveLength(1);
 	});
 
 	test('the sentence view links to the deck list, and the deck view back to the sentence form', () => {

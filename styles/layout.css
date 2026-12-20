@@ -1,0 +1,17 @@
+/* The page's column, shared by the three stylesheets. The body spans the window, so the site header can
+   span it too; the page's blocks keep to a centred column 42rem wide, with at least 1rem on each side.
+   A side margin rather than a grid, so the blocks' vertical margins still collapse as in normal flow.
+   Only the page's own blocks: an element a script adds to the body, such as the case tooltip, places
+   itself. */
+:root {
+	--page-inset: max(1rem, 50% - 21rem);
+}
+
+body {
+	margin: 0;
+	padding: 0 0 3rem;
+}
+
+body > :is(nav, main, footer) {
+	margin-inline: var(--page-inset);
+}

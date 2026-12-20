@@ -260,6 +260,9 @@ function start(data: BuilderData, root: HTMLElement): void {
 	draw();
 }
 
+// A classic script, so a browser without module scripts runs it too: there it stops before using what
+// website/browser-support does not promise such a browser, and the page keeps its static sentences.
+const modern = 'noModule' in HTMLScriptElement.prototype;
 const root = document.getElementById('konstruktorius');
 const source = document.getElementById('duomenys');
-if (root && source && source.textContent) start(JSON.parse(source.textContent) as BuilderData, root);
+if (modern && root && source && source.textContent) start(JSON.parse(source.textContent) as BuilderData, root);

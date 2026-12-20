@@ -1,0 +1,368 @@
+/* The site's menu bar, shared by the three stylesheets. Its row and its bottom border make the room it
+   keeps at the top of the page when the browser scrolls to a target or to a focused element, and what the
+   narrow panel leaves of the screen. */
+:root {
+	--menu-height: 2.75rem;
+	--menu-border: 1px;
+	--menu-background: light-dark(rgb(255 255 255 / 0.8), rgb(18 18 18 / 0.8));
+}
+
+html {
+	scroll-padding-top: calc(var(--menu-height) + var(--menu-border));
+}
+
+/* The skip link shows above the bar when it is focused. */
+.skip {
+	z-index: 3;
+}
+
+/* The header spans the window; the menu in it keeps to the page's column (layout.css). */
+.site-header {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--background);
+	border-bottom: var(--menu-border) solid var(--band);
+}
+
+.menu {
+	margin-inline: var(--page-inset);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+	.site-header {
+		background: var(--menu-background);
+		-webkit-backdrop-filter: blur(0.75rem);
+		backdrop-filter: blur(0.75rem);
+	}
+}
+
+.menu-bar {
+	display: flex;
+	align-items: center;
+	min-height: var(--menu-height);
+}
+
+.menu ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.menu a,
+.menu summary,
+.menu button {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-height: var(--menu-height);
+	padding: 0 0.5rem;
+	color: var(--text);
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.menu a:hover {
+	text-decoration: underline;
+}
+
+.menu summary:focus-visible,
+.menu button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+/* The cat and the last item line up with the page's text below the bar. */
+.menu .menu-logo {
+	padding-left: 0;
+}
+
+.menu-theme > summary {
+	padding-right: 0;
+}
+
+.menu-logo img {
+	display: block;
+	width: auto;
+	height: 2rem;
+}
+
+.menu-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.menu-icon {
+	flex: none;
+}
+
+/* Every list's button shows a down arrow, turned up while the list is open. */
+.menu summary {
+	list-style: none;
+	white-space: nowrap;
+}
+
+.menu summary::-webkit-details-marker {
+	display: none;
+}
+
+.menu-list > summary::after,
+.menu-theme > summary::after {
+	content: '';
+	width: 0.4em;
+	height: 0.4em;
+	margin: 0 0.125rem 0.25em;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(45deg);
+}
+
+.menu-list[open] > summary::after,
+.menu-theme[open] > summary::after {
+	margin-bottom: -0.25em;
+	transform: rotate(225deg);
+}
+
+/* A list opens below its button over the page, and scrolls when longer than the screen. */
+.menu-list,
+.menu-theme {
+	position: relative;
+}
+
+.menu-links > li > .menu-list > ul,
+.menu-theme > ul {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	min-width: 12rem;
+	max-height: calc(100vh - var(--menu-height) - 1rem);
+	overflow-y: auto;
+	padding: 0.25rem 0;
+	background: var(--background);
+	border: 1px solid var(--line);
+	border-radius: 0.25rem;
+}
+
+.menu-theme > ul {
+	right: 0;
+	left: auto;
+}
+
+/* A nested list, such as Temos, opens in place, indented under its button. */
+.menu-list .menu-list > ul {
+	padding-left: 1rem;
+}
+
+.menu-list .menu-list > summary,
+.menu-list ul a {
+	min-height: 2.5rem;
+}
+
+.menu-links {
+	display: flex;
+	flex: 1;
+}
+
+.menu-theme {
+	margin-left: auto;
+}
+
+.menu-theme[data-placeholder] {
+	visibility: hidden;
+}
+
+.menu-theme button {
+	width: 100%;
+	min-height: 2.5rem;
+	background: none;
+	border: 0;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.menu-theme button span {
+	flex: 1;
+}
+
+.menu-theme button[aria-pressed='false'] .menu-icon:last-child {
+	visibility: hidden;
+}
+
+.menu-toggle {
+	display: none;
+	order: 1;
+}
+
+/* On a narrow screen the links fold behind Meniu and open as one panel below the bar, the lists inside it
+   opening in place. 36em is where the logo, the three lists and the scheme choice no longer fit in a row. */
+@media (max-width: 36em) {
+	.menu-toggle {
+		display: block;
+	}
+
+	.menu-theme > summary {
+		padding-right: 0.5rem;
+	}
+
+	.menu-toggle > summary {
+		padding-right: 0;
+	}
+
+	/* Against the header, which spans the window: the panel starts below its border, ends at the bottom
+	   of the screen at most, and puts its items' text on the page's column (the items pad 0.5rem). */
+	.menu .menu-links {
+		position: absolute;
+		top: calc(100% + var(--menu-border));
+		right: 0;
+		left: 0;
+		flex-direction: column;
+		max-height: calc(100vh - var(--menu-height) - var(--menu-border));
+		max-height: calc(100dvh - var(--menu-height) - var(--menu-border));
+		overflow-y: auto;
+		box-sizing: border-box;
+		padding: 0.25rem calc(var(--page-inset) - 0.5rem);
+		background: var(--background);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.menu-toggle:not([open]) + .menu-links {
+		display: none;
+	}
+
+	.menu-links > li > .menu-list > ul {
+		position: static;
+		max-height: none;
+		padding: 0 0 0 1rem;
+		border: 0;
+	}
+}
+
+/* A list appears with a short fade and drop and, where the browser can keep a closing <details>'s content
+   rendered (::details-content with a discrete transition), leaves the same way; elsewhere it closes at once.
+   Only opacity and transform move: a transform on ::details-content would make it the containing block of
+   the dropdowns, which are positioned against their <details>. */
+:root {
+	--menu-motion: 150ms;
+}
+
+@keyframes menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.25rem);
+	}
+}
+
+@supports not selector(::details-content) {
+	.menu details[open] > ul {
+		animation: menu-in var(--menu-motion) ease-out;
+	}
+}
+
+@supports selector(::details-content) {
+	.menu details::details-content {
+		transition: content-visibility var(--menu-motion) allow-discrete;
+	}
+
+	.menu details > ul {
+		transition:
+			opacity var(--menu-motion) ease-out,
+			transform var(--menu-motion) ease-out;
+	}
+
+	.menu details:not([open]) > ul {
+		opacity: 0;
+		transform: translateY(-0.25rem);
+	}
+
+	@starting-style {
+		.menu details[open] > ul {
+			opacity: 0;
+			transform: translateY(-0.25rem);
+		}
+	}
+}
+
+/* A list that opens in place, inside another list or in the narrow panel, also grows from no height: a
+   one-row grid whose row goes from 0fr to 1fr, so the list around it grows smoothly instead of at once. */
+@supports selector(::details-content) {
+	.menu .menu-list .menu-list::details-content {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition:
+			grid-template-rows var(--menu-motion) ease-out,
+			content-visibility var(--menu-motion) allow-discrete;
+	}
+
+	.menu .menu-list .menu-list[open]::details-content {
+		grid-template-rows: 1fr;
+	}
+
+	.menu .menu-list .menu-list > ul {
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	@media (max-width: 36em) {
+		.menu .menu-list::details-content {
+			display: grid;
+			grid-template-rows: 0fr;
+			transition:
+				grid-template-rows var(--menu-motion) ease-out,
+				content-visibility var(--menu-motion) allow-discrete;
+		}
+
+		.menu .menu-list[open]::details-content {
+			grid-template-rows: 1fr;
+		}
+
+		.menu .menu-list > ul {
+			min-height: 0;
+			overflow: hidden;
+		}
+	}
+}
+
+/* The narrow panel is the Meniu toggle's sibling, shown by display: the same motion, kept on screen while
+   closing where display can be transitioned. */
+@media (max-width: 36em) {
+	@supports not (transition-behavior: allow-discrete) {
+		.menu-toggle[open] + .menu-links {
+			animation: menu-in var(--menu-motion) ease-out;
+		}
+	}
+
+	@supports (transition-behavior: allow-discrete) {
+		.menu .menu-links {
+			transition:
+				opacity var(--menu-motion) ease-out,
+				transform var(--menu-motion) ease-out,
+				display var(--menu-motion) allow-discrete;
+		}
+
+		.menu-toggle:not([open]) + .menu-links {
+			opacity: 0;
+			transform: translateY(-0.25rem);
+		}
+
+		@starting-style {
+			.menu-toggle[open] + .menu-links {
+				opacity: 0;
+				transform: translateY(-0.25rem);
+			}
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.menu details > ul,
+	.menu details::details-content,
+	.menu .menu-links {
+		animation: none;
+		transition: none;
+	}
+}

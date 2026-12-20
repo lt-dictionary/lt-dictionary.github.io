@@ -209,6 +209,8 @@ test.describe('the deck controls of an entry page', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await openWith(page, oneDeck([genitivePlural]));
 			await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+			// axe's target-size rule counts the sticky menu bar as a crowding neighbour of any link scrolled under it, so the page is judged from its top.
+			await page.evaluate(() => window.scrollTo(0, 0));
 			const violations = (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => v.id);
 			expect(violations).toEqual([]);
 		});
@@ -554,6 +556,8 @@ test.describe('phrase cards on a noun page', () => {
 			await fillWords(page, 'Be įvardžio', ['', '', '']);
 			await form(page).getByRole('button', { name: 'Pridėti junginius' }).click();
 			await expect(form(page).getByRole('status')).not.toBeEmpty();
+			// axe's target-size rule counts the sticky menu bar as a crowding neighbour of any link scrolled under it, so the page is judged from its top.
+			await page.evaluate(() => window.scrollTo(0, 0));
 			const violations = (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 			expect(violations).toEqual([]);
 		});

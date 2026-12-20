@@ -962,7 +962,8 @@ test.describe('moving between the views', () => {
 		await openWith(page, GATVE_DECK);
 		const scripts: string[] = [];
 		page.on('request', (request) => {
-			if (request.url().endsWith('.js')) scripts.push(new URL(request.url()).pathname);
+			const path = new URL(request.url()).pathname;
+			if (path.startsWith('/practice/') && path.endsWith('.js')) scripts.push(path);
 		});
 		await page.getByRole('link', { name: 'Sakinių pratybos' }).click();
 		await expect(page.locator('#nustatymai')).toBeVisible();
@@ -972,7 +973,8 @@ test.describe('moving between the views', () => {
 	test('the deck list loads start.js and the deck script, and not the sentence script', async ({ page }) => {
 		const scripts: string[] = [];
 		page.on('request', (request) => {
-			if (request.url().endsWith('.js')) scripts.push(new URL(request.url()).pathname);
+			const path = new URL(request.url()).pathname;
+			if (path.startsWith('/practice/') && path.endsWith('.js')) scripts.push(path);
 		});
 		await page.goto('#/decks');
 		await expect(page.locator('#decks')).toBeVisible();

@@ -101,8 +101,9 @@ test.describe('under a subpath', () => {
 		await page.getByRole('link', { name: 'Š', exact: true }).click();
 		await expect(page).toHaveURL(/\/zodynas\/letters\/%C5%A1\.html$/);
 		await expect(page.locator('h1')).toHaveText('Š');
-		const maxWidth = await page.locator('body').evaluate((body) => getComputedStyle(body).maxWidth);
-		expect(maxWidth).not.toBe('none');
+		// The stylesheet sets the page's column: without it main would touch the window's edge.
+		const inset = await page.locator('main').evaluate((main) => getComputedStyle(main).marginLeft);
+		expect(inset).not.toBe('0px');
 	});
 
 	test('an entry links back to the index under the subpath', async ({ page }) => {
@@ -134,3 +135,35 @@ test.describe('the breadcrumb trail', () => {
 	});
 });
 
+
+// A browser without module scripts loads none of the site's files of code and runs only the inline classic
+// scripts: the colour scheme script and the builder's. Both must stop at once there and raise no error.
+test.describe('in a browser without module scripts', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.addInitScript(() => {
+			delete (HTMLScriptElement.prototype as { noModule?: boolean }).noModule;
+			localStorage.setItem('theme', 'dark');
+		});
+		await page.route('**/*.js', (route) => route.abort());
+	});
+
+	for (const path of ['sakiniai/vaziuoti.html', 'noun/gatve.html']) {
+		test(`${path} raises no error, keeps the saved scheme unapplied and shows no builder controls and no scheme choice`, async ({ page }) => {
+			const errors: string[] = [];
+			page.on('pageerror', (error) => errors.push(error.message));
+			await page.goto(path);
+			expect(await page.evaluate(() => 'noModule' in HTMLScriptElement.prototype)).toBe(false);
+			await expect(page.locator('h1')).toBeVisible();
+			expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+			await expect(page.locator('.menu-theme')).toBeHidden();
+			await expect(page.locator('.menu-theme:not([data-placeholder]) > summary')).toHaveCount(0);
+			await expect(page.locator('#konstruktorius select, #konstruktorius button, #konstruktorius input')).toHaveCount(0);
+			expect(errors).toEqual([]);
+		});
+	}
+
+	test('the builder page still lists its five sentences', async ({ page }) => {
+		await page.goto('sakiniai/vaziuoti.html');
+		await expect(page.locator('ol.sentences > li')).toHaveCount(5);
+	});
+});

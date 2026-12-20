@@ -1,3 +1,4 @@
+import { menuHead } from '../../shared/menu';
 import { trail } from '../../shared/trail';
 
 export class Html {
@@ -64,6 +65,12 @@ export type Crumb = { text: string; path: string; lang?: string };
 /** The site's home page, relative to the website's root: the website is the site's `zodynas/` folder. */
 export const SITE_HOME = '../';
 
+/**
+ * Where a page holds the site's menu. `planSite` fills it with the menu and the release's topics, which
+ * every page shares, so that no page module has to pass them along.
+ */
+export const MENU_SLOT = '<!--menu-->';
+
 /** The website's index, named as the home page and the not-found page name the dictionary. */
 const DICTIONARY_NAME = 'Žodynas';
 
@@ -97,6 +104,7 @@ export function page({ path, title, description, crumbs = [], here, main, baseUr
 ${html`<html lang="lt">
 <head>
 <meta charset="utf-8">
+${new Html(menuHead(rootOf(path) + SITE_HOME))}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">
@@ -104,6 +112,7 @@ ${canonical}${style}
 ${head ?? ''}</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>
+${new Html(MENU_SLOT)}
 ${nav}
 <main>
 ${main}

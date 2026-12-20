@@ -1,3 +1,4 @@
+import { type MenuTopic } from '../../shared/menu';
 import { absolute, escape, page, SITE_NAME } from './html';
 
 /** Where the dictionary website is published, relative to the portal. */
@@ -17,11 +18,12 @@ export const DECKS_PATH = 'practice/#/decks';
  */
 export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb'];
 
-export type PortalOptions = { css: string; script: string; sessionsScript: string; baseUrl?: string };
+export type PortalOptions = { css: string; script: string; sessionsScript: string; baseUrl?: string; topics?: MenuTopic[] };
 
-function homePage(baseUrl?: string): string {
+function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
 	return page({
 		path: 'index.html',
+		topics,
 		title: `Lietuvių kalba – ${SITE_NAME}`,
 		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.',
 		baseUrl,
@@ -58,7 +60,7 @@ export function forwardingScript(root: string): string {
  * relative links on it would resolve against that address: the stylesheet is inline, and the links
  * are absolute when the build knows the site's address.
  */
-function notFoundPage(css: string, baseUrl?: string): string {
+function notFoundPage(css: string, baseUrl: string | undefined, topics: MenuTopic[]): string {
 	const root = baseUrl ? new URL(baseUrl).pathname.replace(/\/?$/, '/') : '/';
 	const home = baseUrl ? absolute(baseUrl, '') : root;
 	const dictionary = baseUrl ? absolute(baseUrl, DICTIONARY_PATH) : root + DICTIONARY_PATH;
@@ -68,6 +70,8 @@ function notFoundPage(css: string, baseUrl?: string): string {
 		description: 'Šiuo adresu puslapio nėra.',
 		inlineCss: css,
 		noindex: true,
+		root,
+		topics,
 		head: forwardingScript(root),
 		main: `<h1 id="content" tabindex="-1">Puslapis nerastas</h1>
 <p>Šiuo adresu puslapio nėra. Žodyno puslapiai dabar yra adresu ${escape(dictionary)}.</p>
@@ -91,10 +95,10 @@ function sitemap(baseUrl: string, pages: string[]): string {
 }
 
 /** Every file of the portal, path to content. */
-export function planPortal({ css, script, sessionsScript, baseUrl }: PortalOptions): Map<string, string> {
+export function planPortal({ css, script, sessionsScript, baseUrl, topics = [] }: PortalOptions): Map<string, string> {
 	const files = new Map<string, string>();
-	files.set('index.html', homePage(baseUrl));
-	files.set('404.html', notFoundPage(css, baseUrl));
+	files.set('index.html', homePage(baseUrl, topics));
+	files.set('404.html', notFoundPage(css, baseUrl, topics));
 	files.set('site.css', css);
 	files.set('search.js', script);
 	files.set('sessions.js', sessionsScript);

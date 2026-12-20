@@ -16,7 +16,8 @@ const TYPES = {
 	'.js': 'text/javascript; charset=utf-8',
 	'.json': 'application/json; charset=utf-8',
 	'.xml': 'application/xml; charset=utf-8',
-	'.txt': 'text/plain; charset=utf-8'
+	'.txt': 'text/plain; charset=utf-8',
+	'.svg': 'image/svg+xml'
 };
 
 const [dirArg, portArg] = process.argv.slice(2);

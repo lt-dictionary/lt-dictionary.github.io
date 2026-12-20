@@ -33,8 +33,8 @@ describe('a builder page for every verb with sentence parts', () => {
 			expect(sentence).toMatch(/^\p{Lu}.*\.$/u);
 			expect(verbForms.some((form) => sentence.split(/[ .]/).includes(form)), sentence).toBe(true);
 		}
-		const withoutData = page.replace(new RegExp(`<script type="application/json" id="${DATA_ID}">.*?</script>`, 's'), '');
-		expect(withoutData).not.toMatch(/<select|<button|<input/);
+		const withoutDataAndMenu = page.replace(new RegExp(`<script type="application/json" id="${DATA_ID}">.*?</script>`, 's'), '').replace(/<nav class="menu".*?<\/nav>/s, '');
+		expect(withoutDataAndMenu).not.toMatch(/<select|<button|<input/);
 	});
 
 	test('the five sentences are the same in every build', () => {
@@ -45,7 +45,7 @@ describe('a builder page for every verb with sentence parts', () => {
 		const page = planSite(realEntries(), { css, sentences, builderScript: 'document.title="</script>";' }).get('sakiniai/vaziuoti.html')!;
 		expect(page).toContain(`<script type="application/json" id="${DATA_ID}">`);
 		expect(page).toContain('<div id="konstruktorius"></div>\n<script>document.title="<\\/script>";</script>\n</main>');
-		expect(page).not.toMatch(/<script[^>]*\ssrc=/);
+		expect([...page.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])).toEqual(['../../menu.js']);
 	});
 
 	test('sakýti, a verb without a frame, has no builder page', () => {
