@@ -128,7 +128,7 @@ describe('alphabetical index', () => {
 		const s = groupByLetter(realEntries()).find((l) => l.letter === 's')!;
 		expect(s.beginnings).toBeUndefined();
 		const page = planSite(realEntries(), { css }).get('letters/s.html')!;
-		expect(page.match(/<li><a href="\.\.\/(?!index|letters)/g)).toHaveLength(s.entries.length);
+		expect(page.match(/<li><a href="\.\.\/(?!index|letters|\.\.\/)/g)).toHaveLength(s.entries.length);
 	});
 
 	test('a letter over the limit lists two-letter beginnings, and the entries are on their pages', () => {

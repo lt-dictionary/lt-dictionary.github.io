@@ -92,7 +92,7 @@ describe('scheme page', () => {
 		expect(topics.indexOf('>Spalvos</a>')).toBeLessThan(topics.indexOf('>Mėnesiai</a>'));
 		expect(topics).toContain('href="../categories/topic/colors.html"');
 		expect(topics).toContain('>Šalys</a> <span class="note">40</span>');
-		expect(topics).toContain('<a href="../index.html">Rodyklė</a>');
+		expect(topics).toContain('<a href="../index.html">Žodynas</a>');
 	});
 
 	test('topics does not list Šalys when no country has an entry', () => {
@@ -129,7 +129,7 @@ describe('category pages', () => {
 
 	test('a category page links back to the index and its scheme', () => {
 		const colors = pageAt('categories/topic/colors.html');
-		expect(colors).toContain('<a href="../../index.html">Rodyklė</a>');
+		expect(colors).toContain('<a href="../../index.html">Žodynas</a>');
 		expect(colors).toContain('<a href="../../categories/topic.html">Temos</a>');
 	});
 

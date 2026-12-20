@@ -24,6 +24,27 @@ async function freshPage(browser: Browser, id: string): Promise<Page> {
 	return page;
 }
 
+test.describe('the breadcrumb trail', () => {
+	const trail = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Naršymo kelias' });
+
+	test('reads Pradžia / Pratybos on the form and during a session, and Pradžia opens the home page', async ({ page, baseURL }) => {
+		await page.goto('./');
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Pratybos']);
+		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('Pratybos');
+		await page.getByRole('button', { name: 'Pradėti' }).click();
+		await expect(page.locator('.session h2')).toHaveText('1 iš 10');
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Pratybos']);
+		await trail(page).getByRole('link', { name: 'Pradžia' }).click();
+		await expect(page).toHaveURL(new URL('/', baseURL).href);
+	});
+
+	test('the foot links to Kaladės and Žodynas and not to Pradžia', async ({ page }) => {
+		await page.goto('./');
+		const links = page.locator('main p.links:visible a');
+		await expect(links).toHaveText(['Kaladės', 'Žodynas']);
+	});
+});
+
 test.describe('the setup form', () => {
 	test('submitted unchanged, it opens a session of 10 exercises over all verbs and both types', async ({ page }) => {
 		await page.goto('./');

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { CHECKED_PAGES } from './pages';
 
@@ -107,8 +107,30 @@ test.describe('under a subpath', () => {
 
 	test('an entry links back to the index under the subpath', async ({ page }) => {
 		await page.goto('adjective/aiskus.html');
-		await page.getByRole('link', { name: 'Rodyklė' }).click();
+		await trail(page).getByRole('link', { name: 'Žodynas', exact: true }).click();
 		await expect(page).toHaveURL(/\/zodynas\/index\.html$/);
+	});
+});
+
+const trail = (page: Page) => page.getByRole('navigation', { name: 'Naršymo kelias' });
+const GATVE_TRAIL = ['Pradžia', 'Žodynas', 'G', 'gatvė'];
+
+test.describe('the breadcrumb trail', () => {
+	test('of gãtvė reads Pradžia / Žodynas / G / gatvė, marks gatvė as the current page, and Pradžia opens the home page', async ({ page, baseURL }) => {
+		await page.goto('noun/gatve.html');
+		await expect(trail(page).getByRole('listitem')).toHaveText(GATVE_TRAIL);
+		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('gatvė');
+		await expect(trail(page).getByRole('link')).toHaveCount(3);
+		await trail(page).getByRole('link', { name: 'Pradžia' }).click();
+		await expect(page).toHaveURL(new URL('/', baseURL).href);
+	});
+
+	test('is the same with JavaScript turned off', async ({ browser }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const page = await context.newPage();
+		await page.goto('noun/gatve.html');
+		await expect(trail(page).getByRole('listitem')).toHaveText(GATVE_TRAIL);
+		await context.close();
 	});
 });
 

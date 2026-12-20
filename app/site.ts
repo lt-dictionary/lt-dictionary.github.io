@@ -1,7 +1,8 @@
 import { absolute, escape, page } from './html';
 import { DECK_LABELS, LABELS } from './labels';
 import { indexOf, type Release } from './releases';
-import { DECKS_ROUTE } from './routes';
+import { DECKS_ROUTE, TRAIL_ID } from './routes';
+import { trail } from '../shared/trail';
 
 /** Where the dictionary website and the portal are published, relative to the practice app. */
 export const DICTIONARY_PATH = '../zodynas/';
@@ -35,6 +36,7 @@ function indexPage(newest: Release, baseUrl?: string): string {
 		title: `${LABELS.title} – lt-dictionary`,
 		description: LABELS.description,
 		baseUrl,
+		trail: trail([{ text: LABELS.home, href: PORTAL_PATH }, { text: LABELS.title }], TRAIL_ID),
 		head: `<script type="module" src="${START_SCRIPT}" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n`,
 		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
 <div id="no-script">
@@ -69,7 +71,7 @@ ${counts}
 <section id="decks" class="decks" hidden></section>
 <p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
 </div>
-<p class="links"><a href="${PORTAL_PATH}">${escape(LABELS.home)}</a> · <a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>`
+<p class="links"><a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>`
 	});
 }
 

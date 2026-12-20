@@ -1,3 +1,5 @@
+import { trail } from '../../shared/trail';
+
 export class Html {
 	constructor(readonly value: string) {}
 	toString(): string {
@@ -59,12 +61,20 @@ const FOOTER = html`<footer class="site-footer">
 
 export type Crumb = { text: string; path: string; lang?: string };
 
+/** The site's home page, relative to the website's root: the website is the site's `zodynas/` folder. */
+export const SITE_HOME = '../';
+
+/** The website's index, named as the home page and the not-found page name the dictionary. */
+const DICTIONARY_NAME = 'Žodynas';
+
 export type PageOptions = {
 	path: string;
 	title: string;
 	description: string;
-	/** Breadcrumb trail after the index; the index page itself has none. */
+	/** The pages between the website's index and this one, from the top down. */
 	crumbs?: Crumb[];
+	/** This page's name, the last step of its breadcrumb trail. */
+	here: string;
 	main: Html;
 	/** Absolute site address, given only when the build knows where the site is published. */
 	baseUrl?: string;
@@ -72,14 +82,17 @@ export type PageOptions = {
 	head?: Html;
 };
 
-export function page({ path, title, description, crumbs, main, baseUrl, head }: PageOptions): string {
+export function page({ path, title, description, crumbs = [], here, main, baseUrl, head }: PageOptions): string {
 	const style = html`<link rel="stylesheet" href="${href(path, 'site.css')}">`;
 	const canonical = baseUrl ? html`<link rel="canonical" href="${absolute(baseUrl, path)}">` : '';
-	const nav = crumbs
-		? html`<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="${href(path, 'index.html')}">Rodyklė</a></li>${crumbs.map(
-				(crumb) => html`<li><a href="${href(path, crumb.path)}"${lang(crumb.lang)}>${crumb.text}</a></li>`
-			)}</ol></nav>`
-		: '';
+	const nav = new Html(
+		trail([
+			{ text: 'Pradžia', href: rootOf(path) + SITE_HOME },
+			...(path === 'index.html' ? [] : [{ text: DICTIONARY_NAME, href: href(path, 'index.html') }]),
+			...crumbs.map((crumb) => ({ text: crumb.text, href: href(path, crumb.path), lang: crumb.lang })),
+			{ text: here }
+		])
+	);
 	return `<!doctype html>
 ${html`<html lang="lt">
 <head>

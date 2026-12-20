@@ -10,7 +10,7 @@ export function schemePage(scheme: SiteScheme, categories: SiteCategory[], baseU
 		path,
 		title: `${scheme.name} – ${SITE_NAME}`,
 		description: `${scheme.name}: ${categories.map((c) => c.name).join(', ')}.`.slice(0, 160),
-		crumbs: [],
+		here: scheme.name,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${scheme.name}</h1>
 <ul class="categories-list">${categories.map(
@@ -39,6 +39,7 @@ export function categoryPage(
 		title: `${category.name} – žodžiai – ${SITE_NAME}`,
 		description: describe(category),
 		crumbs: [{ text: scheme.name, path: schemePath(scheme.id) }],
+		here: category.name,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${category.name}</h1>
 <ul class="members">${category.members.map((member) => {

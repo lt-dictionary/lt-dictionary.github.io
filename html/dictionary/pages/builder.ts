@@ -55,6 +55,7 @@ export function builderPage(file: SentenceFile, baseForm: string, baseUrl?: stri
 		title: `${baseForm}: ${BUILDER_LABELS.title} – lietuvių kalbos žodynas`,
 		description: `Sakiniai su veiksmažodžiu ${baseForm}: asmuo, laikas ir žodžiai, su kuriais jis vartojamas.`,
 		crumbs: [{ text: BUILDER_LABELS.index, path: BUILDER_INDEX }],
+		here: baseForm,
 		baseUrl,
 		head: html`<script type="application/json" id="${DATA_ID}">${scriptJson(data)}</script>
 ${script === undefined ? '' : html`<script type="module">${inlineScript(script)}</script>
@@ -77,7 +78,7 @@ export function builderIndexPage(verbs: BuilderLink[], baseUrl?: string): string
 		path: BUILDER_INDEX,
 		title: `${BUILDER_LABELS.index} – lietuvių kalbos žodynas`,
 		description: `Sakinių konstruktorius: veiksmažodžiai, su kuriais galima sudaryti sakinius. Veiksmažodžių: ${verbs.length}.`,
-		crumbs: [],
+		here: BUILDER_LABELS.index,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${BUILDER_LABELS.index}</h1>
 <p>Pasirinkite veiksmažodį ir sudarykite su juo sakinius.</p>

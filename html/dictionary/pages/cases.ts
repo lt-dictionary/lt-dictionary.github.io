@@ -171,7 +171,7 @@ export function casesPage(reference: CaseReference, baseUrl?: string): string {
 		path,
 		title: `${CASE_LABELS.title} – ${SITE_NAME.toLowerCase()}`,
 		description: `Lietuvių kalbos linksniai: klausimai, daiktavardžių ir būdvardžių galūnės, skaitvardžiai.`,
-		crumbs: [],
+		here: CASE_LABELS.title,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${CASE_LABELS.title}</h1>
 <p>${CASE_LABELS.intro}</p>

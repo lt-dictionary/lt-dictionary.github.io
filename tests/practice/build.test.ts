@@ -95,6 +95,20 @@ describe('the page', () => {
 		expect(html).toContain('<html lang="lt">');
 	});
 
+	test('shows the trail Pradžia / Pratybos before main, the only navigation landmark, which the deck script rewrites by its id', () => {
+		expect(html).toContain(
+			'<a class="skip" href="#content">Pereiti prie turinio</a>\n<nav id="trail" aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Pratybos</span></li></ol></nav>\n<main>'
+		);
+		expect(html.match(/<nav/g)).toHaveLength(1);
+	});
+
+	test('its foot links to the dictionary and not to the home page, which the trail links to', () => {
+		const foot = html.slice(html.lastIndexOf('<p class="links">'));
+		expect(foot).toContain('<a href="../zodynas/">Žodynas</a>');
+		expect(foot).not.toContain('Pradžia');
+		expect(html.match(/>Pradžia</g)).toHaveLength(1);
+	});
+
 	test('the sentence view links to the deck list, and the deck view back to the sentence form', () => {
 		expect(html).toContain('<a href="#/decks">Kaladės</a>');
 		expect(html).toContain('<a href="./">Sakinių pratybos</a>');

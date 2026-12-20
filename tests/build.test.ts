@@ -50,3 +50,29 @@ describe('the whole site', () => {
 		expect([...files.keys()].filter((path) => path.endsWith('sitemap.xml'))).toEqual([]);
 	});
 });
+
+/** The steps of a page's breadcrumb trail as `text→href`, the current page as its text alone. */
+function trailOf(page: string): string[] {
+	const nav = /<nav[^>]* aria-label="Naršymo kelias"><ol class="crumbs">(.*?)<\/ol><\/nav>/.exec(page);
+	if (!nav) return [];
+	return [...nav[1].matchAll(/<li>(?:<a href="([^"]*)">([^<]*)<\/a>|<span aria-current="page">([^<]*)<\/span>)<\/li>/g)].map((m) => (m[3] !== undefined ? m[3] : `${m[2]}→${m[1]}`));
+}
+
+describe('the breadcrumb trails', () => {
+	test('the dictionary pages run from Pradžia through Žodynas to the page itself', () => {
+		const files = sites().withAddress;
+		expect(trailOf(files.get('zodynas/index.html')!)).toEqual(['Pradžia→../', 'Žodynas']);
+		expect(trailOf(files.get('zodynas/letters/g.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G']);
+		expect(trailOf(files.get('zodynas/noun/gatve.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G→../letters/g.html', 'gatvė']);
+		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Žodynas→../../index.html', 'Temos→../../categories/topic.html', 'Spalvos']);
+		expect(trailOf(files.get('zodynas/sakiniai/vaziuoti.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'Sakinių konstruktorius→../sakiniai/index.html', 'važiúoti']);
+		expect(trailOf(files.get('zodynas/cases.html')!)).toEqual(['Pradžia→../', 'Žodynas→index.html', 'Linksniai']);
+	});
+
+	test('every dictionary page has a trail, and the home and not-found pages none', () => {
+		const files = sites().withAddress;
+		for (const [path, content] of files) if (path.startsWith('zodynas/') && path.endsWith('.html')) expect(trailOf(content)[0], path).toMatch(/^Pradžia→(\.\.\/)+$/);
+		expect(trailOf(files.get('index.html')!)).toEqual([]);
+		expect(trailOf(files.get('404.html')!)).toEqual([]);
+	});
+});

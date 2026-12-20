@@ -22,7 +22,7 @@ describe('relative links', () => {
 		['adjective/aiskus.html', '../'],
 		['letters/p/pa.html', '../../']
 	])('from %s the stylesheet is %ssite.css', (path, prefix) => {
-		expect(page({ path, title: 't', description: 'd', main: html`` })).toContain(`<link rel="stylesheet" href="${prefix}site.css">`);
+		expect(page({ path, title: 't', description: 'd', here: 'x', main: html`` })).toContain(`<link rel="stylesheet" href="${prefix}site.css">`);
 	});
 
 	test('percent-encodes Lithuanian letters in each segment', () => {
@@ -31,7 +31,7 @@ describe('relative links', () => {
 });
 
 describe('page shell', () => {
-	const shell = page({ path: 'adjective/aiskus.html', title: 'áiškus', description: 'd', crumbs: [], main: html`<h1>x</h1>` });
+	const shell = page({ path: 'adjective/aiskus.html', title: 'áiškus', description: 'd', crumbs: [{ text: 'A', path: 'letters/a.html' }], here: 'aiškus', main: html`<h1>x</h1>` });
 
 	test('declares Lithuanian, the viewport and the title', () => {
 		expect(shell).toContain('<html lang="lt">');
@@ -39,10 +39,17 @@ describe('page shell', () => {
 		expect(shell).toContain('<title>áiškus</title>');
 	});
 
-	test('starts the body with a skip link and links back to the index', () => {
-		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>/);
-		expect(shell).toContain('<nav aria-label="Naršymo kelias">');
-		expect(shell).toContain('<a href="../index.html">Rodyklė</a>');
+	test('starts the body with a skip link, then the trail from the home page through Žodynas to the page itself', () => {
+		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>\n<nav aria-label="Naršymo kelias">/);
+		expect(shell).toContain(
+			'<ol class="crumbs"><li><a href="../../">Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>'
+		);
+		expect(shell).not.toContain('Rodyklė');
+	});
+
+	test('on the index, Žodynas is the current page and Pradžia leads one folder up', () => {
+		const index = page({ path: 'index.html', title: 't', description: 'd', here: 'Žodynas', main: html`` });
+		expect(index).toContain('<ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Žodynas</span></li></ol>');
 	});
 
 	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {
@@ -54,7 +61,7 @@ describe('page shell', () => {
 
 	test('has no canonical link unless the site address is known', () => {
 		expect(shell).not.toContain('rel="canonical"');
-		const known = page({ path: 'adjective/aiskus.html', title: 't', description: 'd', main: html``, baseUrl: 'https://example.org/repo/' });
+		const known = page({ path: 'adjective/aiskus.html', title: 't', description: 'd', here: 'x', main: html``, baseUrl: 'https://example.org/repo/' });
 		expect(known).toContain('<link rel="canonical" href="https://example.org/repo/adjective/aiskus.html">');
 	});
 });

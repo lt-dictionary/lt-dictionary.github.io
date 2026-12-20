@@ -103,6 +103,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		title: `${display.plain} (${sharesTitle ? `${display.baseForm}, ` : ''}${partOfSpeech(pos)}) – lietuvių kalbos žodynas`,
 		description: describe(display, pos),
 		crumbs: listing,
+		here: display.plain,
 		baseUrl,
 		head: withDeck || notes.length ? html`${scripts}` : undefined,
 		main: html`<h1 id="content" tabindex="-1">${display.plain}</h1>

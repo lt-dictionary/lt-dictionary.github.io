@@ -7,7 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { today } from '../sentences/progress';
 import { DECK_LABELS as L } from '../labels';
-import { DECKS_ROUTE, deckIdOf } from '../routes';
+import { DECKS_ROUTE, deckIdOf, TRAIL_ID } from '../routes';
+import { trail } from '../../shared/trail';
 import { change, load, message, sessions, view } from './page';
 import { finished, rightFirstTime, type Session } from './session';
 import { type Deck, type Decks, recordResults, STORAGE_KEY } from './store';
@@ -27,6 +28,9 @@ type View =
 const heading = document.getElementById(DECK_HEADING) as HTMLElement;
 const intro = document.getElementById('intro') as HTMLElement;
 const listTitle = `${L.title} – lt-dictionary`;
+/** The trail's first step, the home page, as the page was built with it. */
+const homeLink = (document.getElementById(TRAIL_ID) as HTMLElement).querySelector('a') as HTMLAnchorElement;
+const HOME = { text: homeLink.textContent || '', href: homeLink.getAttribute('href') || '' };
 
 function routed(): View {
 	const state = load();
@@ -70,6 +74,7 @@ function DecksPage() {
 	const deckName = current.kind === 'deck' || current.kind === 'card' || current.kind === 'summary' ? current.deck.name : null;
 	useLayoutEffect(() => {
 		heading.textContent = deckName ?? L.title;
+		(document.getElementById(TRAIL_ID) as HTMLElement).outerHTML = trail(deckName === null ? [HOME, { text: L.title }] : [HOME, { text: L.title, href: DECKS_ROUTE }, { text: deckName }], TRAIL_ID);
 		document.title = deckName ? `${deckName} – lt-dictionary` : listTitle;
 		intro.hidden = deckName !== null;
 	}, [deckName]);

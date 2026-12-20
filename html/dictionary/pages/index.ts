@@ -36,6 +36,7 @@ export function indexPage(letters: Letter[], baseUrl?: string, schemes: Crumb[] 
 		path,
 		title: `${SITE_NAME}: žodžiai su visomis formomis`,
 		description: `Lietuvių kalbos žodynas su linksniavimo ir asmenavimo lentelėmis. Žodžių: ${countWords(letters)}.`,
+		here: 'Žodynas',
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${SITE_NAME}</h1>
 <p>Lietuvių kalbos žodžiai su visomis kaitymo formomis. Pasirinkite raidę, kuria prasideda žodis.</p>
@@ -83,7 +84,7 @@ export function letterPage(letter: Letter, baseUrl?: string): string {
 		path,
 		title: `Žodžiai, prasidedantys raide ${heading} – ${SITE_NAME}`,
 		description: `Žodžiai, prasidedantys raide ${heading}, su visomis formomis. Žodžių: ${letter.entries.length}.`,
-		crumbs: [],
+		here: heading,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${heading}</h1>
 ${body}
@@ -100,6 +101,7 @@ export function beginningPage(letter: Letter, beginning: Beginning, baseUrl?: st
 		title: `Žodžiai, prasidedantys ${heading} – ${SITE_NAME}`,
 		description: `Žodžiai, prasidedantys ${heading}, su visomis formomis. Žodžių: ${beginning.entries.length}.`,
 		crumbs,
+		here: heading,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${heading}</h1>
 ${entryList(path, beginning.entries)}

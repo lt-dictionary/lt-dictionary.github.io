@@ -128,7 +128,7 @@ describe('aiškùs', () => {
 	});
 
 	test('links back to the index and to its letter page', () => {
-		expect(page()).toContain('<a href="../index.html">Rodyklė</a>');
+		expect(page()).toContain('<a href="../index.html">Žodynas</a>');
 		expect(page()).toContain('<a href="../letters/a.html">A</a>');
 	});
 

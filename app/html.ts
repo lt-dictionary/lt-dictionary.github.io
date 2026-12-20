@@ -22,10 +22,12 @@ export type PageOptions = {
 	inlineCss?: string;
 	/** Extra elements at the end of `head`, already HTML. */
 	head?: string;
+	/** The breadcrumb trail, already HTML, between the skip link and `main`. */
+	trail?: string;
 	noindex?: boolean;
 };
 
-export function page({ path, title, description, main, baseUrl, inlineCss, head = '', noindex }: PageOptions): string {
+export function page({ path, title, description, main, baseUrl, inlineCss, head = '', trail = '', noindex }: PageOptions): string {
 	const style = inlineCss === undefined ? '<link rel="stylesheet" href="site.css">' : `<style>${inlineCss}</style>`;
 	const canonical = baseUrl && !noindex ? `<link rel="canonical" href="${escape(absolute(baseUrl, path === 'index.html' ? '' : path))}">\n` : '';
 	return `<!doctype html>
@@ -39,7 +41,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${style}
 ${head}</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>
-<main>
+${trail ? `${trail}\n` : ''}<main>
 ${main}
 </main>
 </body>

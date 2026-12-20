@@ -903,6 +903,50 @@ test('at a viewport 320 CSS pixels wide, the deck page does not scroll sideways 
 	await expect(box).toBeFocused();
 });
 
+const trail = (page: Page) => page.getByRole('navigation', { name: 'Naršymo kelias' });
+
+test.describe('the breadcrumb trail', () => {
+	test('of the deck list reads Pradžia / Kaladės, with Kaladės as the current page', async ({ page }) => {
+		await openWith(page, GATVE_DECK);
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Kaladės']);
+		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('Kaladės');
+		await expect(trail(page).getByRole('link', { name: 'Pradžia' })).toHaveAttribute('href', '../');
+	});
+
+	test('of a deck reads Pradžia / Kaladės / <deck name>, and Kaladės leads back to the list', async ({ page }) => {
+		await openWith(page, GATVE_DECK);
+		await page.getByRole('link', { name: 'Gatvė ir kt.' }).click();
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Kaladės', 'Gatvė ir kt.']);
+		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('Gatvė ir kt.');
+		await trail(page).getByRole('link', { name: 'Kaladės' }).click();
+		await expect(page).toHaveURL(/\/practice\/#\/decks$/);
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Kaladės']);
+	});
+
+	test('stays the deck’s while a card is shown and on the summary', async ({ page }) => {
+		await openWith(page, state('g1', [deck('g1', 'G', '2026-12-01', [gatve('plural', 1, [true, true]), ACC_PL])]), '#g1');
+		await start(page);
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Kaladės', 'G']);
+		await finishWrite(page);
+		await expect(page.getByRole('button', { name: 'Atgal į kaladę' })).toBeVisible();
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Kaladės', 'G']);
+	});
+
+	test('a deck name with markup shows as text', async ({ page }) => {
+		await openWith(page, state('g1', [deck('g1', '<b>G</b> & "K"', '2026-12-01', [GEN_PL])]), '#g1');
+		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('<b>G</b> & "K"');
+		await expect(trail(page).locator('b')).toHaveCount(0);
+	});
+
+	test('without scripts a deck address shows the trail Pradžia / Pratybos', async ({ browser }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const page = await context.newPage();
+		await page.goto('#/decks');
+		await expect(trail(page).getByRole('listitem')).toHaveText(['Pradžia', 'Pratybos']);
+		await context.close();
+	});
+});
+
 test.describe('moving between the views', () => {
 	test('going back from a deck page shows the deck list again', async ({ page }) => {
 		await openWith(page, GATVE_DECK);

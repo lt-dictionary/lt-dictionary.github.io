@@ -114,7 +114,9 @@ h2 {
 	color: var(--muted);
 }
 
-.crumbs a {
+/* The current page is plain text, padded as the links are, so every step sits on the same line height. */
+.crumbs a,
+.crumbs [aria-current='page'] {
 	display: inline-block;
 	padding: 0.25rem 0;
 }

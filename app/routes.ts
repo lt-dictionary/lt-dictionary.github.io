@@ -7,6 +7,9 @@ export type View = 'sentences' | 'decks';
 export const SENTENCES_ROUTE = '#/sentences/';
 export const DECKS_ROUTE = '#/decks';
 
+/** The id of the page's breadcrumb trail, which the deck script rewrites for the deck views. */
+export const TRAIL_ID = 'trail';
+
 /** The view a fragment names, or null for a fragment that names none. */
 export function viewOf(hash: string): View | null {
 	if (hash === '' || hash === '#' || hash === '#/' || hash.startsWith(SENTENCES_ROUTE)) return 'sentences';
