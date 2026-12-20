@@ -1,11 +1,38 @@
 /**
  * Loading budgets of `website/browser-support`, measured under an emulation of the reference
  * device class. Simulated throttling estimates timings from a trace, so the result depends
- * little on how fast the machine running the check is.
+ * little on how fast the machine running the check is; a run can still come out slow on a busy
+ * CI runner, so each address is measured 3 times and judged by its median run.
  */
+const { readdirSync, readFileSync } = require('node:fs');
+const { join, relative } = require('node:path');
+const { gzipSync } = require('node:zlib');
+
 const PORT = 4174;
 const DICTIONARY = ['index.html', 'cases.html', 'letters/p.html', 'verb/aplankyti.html', 'verb/ryskinti.html', 'adjective/aiskus.html', 'categories/topic/colors.html', 'sakiniai/vaziuoti.html'];
-const PATHS = ['', ...DICTIONARY.map((path) => `zodynas/${path}`), 'practice/', 'practice/#/sentences/v1.1.3-7-10.xhul4y', 'practice/#/decks'];
+const FIXED = ['', ...DICTIONARY.map((path) => `zodynas/${path}`), 'practice/', 'practice/#/sentences/v1.1.3-7-10.xhul4y', 'practice/#/decks'];
+
+/** Every HTML file under [dir], as paths relative to [root]. */
+function htmlFiles(root, dir = root) {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) return htmlFiles(root, path);
+		return entry.name.endsWith('.html') ? [relative(root, path)] : [];
+	});
+}
+
+/**
+ * The heaviest page of the built dictionary website by its size with gzip, so that a page that grows
+ * is measured without being named here. Size only picks the page; its load time is what is judged.
+ */
+function heaviestDictionaryPage(dist = join(__dirname, 'dist')) {
+	const root = join(dist, 'zodynas');
+	const sized = htmlFiles(root).map((path) => ({ path, size: gzipSync(readFileSync(join(root, path))).length }));
+	return `zodynas/${sized.reduce((a, b) => (b.size > a.size ? b : a)).path.split('\\').join('/')}`;
+}
+
+const HEAVIEST = heaviestDictionaryPage();
+const PATHS = FIXED.includes(HEAVIEST) ? FIXED : [...FIXED, HEAVIEST];
 
 module.exports = {
 	ci: {
@@ -13,7 +40,7 @@ module.exports = {
 			startServerCommand: `node checks/server.mjs dist ${PORT}`,
 			startServerReadyPattern: 'Serving',
 			url: PATHS.map((path) => `http://localhost:${PORT}/${path}`),
-			numberOfRuns: 1,
+			numberOfRuns: 3,
 			settings: {
 				formFactor: 'mobile',
 				screenEmulation: { mobile: true, width: 360, height: 640, deviceScaleFactor: 2, disabled: false },
@@ -27,9 +54,9 @@ module.exports = {
 		},
 		assert: {
 			assertions: {
-				'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
-				'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
-				'total-blocking-time': ['error', { maxNumericValue: 200 }],
+				'largest-contentful-paint': ['error', { maxNumericValue: 2500, aggregationMethod: 'median-run' }],
+				'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median-run' }],
+				'total-blocking-time': ['error', { maxNumericValue: 200, aggregationMethod: 'median-run' }],
 				'categories:accessibility': ['error', { minScore: 1 }]
 			}
 		},
