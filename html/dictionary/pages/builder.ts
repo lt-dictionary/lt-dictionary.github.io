@@ -58,15 +58,15 @@ export function builderPage(file: SentenceFile, baseForm: string, baseUrl?: stri
 		here: baseForm,
 		baseUrl,
 		head: html`<script type="application/json" id="${DATA_ID}">${scriptJson(data)}</script>
-${script === undefined ? '' : html`<script type="module">${inlineScript(script)}</script>
-`}`,
+`,
 		main: html`<h1 id="content" tabindex="-1">${baseForm}: ${BUILDER_LABELS.title}</h1>
 <p>Žodžio puslapis: <a href="${href(path, entryPath(file.verb))}">${baseForm}</a></p>
 <section>
 <h2>${BUILDER_LABELS.examples}</h2>
 <ol class="sentences">${exampleSentences(file).map((sentence) => html`<li>${sentence}</li>`)}</ol>
 </section>
-<div id="konstruktorius"></div>`
+<div id="konstruktorius"></div>${script === undefined ? '' : html`
+<script>${inlineScript(script)}</script>`}`
 	});
 }
 

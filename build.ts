@@ -34,13 +34,13 @@ export function buildCss(name: string): string {
 	return transform({ filename: name, code: readFileSync(join(SITE_DIR, 'styles', name)), minify: true, targets }).code.toString();
 }
 
-/** A browser script as one ECMAScript 2017 module; `dictionaryDir` gives `lt-sentence` from `sentence/` of that release. */
-export function buildScript(entry: string, dictionaryDir?: string): string {
+/** A browser script in ECMAScript 2017, as a module or as a classic script (`iife`); `dictionaryDir` gives `lt-sentence` from `sentence/` of that release. */
+export function buildScript(entry: string, dictionaryDir?: string, format: 'esm' | 'iife' = 'esm'): string {
 	const result = buildSync({
 		entryPoints: [join(SITE_DIR, entry)],
 		alias: dictionaryDir ? { 'lt-sentence': join(dictionaryDir, 'sentence/index.ts') } : {},
 		bundle: true,
-		format: 'esm',
+		format,
 		target: 'es2017',
 		minify: true,
 		jsx: 'automatic',
@@ -52,8 +52,12 @@ export function buildScript(entry: string, dictionaryDir?: string): string {
 	return result.outputFiles![0].text;
 }
 
-/** The builder pages' script, with the same engine as the pages, so pages and script compose alike. */
-export const builderScript = (dictionaryDir: string) => buildScript('html/dictionary/builder/script.ts', dictionaryDir);
+/**
+ * The builder pages' script, with the same engine as the pages, so pages and script compose alike.
+ * A classic script, because the page runs it where it stands, before the footer is parsed: run later, it
+ * adds the controls after the first paint and shifts the footer down past Lighthouse's limit of 0.1.
+ */
+export const builderScript = (dictionaryDir: string) => buildScript('html/dictionary/builder/script.ts', dictionaryDir, 'iife');
 
 export type SiteSources = { dictionary: string; categories: string; releases: string; baseUrl?: string };
 

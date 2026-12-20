@@ -41,10 +41,10 @@ describe('a builder page for every verb with sentence parts', () => {
 		expect(exampleSentences(fileOf('verb/vaziuoti'))).toEqual(exampleSentences(fileOf('verb/vaziuoti')));
 	});
 
-	test('the page carries its data and its script inline, as a module script', () => {
+	test('the page carries its data inline in its head, and its script inline right after the builder’s root, as a classic script that runs before the footer is parsed', () => {
 		const page = planSite(realEntries(), { css, sentences, builderScript: 'document.title="</script>";' }).get('sakiniai/vaziuoti.html')!;
 		expect(page).toContain(`<script type="application/json" id="${DATA_ID}">`);
-		expect(page).toContain('<script type="module">document.title="<\\/script>";</script>');
+		expect(page).toContain('<div id="konstruktorius"></div>\n<script>document.title="<\\/script>";</script>\n</main>');
 		expect(page).not.toMatch(/<script[^>]*\ssrc=/);
 	});
 
