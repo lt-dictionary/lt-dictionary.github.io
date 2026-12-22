@@ -4,8 +4,9 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { extractInlineScripts, overBudget } from '../../checks/budgets';
+import { extractInlineScripts, overBudget, unversionedAssets } from '../../checks/budgets';
 import { planSite } from '../../html/dictionary/site';
+import { assetVersion } from '../../shared/versions';
 import { cleanUp, css, realEntries, tempDir } from './helpers';
 
 afterEach(cleanUp);
@@ -56,6 +57,27 @@ describe('search index budget', () => {
 	test('passes the index of the current release', () => {
 		const index = planSite(realEntries(), { css }).get('paieska.json')!;
 		expect(overBudget(site({ 'zodynas/paieska.json': index }))).toEqual([]);
+	});
+});
+
+describe('versions of stylesheets and scripts', () => {
+	const css = 'body{}';
+	const page = (head: string) => `<head>${head}</head><a href="../paieska.json">x</a><a href="https://lt-dictionary.github.io/">y</a>`;
+	const built = (head: string) => site({ 'zodynas/site.css': css, 'zodynas/paieska.json': '{}', 'zodynas/noun/gatve.html': page(head) });
+
+	test('passes a page whose references carry the hash of their files, and leaves other origins and data files unchecked', () => {
+		expect(unversionedAssets(built(`<link rel="stylesheet" href="../site.css?v=${assetVersion(css)}">`))).toEqual([]);
+	});
+
+	test('fails a script referenced without a version, naming the page and the reference', () => {
+		const dir = site({ 'zodynas/new.js': 'export{}', 'zodynas/noun/gatve.html': '<script type="module" src="../new.js"></script>' });
+		expect(unversionedAssets(dir)).toEqual(['zodynas/noun/gatve.html: ../new.js has no version']);
+	});
+
+	test('fails a version that is not the hash of the file', () => {
+		expect(unversionedAssets(built('<link rel="stylesheet" href="../site.css?v=00000000">'))).toEqual([
+			`zodynas/noun/gatve.html: ../site.css?v=00000000 does not carry ?v=${assetVersion(css)}, the version of zodynas/site.css`
+		]);
 	});
 });
 

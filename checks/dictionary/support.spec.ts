@@ -144,7 +144,7 @@ test.describe('in a browser without module scripts', () => {
 			delete (HTMLScriptElement.prototype as { noModule?: boolean }).noModule;
 			localStorage.setItem('theme', 'dark');
 		});
-		await page.route('**/*.js', (route) => route.abort());
+		await page.route((url) => url.pathname.endsWith('.js'), (route) => route.abort());
 	});
 
 	for (const path of ['sakiniai/vaziuoti.html', 'noun/gatve.html']) {

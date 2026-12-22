@@ -21,6 +21,7 @@ import { readCases, readReleases as readDictionary, readSentences } from './html
 import { planSite } from './html/dictionary/site';
 import { planPortal } from './html/portal/site';
 import { LOGO_PATH, type MenuTopic, MENU_SCRIPT_PATH } from './shared/menu';
+import { versionAssets } from './shared/versions';
 import { megabytes, writeSite } from './shared/write';
 
 /** This file runs from site/ under the tests and from site/.tmp/ as the bundle `npm run build` makes. */
@@ -73,7 +74,7 @@ export const builderScript = (dictionaryDir: string) => buildScript('html/dictio
 
 export type SiteSources = { dictionary: string; categories: string; releases: string; baseUrl?: string };
 
-/** Every file of the whole site, path to content. */
+/** Every file of the whole site, path to content, with every page's stylesheets and scripts referenced with their version. */
 export function planWholeSite({ dictionary, categories, releases: releasesDir, baseUrl }: SiteSources): Map<string, string> {
 	const base = baseUrl?.replace(/\/?$/, '/');
 	const files = new Map<string, string>();
@@ -127,7 +128,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	);
 	files.set(LOGO_PATH, readFileSync(join(SITE_DIR, 'shared/logo.svg'), 'utf8'));
 	files.set(MENU_SCRIPT_PATH, buildScript('shared/menu-script.ts'));
-	return files;
+	return versionAssets(files);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

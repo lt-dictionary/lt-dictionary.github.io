@@ -99,9 +99,9 @@ function cellsOf(section: HTMLElement): Cell[] {
 
 type IndexEntry = { f: string; p: string; u: string; k: string[] };
 
-/** The website's root, from the address the page loaded this script from. */
+/** The website's root, from the address the page loaded this script from, whatever version its query names. */
 function siteRoot(): string {
-	const script = document.querySelector<HTMLScriptElement>('script[src$="decks.js"]');
+	const script = Array.from(document.querySelectorAll<HTMLScriptElement>('script[src]')).filter((element) => new URL(element.src).pathname.endsWith('/decks.js'))[0];
 	return new URL('.', script ? script.src : location.href).href;
 }
 

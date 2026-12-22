@@ -1,7 +1,8 @@
 /**
- * Fails when the search index of the built site is over its budget (`website/search-index`), and writes
- * the inline scripts out for the language level check. Pages are judged by their loading
- * budgets in `lighthouserc.cjs`, not by their size.
+ * Fails when the search index of the built site is over its budget (`website/search-index`) or a page
+ * references a stylesheet or script without its version (`site/hosting`), and writes the inline scripts
+ * out for the language level check. Pages are judged by their loading budgets in `lighthouserc.cjs`,
+ * not by their size.
  *
  * Run with:  make site-check
  */
@@ -12,6 +13,7 @@ import { gzipSync } from 'node:zlib';
 
 import { SEARCH_INDEX_PATH } from '../html/dictionary/search-index';
 import { DICTIONARY_PATH } from '../html/portal/site';
+import { assetReferences, assetVersion, resolveReference } from '../shared/versions';
 import { listFiles } from '../shared/write';
 
 export const BUDGETS = {
@@ -54,6 +56,26 @@ export function extractInlineScripts(dir: string, out: string): number {
 	return bodies.size;
 }
 
+/**
+ * Each reference of a built page to a stylesheet or script of the site that lacks `?v=` with the hash of
+ * the file it names, as `<page>: <reference> ...`. References to other origins and to other files are not checked.
+ */
+export function unversionedAssets(dir: string): string[] {
+	const files = listFiles(dir);
+	const versions = new Map(files.filter((path) => path.endsWith('.css') || path.endsWith('.js')).map((path) => [path, assetVersion(readFileSync(join(dir, path), 'utf8'))]));
+	const problems: string[] = [];
+	for (const page of files.filter((path) => path.endsWith('.html'))) {
+		for (const value of assetReferences(readFileSync(join(dir, page), 'utf8'))) {
+			const [path, query] = value.split(/(?=[?#])/);
+			const target = resolveReference(page, path);
+			const version = target === undefined ? undefined : versions.get(target);
+			if (version === undefined || query === `?v=${version}`) continue;
+			problems.push(query === undefined ? `${page}: ${value} has no version` : `${page}: ${value} does not carry ?v=${version}, the version of ${target}`);
+		}
+	}
+	return problems;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [dir, inlineOut] = process.argv.slice(2);
 	if (!dir) {
@@ -66,6 +88,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		console.error(`Over budget:\n${problems.map((p) => `  ${p}`).join('\n')}`);
 		process.exit(1);
 	}
+	const unversioned = unversionedAssets(dir);
+	if (unversioned.length) {
+		console.error(`Stylesheets and scripts without their version:\n${unversioned.map((p) => `  ${p}`).join('\n')}`);
+		process.exit(1);
+	}
+	console.log('Every stylesheet and script is referenced with its version');
 	const size = searchIndexSize(dir);
 	console.log(size === undefined ? 'No search index to weigh' : `Search index within budget at ${kb(size)} with gzip`);
 }

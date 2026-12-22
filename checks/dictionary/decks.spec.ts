@@ -428,6 +428,15 @@ test.describe('phrase cards on a noun page', () => {
 		await expect(page.locator('#deck-phrase-words option[value="nãmas"]')).toHaveCount(0);
 	});
 
+	test('with its version in the script’s address, the field still takes its suggestions from the website’s search index', async ({ page }) => {
+		await openWith(page, oneDeck([]));
+		await expect(page.locator('script[type="module"][src^="../decks.js?v="]')).toHaveCount(1);
+		const index = page.waitForRequest((request) => request.url().endsWith('/paieska.json'));
+		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		expect(new URL((await index).url()).pathname).toBe('/zodynas/paieska.json');
+		await expect(page.locator('#deck-phrase-words option[value="naũjas"]')).toHaveCount(1);
+	});
+
 	test('nothing chosen is said next to the field, and nothing is added', async ({ page }) => {
 		await openWith(page, oneDeck([]));
 		await addPhrase(page, 'Be įvardžio', '');

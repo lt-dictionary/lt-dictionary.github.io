@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { planWholeSite } from '../build';
+import { assetVersion, resolveReference } from '../shared/versions';
 import { cleanUp, realCategories, realDictionary, tempDir } from './dictionary/helpers';
 
 afterAll(cleanUp);
@@ -137,5 +138,40 @@ describe('the site menu', () => {
 
 	test('the menu script is written once at the root', () => {
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('menu.js'))).toEqual(['menu.js']);
+	});
+});
+
+describe('the versions of stylesheets and scripts', () => {
+	/** The stylesheets and scripts a page references, each as the attribute's value and the site path it names. */
+	const assets = (files: Map<string, string>, page: string) =>
+		[...files.get(page)!.matchAll(/\s(?:href|src|data-view-[a-z-]+)="([^"?#]+\.(?:css|js))(\?[^"]*)?"/g)].map(([, path, query]) => ({
+			value: path + (query ?? ''),
+			path: resolveReference(page, path)!,
+			query
+		}));
+
+	test.each(['zodynas/noun/gatve.html', 'index.html', 'practice/index.html', '404.html'])('every stylesheet and script %s references carries the hash of its file', (page) => {
+		const files = sites().withAddress;
+		const found = assets(files, page);
+		expect(found.length).toBeGreaterThan(0);
+		for (const { value, path, query } of found) {
+			expect(files.has(path), value).toBe(true);
+			expect(query, value).toBe(`?v=${assetVersion(files.get(path)!)}`);
+		}
+	});
+
+	test('the practice page names its view scripts with their versions', () => {
+		const files = sites().withAddress;
+		const page = files.get('practice/index.html')!;
+		expect(page).toContain(`data-view-sentences="sentences.js?v=${assetVersion(files.get('practice/sentences.js')!)}"`);
+		expect(page).toContain(`data-view-decks="decks.js?v=${assetVersion(files.get('practice/decks.js')!)}"`);
+	});
+
+	test('two builds from the same sources write the same site', () => {
+		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases() };
+		const again = planWholeSite({ ...sources, baseUrl: BASE });
+		const first = sites().withAddress;
+		expect([...again.keys()]).toEqual([...first.keys()]);
+		for (const [path, content] of first) if (again.get(path) !== content) expect.fail(`${path} differs between two builds`);
 	});
 });
