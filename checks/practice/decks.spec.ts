@@ -523,9 +523,18 @@ test.describe('a session', () => {
 		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
 		await write(page, 'gatviu');
 		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: gãtvių');
+		const comparison = page.locator('.comparison');
+		await expect(comparison).toHaveAttribute('aria-hidden', 'true');
+		await expect(comparison.locator('> span')).toHaveText(['Įrašėte:', 'gatviu', 'Turėjo būti:', 'gãtvių']);
+		await expect(comparison.locator('.wrong')).toHaveText(['u']);
+		await expect(comparison.locator('.wrong')).toHaveCSS('text-decoration-line', 'line-through');
+		await expect(comparison.locator('.missing')).toHaveText(['ų']);
+		await expect(comparison.locator('.missing')).toHaveCSS('text-decoration-line', 'underline');
 		await page.locator('button.next').click();
+		await expect(comparison).toHaveCount(0);
 		await write(page, 'gatvių');
 		await expect(page.locator('.result')).toHaveText('Teisingai!');
+		await expect(comparison).toHaveCount(0);
 	});
 
 	test('in Rašymas the answer field stands in the blank, with the label as its placeholder and description', async ({ page }) => {
@@ -605,6 +614,8 @@ test.describe('a session', () => {
 		expect(await prompt(page)).toBe('tà naujà gãtvė — be ___ [2-9]');
 		await write(page, 'tų naujos gatvių');
 		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: tų̃ naujų̃ gãtvių');
+		await expect(page.locator('.comparison .wrong')).toHaveText(['o', 's']);
+		await expect(page.locator('.comparison .missing')).toHaveText(['ų̃']);
 		await page.locator('button.next').click();
 		await write(page, 'tų naujų gatvių');
 		await expect(page.locator('.result')).toHaveText('Teisingai!');

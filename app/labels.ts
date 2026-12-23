@@ -89,6 +89,8 @@ export const DECK_LABELS = {
 	right: 'Teisingai!',
 	wrong: 'Neteisingai.',
 	answer: 'Teisingas atsakymas:',
+	typed: 'Įrašėte:',
+	expected: 'Turėjo būti:',
 	reveal: 'Rodyti atsakymą',
 	again: 'Dar kartą',
 	good: 'Gerai',

@@ -1,4 +1,4 @@
-import { check, type Exercise } from 'lt-sentence';
+import { check, compare, type Exercise, type Letter } from 'lt-sentence';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
@@ -168,6 +168,7 @@ function WordChoices({ set, chosen, onChoose, onClose }: { set: string; chosen: 
 function WriteCard({ card, session, onShow, hint }: Props & { hint: HintProps }) {
 	const [next, setNext] = useState<Session | null>(null);
 	const [right, setRight] = useState(false);
+	const [typed, setTyped] = useState('');
 	const input = useRef<HTMLInputElement>(null);
 	const nextButton = useRef<HTMLButtonElement>(null);
 	useLayoutEffect(() => input.current?.focus(), []);
@@ -198,10 +199,12 @@ function WriteCard({ card, session, onShow, hint }: Props & { hint: HintProps })
 				onSubmit={(event) => {
 					event.preventDefault();
 					if (next) return;
-					const isRight = check(exerciseOf(card), input.current!.value);
+					const given = input.current!.value;
+					const isRight = check(exerciseOf(card), given);
 					const after = answer(session, isRight);
 					sessions.save(after);
 					setRight(isRight);
+					setTyped(given);
 					setNext(after);
 				}}
 			>
@@ -216,6 +219,7 @@ function WriteCard({ card, session, onShow, hint }: Props & { hint: HintProps })
 			<p class={next ? `result ${right ? 'right' : 'wrong'}` : 'result'} role="status" aria-live="polite">
 				{next ? right ? L.right : <WrongAnswer card={card} /> : null}
 			</p>
+			{next && !right ? <AnswerComparison card={card} typed={typed} /> : null}
 			<button type="button" class="next" hidden={next === null} ref={nextButton} onClick={() => onShow(next!)}>
 				{next && finished(next) ? L.finish : L.next}
 			</button>
@@ -233,6 +237,21 @@ function WrongAnswer({ card }: { card: Card }) {
 		</>
 	);
 }
+
+/** Hidden from screen readers, which would read the letters one by one; the result above names the right answer. */
+function AnswerComparison({ card, typed }: { card: Card; typed: string }) {
+	const comparison = compare(exerciseOf(card), typed);
+	return (
+		<div class="comparison" aria-hidden="true">
+			<span>{L.typed}</span>
+			<span lang="lt">{markedLetters(comparison.typed, 'wrong')}</span>
+			<span>{L.expected}</span>
+			<span lang="lt">{markedLetters(comparison.right, 'missing')}</span>
+		</div>
+	);
+}
+
+const markedLetters = (letters: Letter[], markClass: string) => letters.map(({ text, mark }) => (mark === 'same' ? text : <span class={markClass}>{text}</span>));
 
 function Flashcard({ card, session, onShow }: Props) {
 	const [revealed, setRevealed] = useState(false);
