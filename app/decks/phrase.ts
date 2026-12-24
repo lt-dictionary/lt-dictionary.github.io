@@ -2,7 +2,9 @@
  * The words of a noun's cards on the deck page: read from the cards themselves, and rebuilt into new
  * cards from the cells of the words' entry pages.
  */
-import { type Card, cardKey, type Decks, type NewCard, newCardKey, type Part } from './store';
+import type { StoredCard } from '../../shared/decks/cards';
+import type { Decks } from '../../shared/decks/store';
+import { cardKey, type Forms, type Part, type TypedCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 /** A word of a phrase card: its entry and its nominative as the card's base form writes it, in the noun's gender. */
 export type Word = { entry: string; shown: string };
@@ -12,7 +14,7 @@ export type CellsOf = (entry: string) => Record<string, string[]> | undefined;
 export const MAX_ADJECTIVES = 3;
 
 export const isPronoun = (entry: string) => entry.indexOf('pronoun/') === 0;
-export const isVocative = (card: Card) => /\.vocative$/.test(card.cell);
+export const isVocative = (card: TypedCard) => /\.vocative$/.test(card.params.cell);
 const tokens = (text: string) => text.split(' ');
 
 /**
@@ -20,11 +22,12 @@ const tokens = (text: string) => text.split(' ');
  * gender, outside a noun's declension, or whose base form does not have one word per part (a noun
  * whose base form has a space).
  */
-export function cardWords(card: Card): Word[] | null {
-	if (!card.gender || card.entry.indexOf('noun/') !== 0 || card.cell.indexOf('declension.') !== 0) return null;
-	const words = tokens(card.baseForm);
-	const parts = card.parts ?? [{ entry: card.entry, forms: card.forms }];
-	if (words.length !== parts.length || parts[parts.length - 1].entry !== card.entry) return null;
+export function cardWords(card: TypedCard): Word[] | null {
+	const { entry: noun, cell, baseForm, forms, gender } = card.params;
+	if (!gender || noun.indexOf('noun/') !== 0 || cell.indexOf('declension.') !== 0) return null;
+	const words = tokens(baseForm);
+	const parts = card.params.parts ?? [{ entry: noun, forms }];
+	if (words.length !== parts.length || parts[parts.length - 1].entry !== noun) return null;
 	return parts.slice(0, -1).map((part, i) => ({ entry: part.entry, shown: words[i] }));
 }
 
@@ -35,7 +38,7 @@ const entriesOf = (words: Word[], vocative: boolean) => words.filter((word) => !
  * vocative card holds no pronoun, so it is compared without the others' pronoun; the words come
  * from a card that is not vocative, when there is one, so that the pronoun is among them.
  */
-export function commonWords(cards: Card[]): Word[] | null {
+export function commonWords(cards: TypedCard[]): Word[] | null {
 	const all = cards.map(cardWords);
 	if (all.some((words) => !words)) return null;
 	const at = Math.max(0, cards.findIndex((card) => !isVocative(card)));
@@ -61,8 +64,8 @@ function combinations(words: string[][]): string[] {
 }
 
 /** The key the card would have with these words, pronoun left out of a vocative card. */
-export const keyWith = (card: Card, entries: string[]) =>
-	cardKey(card.entry, card.cell) + entries.filter((entry) => !(isVocative(card) && isPronoun(entry))).map((entry) => `+${entry}`).join('');
+export const keyWith = (card: TypedCard, entries: string[]) =>
+	cardKey(card.params.entry, card.params.cell) + entries.filter((entry) => !(isVocative(card) && isPronoun(entry))).map((entry) => `+${entry}`).join('');
 
 /**
  * The card with these word entries in phrase order, pronoun first: the card itself when its key
@@ -71,36 +74,36 @@ export const keyWith = (card: Card, entries: string[]) =>
  * from `cellsOf`, its shown form from the nominative singular, or plural when `plural` (for a
  * plural-only noun, as the website writes its base form).
  */
-export function rebuild(card: Card, entries: string[], cellsOf: CellsOf, plural: boolean): Card | null {
+export function rebuild(card: TypedCard, entries: string[], cellsOf: CellsOf, plural: boolean): TypedCard | null {
 	const held = cardWords(card);
 	if (!held) return null;
 	if (keyWith(card, entries) === card.key) return card;
-	const words = tokens(card.baseForm);
-	const noun: Part = card.parts ? card.parts[card.parts.length - 1] : { entry: card.entry, forms: card.forms };
-	const nominative = `declension.${card.gender}.${plural ? 'plural' : 'singular'}.nominative`;
+	const { entry: nounEntry, cell, baseForm, label, gender, parts: heldParts } = card.params;
+	const words = tokens(baseForm);
+	const noun = heldParts ? heldParts[heldParts.length - 1] : { entry: nounEntry, forms: card.params.forms };
+	const nominative = `declension.${gender}.${plural ? 'plural' : 'singular'}.nominative`;
 	const parts: Part[] = [];
 	const shown: string[] = [];
 	for (const entry of entries) {
 		if (isVocative(card) && isPronoun(entry)) continue;
 		const at = held.findIndex((word) => word.entry === entry);
 		if (at >= 0) {
-			parts.push({ entry, forms: card.parts![at].forms.slice() });
+			parts.push({ entry, forms: heldParts![at].forms.slice() });
 			shown.push(held[at].shown);
 			continue;
 		}
 		const cells = cellsOf(entry);
-		const forms = cells && cells[wordCell(card.cell, card.gender!)];
+		const forms = cells && cells[wordCell(cell, gender!)];
 		const base = cells && cells[nominative];
 		if (!forms || !forms.length || !base || !base.length) return null;
 		parts.push({ entry, forms: forms.slice() });
 		shown.push(base[0]);
 	}
-	const fresh: NewCard = { entry: card.entry, cell: card.cell, baseForm: [...shown, words[words.length - 1]].join(' '), label: card.label, forms: noun.forms.slice(), gender: card.gender };
-	if (parts.length) {
-		fresh.parts = [...parts, { entry: noun.entry, forms: noun.forms.slice() }];
-		fresh.forms = combinations(fresh.parts.map((part) => part.forms));
-	}
-	return { ...fresh, key: newCardKey(fresh), addedAt: card.addedAt, results: [] };
+	// Each word has a form, checked above, so the combinations hold at least one.
+	const forms = combinations([...parts.map((part) => part.forms), noun.forms.slice()]) as unknown as Forms;
+	const fresh: WordFormParams = { entry: nounEntry, cell, baseForm: [...shown, words[words.length - 1]].join(' '), label, forms, gender };
+	if (parts.length) fresh.parts = [...parts, { entry: noun.entry, forms: noun.forms.slice() }];
+	return { ...typedCard(fresh), addedAt: card.addedAt, results: [] };
 }
 
 export type Loss = { word: Word; cards: number };
@@ -112,7 +115,7 @@ export type Join = { entries: string[]; lost: Loss[]; gone: number };
  * names each word a card would drop with the number of cards that drop it; `gone` counts the cards
  * that would fall together with an earlier one.
  */
-export function joinWords(cards: Card[]): Join {
+export function joinWords(cards: TypedCard[]): Join {
 	const all = cards.map((card) => cardWords(card) ?? []);
 	let pronoun: string | undefined;
 	const others: string[] = [];
@@ -138,8 +141,8 @@ export function joinWords(cards: Card[]): Join {
  * The deck's cards with each card of `rebuilt` (by its old key) in its place. A rebuilt card whose
  * key another card already has: with `dropRepeated` the later of the two goes, else null.
  */
-export function replaceCards(cards: Card[], rebuilt: Map<string, Card>, dropRepeated: boolean): Card[] | null {
-	const result: Card[] = [];
+export function replaceCards(cards: StoredCard[], rebuilt: Map<string, TypedCard>, dropRepeated: boolean): StoredCard[] | null {
+	const result: StoredCard[] = [];
 	const keys = new Set<string>();
 	for (const card of cards) {
 		const next = rebuilt.get(card.key) ?? card;
@@ -153,6 +156,6 @@ export function replaceCards(cards: Card[], rebuilt: Map<string, Card>, dropRepe
 	return result;
 }
 
-export function setCards(state: Decks, id: string, cards: Card[], today: string): Decks {
+export function setCards(state: Decks, id: string, cards: StoredCard[], today: string): Decks {
 	return { ...state, decks: state.decks.map((deck) => (deck.id === id ? { ...deck, updatedAt: today, cards } : deck)) };
 }

@@ -1,18 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
 import { ankiFile, ankiFileName } from '../../app/decks/anki';
-import type { Card } from '../../app/decks/store';
+import type { StoredCard } from '../../shared/decks/cards';
+import { choiceCard, type Forms, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
-const card = (cell: string, label: string, forms: string[], entry = 'noun/gatve', baseForm = 'gãtvė'): Card => ({
-	key: `${entry}#${cell}`,
-	entry,
-	cell,
-	baseForm,
-	label,
-	forms,
-	addedAt: '2026-12-08',
-	results: []
-});
+const form = (cell: string, label: string, forms: Forms, entry = 'noun/gatve', baseForm = 'gãtvė'): WordFormParams => ({ entry, cell, baseForm, label, forms });
+const stored = (card: Pick<StoredCard, 'key' | 'exercise' | 'input' | 'params'>): StoredCard => ({ ...card, addedAt: '2026-12-08', results: [] });
+const card = (...of: Parameters<typeof form>) => stored(typedCard(form(...of)));
 
 const GENITIVE_PLURAL = card('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['gãtvių']);
 const ACCUSATIVE_PLURAL = card('declension.plural.accusative', 'Linksniavimas: Galininkas, Daugiskaita', ['gatvès']);
@@ -36,17 +30,31 @@ describe('the file Anki imports', () => {
 	});
 
 	test('a phrase card has the phrase and its hint on the front and the phrase on the back', () => {
-		const phrase: Card = {
-			...card('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['tų̃ naujų̃ gãtvių'], 'noun/gatve', 'tà naujà gãtvė'),
-			key: 'noun/gatve#declension.plural.genitive+pronoun/tas+adjective/naujas',
-			gender: 'feminine',
-			parts: [
-				{ entry: 'pronoun/tas', forms: ['tų̃'] },
-				{ entry: 'adjective/naujas', forms: ['naujų̃'] },
-				{ entry: 'noun/gatve', forms: ['gãtvių'] }
-			]
-		};
+		const phrase = stored(
+			typedCard({
+				...form('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['tų̃ naujų̃ gãtvių'], 'noun/gatve', 'tà naujà gãtvė'),
+				gender: 'feminine',
+				parts: [
+					{ entry: 'pronoun/tas', forms: ['tų̃'] },
+					{ entry: 'adjective/naujas', forms: ['naujų̃'] },
+					{ entry: 'noun/gatve', forms: ['gãtvių'] }
+				]
+			})
+		);
 		expect(ankiFile('J', [phrase]).split('\n')[4]).toBe('tà naujà gãtvė — be ___ [2-9]\ttų̃ naujų̃ gãtvių\tnoun/gatve::declension.plural.genitive+pronoun/tas+adjective/naujas');
+	});
+
+	test('a form typed and chosen is one line, at the place of the first and without the ending of the choice card’s key', () => {
+		const chosen = stored(choiceCard(form('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['gãtvių']), ['gãtvėms', 'gãtvėse', 'gãtvės']));
+		const line = 'gãtvė — be ___ [2-9]\tgãtvių\tnoun/gatve::declension.plural.genitive';
+		const lines = (cards: StoredCard[]) => ankiFile('G', cards).split('\n').slice(4, -1);
+		expect(lines([chosen, ACCUSATIVE_PLURAL, GENITIVE_PLURAL])).toEqual([line, 'gãtvė — į ___ [2-9]\tgatvès\tnoun/gatve::declension.plural.accusative']);
+		expect(lines([chosen])).toEqual([line]);
+	});
+
+	test('a card of an exercise the page does not know is left out', () => {
+		const unknown = stored({ key: 'x', exercise: 'stress', input: 'select-option', params: {} });
+		expect(ankiFile('G', [unknown, GENITIVE_PLURAL]).split('\n')).toHaveLength(6);
 	});
 
 	test('a cell without a hint keeps its label on the front', () => {

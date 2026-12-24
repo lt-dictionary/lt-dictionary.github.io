@@ -1,24 +1,33 @@
-import type { Card } from './store';
+import type { StoredCard } from '../../shared/decks/cards';
+import { asTypedCard, type TypedCard } from '../../shared/decks/word-form';
+import type { OpenCard } from '../practice/exercise';
+import { openCard } from './cards';
 
-export type Group = { entry: string; heading: string; cards: Card[] };
+/** `typed`: the card again when it is a form answered by typing, whose words can change. */
+export type ListedCard = { card: StoredCard; open: OpenCard; typed: TypedCard | null };
+export type Group = { entry: string; heading: string; cards: ListedCard[] };
 
-/** A phrase card's base form ends with the noun's, one word per part, as the website builds it. */
-export const headingOf = (card: Card) => (card.parts ? card.baseForm.split(' ').pop()! : card.baseForm);
+/** The cards of a group whose words can change. */
+export const typedCards = (group: Group): TypedCard[] => group.cards.map(({ typed }) => typed).filter((card): card is TypedCard => card !== null);
 
-/** The deck's cards by the entry they come from, in the order of each entry's first card. */
-export function groupsOf(cards: Card[]): Group[] {
-	const groups: Group[] = [];
-	const byEntry = new Map<string, Group>();
+/** The deck's cards by the word they come from, in the order of each word's first card, and those the page cannot show. */
+export function groupsOf(cards: StoredCard[]): { groups: Group[]; unknown: StoredCard[] } {
+	const groups = new Map<string, Group>();
+	const unknown: StoredCard[] = [];
 	for (const card of cards) {
-		let group = byEntry.get(card.entry);
-		if (!group) {
-			group = { entry: card.entry, heading: headingOf(card), cards: [] };
-			byEntry.set(card.entry, group);
-			groups.push(group);
+		const open = openCard(card);
+		if (!open) {
+			unknown.push(card);
+			continue;
 		}
-		group.cards.push(card);
+		let group = groups.get(open.row.group);
+		if (!group) {
+			group = { entry: open.row.group, heading: open.row.heading, cards: [] };
+			groups.set(open.row.group, group);
+		}
+		group.cards.push({ card, open, typed: asTypedCard(card) });
 	}
-	return groups;
+	return { groups: [...groups.values()], unknown };
 }
 
 /** An id from any text, distinct for distinct texts: each character outside [A-Za-z0-9] becomes `_` and its code. */

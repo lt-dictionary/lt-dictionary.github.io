@@ -413,15 +413,16 @@ thead th.feminine.plural {
 	cursor: pointer;
 }
 
-.deck-phrase fieldset {
+.deck fieldset {
 	margin: 0.5rem 0;
 	padding: 0;
 	border: 0;
 }
 
-.deck-phrase legend,
+.deck legend,
 .deck-phrase-word label {
 	display: block;
+	padding: 0;
 	margin-bottom: 0.25rem;
 	font-weight: bold;
 }
@@ -443,12 +444,12 @@ thead th.feminine.plural {
 	flex: 1 1 12rem;
 }
 
-.deck-phrase fieldset label {
+.deck fieldset label {
 	display: inline-block;
 	margin: 0 1rem 0.25rem 0;
 }
 
-.deck-phrase input[type='radio'] {
+.deck input[type='radio'] {
 	width: 1.125rem;
 	height: 1.125rem;
 	margin: 0 0.25rem 0 0;

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
 
+import type { Deck } from '../../../shared/decks/store';
 import { DECK_LABELS as L } from '../../labels';
+import { cryptoRandom, type Mode, type Order, type Session, startSession } from '../../practice/session';
+import { openCard } from '../cards';
 import { sessions } from '../page';
-import { cryptoRandom, type Mode, type Order, type Session, startSession } from '../session';
-import type { Deck } from '../store';
 import { Icon, type IconName } from './icon';
 
 function Radios<T extends string>({ name, legend, options, icons, chosen, onChoose }: { name: string; legend: string; options: Record<T, string>; icons?: Record<T, IconName>; chosen: T; onChoose: (value: T) => void }) {
@@ -20,12 +21,12 @@ function Radios<T extends string>({ name, legend, options, icons, chosen, onChoo
 	);
 }
 
-/** The session block of a deck's page: the unfinished session to resume, the mode and the order of a session over every card. */
+/** The session block of a deck's page: the unfinished session to resume, the mode and the order of a session over every card the page can show. */
 export function SessionBlock({ deck, onShow }: { deck: Deck; onShow: (session: Session) => void }) {
 	const keys = deck.cards.map((card) => card.key);
 	// Each redraw from storage brings a new deck object: another tab may have finished or ended the session.
 	const unfinished = useMemo(() => sessions.load(deck.id, keys), [deck]);
-	const [mode, setMode] = useState<Mode>('write');
+	const [mode, setMode] = useState<Mode>('own');
 	const [order, setOrder] = useState<Order>('shuffled');
 	return (
 		<>
@@ -44,10 +45,11 @@ export function SessionBlock({ deck, onShow }: { deck: Deck; onShow: (session: S
 				noValidate
 				onSubmit={(event) => {
 					event.preventDefault();
-					onShow(startSession(deck.id, keys, keys, mode, order, cryptoRandom));
+					const known = deck.cards.filter(openCard).map((card) => card.key);
+					onShow(startSession(deck.id, keys, known, mode, order, cryptoRandom));
 				}}
 			>
-				<Radios name="mode" legend={L.mode} options={L.modes} icons={{ write: 'write', flashcards: 'flashcards' }} chosen={mode} onChoose={setMode} />
+				<Radios name="mode" legend={L.mode} options={L.modes} icons={{ own: 'write', flashcards: 'flashcards' }} chosen={mode} onChoose={setMode} />
 				<Radios name="order" legend={L.order} options={L.orders} icons={{ shuffled: 'shuffled', deck: 'deck' }} chosen={order} onChoose={setOrder} />
 				<button type="submit">{unfinished ? L.startAgain : L.start}</button>
 			</form>

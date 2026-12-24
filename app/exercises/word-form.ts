@@ -1,0 +1,48 @@
+import { formKey, readChooseForm, readWordForm, WORD_FORM, type WordFormParams } from '../../shared/decks/word-form';
+import { DECK_LABELS as L } from '../labels';
+import type { CardRow } from '../practice/exercise';
+import { defineExercise } from '../practice/exercise';
+import type { Option, Prompt, ShowContext } from '../practice/task';
+import { hintOf } from './support/hints';
+import { enterAnswer, selectOption } from './support/inputs';
+
+const prompt = (form: WordFormParams, context: ShowContext): Prompt => ({ subject: form.baseForm, segments: hintOf(form, context), label: form.label });
+
+/** A phrase card's base form ends with the noun's, one word per part, as the entry page builds it. */
+const describe = (form: WordFormParams): CardRow => ({
+	group: form.entry,
+	heading: form.parts ? form.baseForm.split(' ').pop()! : form.baseForm,
+	label: form.label,
+	answer: form.forms
+});
+
+const wrongOption = (text: string): Option => ({ text, right: false });
+
+/** A form of a word, called for by a hint such as `be ___ [2-9]`. */
+export const wordForm = defineExercise({
+	id: WORD_FORM,
+	title: L.wordForm,
+	inputs: {
+		write: enterAnswer.ask({
+			subject: formKey,
+			keySuffix: '',
+			read: readWordForm,
+			describe,
+			build: (form, context) => ({ prompt: prompt(form, context), right: form.forms })
+		}),
+		choose: selectOption.ask({
+			subject: formKey,
+			read: readChooseForm,
+			describe,
+			build(form, context) {
+				const [first, ...others] = form.wrong;
+				return {
+					prompt: prompt(form, context),
+					right: form.forms,
+					options: [{ text: form.forms[0], right: true }, wrongOption(first), ...others.map(wrongOption)],
+					layout: 'list'
+				};
+			}
+		})
+	}
+});

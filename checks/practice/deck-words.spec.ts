@@ -1,14 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import type { StoredCard } from '../../shared/decks/cards';
+import { choiceCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+
 // The deck page's word editing, over the built dictionary's search index and the entry pages of šìs,
 // tàs, naũjas, brangùs, báltas and platùs.
 
 const KEY = 'practice-decks';
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-type Part = { entry: string; forms: string[] };
-type Card = { key: string; entry: string; cell: string; baseForm: string; label: string; forms: string[]; addedAt: string; results: boolean[]; gender: 'feminine'; parts?: Part[] };
+type Card = StoredCard & { params: WordFormParams };
 
 const LABELS: Record<string, string> = {
 	'plural.genitive': 'Linksniavimas: Kilmininkas, Daugiskaita',
@@ -28,29 +30,30 @@ const WORDS: Record<string, { shown: string; forms: Record<string, string> }> = 
 
 /** The card of gãtvė's cell with these words, as the website's phrase form builds it. */
 function gatve(cell: string, words: string[] = [], results: boolean[] = []): Card {
-	const card: Card = {
-		key: `noun/gatve#declension.${cell}${words.map((w) => `+${w}`).join('')}`,
+	const form: WordFormParams = {
 		entry: 'noun/gatve',
 		cell: `declension.${cell}`,
 		baseForm: [...words.map((w) => WORDS[w].shown), 'gãtvė'].join(' '),
 		label: LABELS[cell],
 		forms: [[...words.map((w) => WORDS[w].forms[cell]), NOUN[cell]].join(' ')],
-		addedAt: '2026-12-01',
-		results,
 		gender: 'feminine'
 	};
-	if (words.length) card.parts = [...words.map((w) => ({ entry: w, forms: [WORDS[w].forms[cell]] })), { entry: 'noun/gatve', forms: [NOUN[cell]] }];
-	return card;
+	if (words.length) form.parts = [...words.map((w) => ({ entry: w, forms: [WORDS[w].forms[cell]] })), { entry: 'noun/gatve', forms: [NOUN[cell]] }];
+	return { ...typedCard(form), addedAt: '2026-12-01', results: results.map((right) => ({ right, revealed: 0 })) };
 }
 
-const VAZIUOJA = { key: 'verb/vaziuoti#conjugation.present.3', entry: 'verb/vaziuoti', cell: 'conjugation.present.3', baseForm: 'važiúoti', label: 'Asmenavimas: jis / ji, Esamasis', forms: ['važiúoja'], addedAt: '2026-12-01', results: [] };
+const VAZIUOJA: Card = {
+	...typedCard({ entry: 'verb/vaziuoti', cell: 'conjugation.present.3', baseForm: 'važiúoti', label: 'Asmenavimas: jis / ji, Esamasis', forms: ['važiúoja'] }),
+	addedAt: '2026-12-01',
+	results: []
+};
 
 async function openDeck(page: Page, cards: unknown[]): Promise<void> {
 	await page.goto('#/decks');
 	await page.evaluate(([key, value]) => {
 		localStorage.clear();
 		localStorage.setItem(key, value);
-	}, [KEY, JSON.stringify({ version: 1, current: 'g1', decks: [{ id: 'g1', name: 'Gatvė', updatedAt: '2026-12-01', cards }] })] as const);
+	}, [KEY, JSON.stringify({ version: 2, current: 'g1', decks: [{ id: 'g1', name: 'Gatvė', updatedAt: '2026-12-01', cards }] })] as const);
 	await page.goto('#/decks/g1');
 	await page.reload();
 }
@@ -324,4 +327,27 @@ test('at a viewport 320 CSS pixels wide, the words and an open search do not mak
 	await page.getByRole('combobox', { name: 'Būdvardis ar dalyvis' }).fill('balt');
 	await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test.describe('choice cards beside typed cards', () => {
+	const choice = (cell: string): StoredCard => ({ ...choiceCard(gatve(cell).params, ['gãtvėms']), addedAt: '2026-12-01', results: [] });
+
+	test('a pronoun for all the cards changes the typed ones, and the choice card keeps its form and the checkbox its state', async ({ page }) => {
+		await openDeck(page, [gatve('plural.genitive'), choice('plural.genitive'), gatve('plural.accusative')]);
+		await expect(together(page)).toBeChecked();
+		await choose(page, 'Įvardis', 'sis', 'šìs');
+		await expect(answers(page)).toHaveText(['šių̃ gãtvių', 'gãtvių', 'šiàs gatvès']);
+		await expect(together(page)).toBeChecked();
+		await together(page).uncheck();
+		await expect(page.locator('tbody tr').nth(1).locator('td').nth(1)).toHaveText('');
+		await expect(page.locator('tbody tr').nth(1).getByRole('button')).toHaveCount(1);
+	});
+
+	test('a word with choice cards only shows no word controls', async ({ page }) => {
+		await openDeck(page, [choice('plural.genitive'), choice('plural.accusative')]);
+		await expect(answers(page)).toHaveText(['gãtvių', 'gatvès']);
+		await expect(together(page)).toHaveCount(0);
+		await expect(page.getByRole('combobox', { name: 'Įvardis' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Būdvardis ar dalyvis' })).toHaveCount(0);
+	});
 });

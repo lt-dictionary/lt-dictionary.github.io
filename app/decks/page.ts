@@ -2,9 +2,10 @@
  * What the deck list page shares across its views: the stored decks and sessions, and the page's
  * message and view elements, which sit outside the component tree.
  */
+import type { Decks } from '../../shared/decks/store';
 import { DECK_LABELS as L } from '../labels';
-import { sessionStore } from './session';
-import { type Decks, deckStorage } from './store';
+import { sessionStore } from '../practice/session';
+import { deckStorage } from './store';
 
 export const decks = deckStorage(() => window.localStorage);
 export const sessions = sessionStore(() => window.localStorage);

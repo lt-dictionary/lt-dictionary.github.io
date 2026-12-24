@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { today } from '../../sentences/progress';
+import type { StoredCard } from '../../../shared/decks/cards';
+import type { Deck, Decks } from '../../../shared/decks/store';
+import type { TypedCard } from '../../../shared/decks/word-form';
+import { enterAnswer } from '../../exercises/support/inputs';
 import { cardCount, DECK_LABELS as L } from '../../labels';
+import type { OpenCard } from '../../practice/exercise';
+import { today } from '../../sentences/progress';
 import { entryOf, type SearchRecord, type WordKind } from '../../search/match';
 import { collapseRow } from '../collapse';
-import { type Group, groupsOf, idOf } from '../groups';
+import { type Group, groupsOf, idOf, typedCards } from '../groups';
 import { cardWords, commonWords, isPronoun, isVocative, joinWords, MAX_ADJECTIVES, rebuild, replaceCards, setCards, type Word } from '../phrase';
-import { type Card, type Deck, type Decks, removeCard } from '../store';
+import { removeCard } from '../store';
 import { cellsOf, loadWords } from '../words';
 import { Mark } from './card-text';
 import { IconButton } from './icon-button';
@@ -16,7 +21,7 @@ import { AddWord, PronounSelect } from './word-search';
 export type Act = (edit: (state: Decks) => Decks, focus?: string) => void;
 
 export const DECK_HEADING = 'content';
-const removeId = (card: Card) => idOf('remove', card.key);
+const removeId = (card: StoredCard) => idOf('remove', card.key);
 /** Ids of a word's remove button and of the add buttons, in the scope of a group (its entry) or of a card (its key). */
 const dropId = (scope: string, entry: string) => idOf('drop', `${scope}+${entry}`);
 const addId = (scope: string, kind: WordKind) => idOf(`add-${kind}`, scope);
@@ -28,11 +33,21 @@ const togetherId = (group: Group) => idOf('together', group.entry);
  * nominative plural, so a group without a singular card whose nominative plural card reads as the
  * heading is taken as one. Without such a card the words take the nominative singular.
  */
-const pluralOnly = (group: Group) =>
-	!group.cards.some((card) => /^declension\.singular\./.test(card.cell)) &&
-	group.cards.some((card) => card.cell === 'declension.plural.nominative' && (card.parts ? card.parts[card.parts.length - 1].forms : card.forms).indexOf(group.heading) >= 0);
+const pluralOnly = (group: Group) => {
+	const forms = typedCards(group).map((card) => card.params);
+	return (
+		!forms.some(({ cell }) => /^declension\.singular\./.test(cell)) &&
+		forms.some(({ cell, parts, forms }) => cell === 'declension.plural.nominative' && (parts ? parts[parts.length - 1].forms : forms).indexOf(group.heading) >= 0)
+	);
+};
 
-const editable = (group: Group) => group.cards.every((card) => cardWords(card) !== null);
+const editable = (group: Group) => {
+	const cards = typedCards(group);
+	return cards.length > 0 && cards.every((card) => cardWords(card) !== null);
+};
+const lowerFirst = (text: string) => text[0].toLowerCase() + text.slice(1);
+/** Names a way of answering other than typing, which most cards have. */
+const inputNote = (open: OpenCard) => (open.input.id === enterAnswer.id ? null : open.input.title);
 const entries = (words: Word[]) => words.map((word) => word.entry);
 /** Rebuilt words: the pronoun stays first, a new adjective or participle goes last. */
 const withWord = (held: string[], entry: string) => (isPronoun(entry) ? [entry, ...held] : [...held, entry]);
@@ -45,7 +60,7 @@ export function DeckCards({ deck, act, say }: Props) {
 	const [unchecked, setUnchecked] = useState<string[]>([]);
 	const [joining, setJoining] = useState<string | null>(null);
 
-	const remove = (card: Card, focusAfter: string) => {
+	const remove = (card: StoredCard, focusAfter: string) => {
 		if (removing.current.has(card.key)) return;
 		removing.current.add(card.key);
 		const row = (document.getElementById(removeId(card)) as HTMLElement).closest('tr') as HTMLTableRowElement;
@@ -60,7 +75,7 @@ export function DeckCards({ deck, act, say }: Props) {
 	 * words a card does not hold yet, then writes every rebuilt card at once. Resolves to false when
 	 * nothing was written.
 	 */
-	const rewrite = async (group: Group, scope: Card[], wordsOf: (card: Card) => string[], dropRepeated: boolean, focus: (rebuilt: Map<string, Card>) => string): Promise<boolean> => {
+	const rewrite = async (group: Group, scope: TypedCard[], wordsOf: (card: TypedCard) => string[], dropRepeated: boolean, focus: (rebuilt: Map<string, TypedCard>) => string): Promise<boolean> => {
 		if (busy.current) return false;
 		busy.current = true;
 		try {
@@ -76,7 +91,7 @@ export function DeckCards({ deck, act, say }: Props) {
 				return false;
 			}
 			const plural = pluralOnly(group);
-			const rebuilt = new Map<string, Card>();
+			const rebuilt = new Map<string, TypedCard>();
 			for (const card of scope) {
 				const next = rebuild(card, wordsOf(card), cellsOf, plural);
 				if (!next) {
@@ -104,17 +119,19 @@ export function DeckCards({ deck, act, say }: Props) {
 
 	const check = (group: Group, on: boolean) => {
 		if (!on) return setUnchecked([...unchecked, group.entry]);
-		const join = joinWords(group.cards);
+		const cards = typedCards(group);
+		const join = joinWords(cards);
 		const done = () => setUnchecked(unchecked.filter((entry) => entry !== group.entry));
-		if (commonWords(group.cards)) return done();
+		if (commonWords(cards)) return done();
 		if (join.lost.length || join.gone) return setJoining(group.entry);
-		rewrite(group, group.cards, () => join.entries, true, () => togetherId(group)).then((written) => written && done());
+		rewrite(group, cards, () => join.entries, true, () => togetherId(group)).then((written) => written && done());
 	};
 
 	const confirmJoin = (group: Group) => {
 		setJoining(null);
-		const join = joinWords(group.cards);
-		rewrite(group, group.cards, () => join.entries, true, () => togetherId(group)).then((written) => written && setUnchecked(unchecked.filter((entry) => entry !== group.entry)));
+		const cards = typedCards(group);
+		const join = joinWords(cards);
+		rewrite(group, cards, () => join.entries, true, () => togetherId(group)).then((written) => written && setUnchecked(unchecked.filter((entry) => entry !== group.entry)));
 	};
 
 	const cancelJoin = (group: Group) => {
@@ -122,10 +139,11 @@ export function DeckCards({ deck, act, say }: Props) {
 		document.getElementById(togetherId(group))?.focus();
 	};
 
+	const { groups, unknown } = groupsOf(deck.cards);
 	return (
 		<>
-			{groupsOf(deck.cards).map((group) => {
-				const words = editable(group) ? commonWords(group.cards) : null;
+			{groups.map((group) => {
+				const words = editable(group) ? commonWords(typedCards(group)) : null;
 				const together = !!words && unchecked.indexOf(group.entry) < 0;
 				return (
 					<WordGroup
@@ -136,12 +154,35 @@ export function DeckCards({ deck, act, say }: Props) {
 						check={(on) => check(group, on)}
 						confirmJoin={() => confirmJoin(group)}
 						cancelJoin={() => cancelJoin(group)}
-						changeAll={(next, focus) => rewrite(group, group.cards, () => next, false, () => focus)}
+						changeAll={(next, focus) => rewrite(group, typedCards(group), () => next, false, () => focus)}
 						changeCard={(card, next, focus) => rewrite(group, [card], () => next, false, (rebuilt) => focus(rebuilt.get(card.key)!.key))}
 					/>
 				);
 			})}
+			{unknown.length ? <UnknownCards cards={unknown} remove={(card, focusAfter) => act((s) => removeCard(s, deck.id, card.key, today()), focusAfter)} /> : null}
 		</>
+	);
+}
+
+/** Cards of an exercise this version of the page does not have. They are kept, and can only be removed. */
+function UnknownCards({ cards, remove }: { cards: StoredCard[]; remove: (card: StoredCard, focusAfter: string) => void }) {
+	return (
+		<section class="word-group unknown-cards" aria-labelledby="unknown-cards">
+			<h3 id="unknown-cards">{L.unknownCards}</h3>
+			<ul>
+				{cards.map((card, index) => {
+					const next = cards[index + 1] ?? cards[index - 1];
+					return (
+						<li key={card.key}>
+							<code>{card.key}</code>
+							<button type="button" id={removeId(card)} aria-label={`${L.remove}: ${card.key}`} onClick={() => remove(card, next ? removeId(next) : DECK_HEADING)}>
+								{L.remove}
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+		</section>
 	);
 }
 
@@ -150,22 +191,23 @@ type GroupProps = {
 	group: Group;
 	/** Null for a group whose words cannot change; `words` are the group's, or null when each card shows its own. */
 	editing: Editing | null;
-	remove: (card: Card, focusAfter: string) => void;
+	remove: (card: StoredCard, focusAfter: string) => void;
 	check: (on: boolean) => void;
 	confirmJoin: () => void;
 	cancelJoin: () => void;
 	changeAll: (entries: string[], focus: string) => void;
-	changeCard: (card: Card, entries: string[], focus: (key: string) => string) => void;
+	changeCard: (card: TypedCard, entries: string[], focus: (key: string) => string) => void;
 };
 
 function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, changeAll, changeCard }: GroupProps) {
 	const headingId = idOf('word', group.entry);
 	const C = L.columns;
 	const together = editing?.words ?? null;
-	const hasVocative = group.cards.some(isVocative);
+	const typedOnes = typedCards(group);
+	const hasVocative = typedOnes.some(isVocative);
 	// Checked, the words are in the heading; a vocative card still needs its row to say it has no pronoun.
 	const wordsColumn = !!editing && (!together || (hasVocative && together.some((word) => isPronoun(word.entry))));
-	const allVocative = group.cards.every(isVocative);
+	const allVocative = typedOnes.every(isVocative);
 	return (
 		<section class="word-group" aria-labelledby={headingId}>
 			<div class="word-line">
@@ -203,26 +245,31 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 						</tr>
 					</thead>
 					<tbody>
-						{group.cards.map((card, index) => {
+						{group.cards.map(({ card, open, typed }, index) => {
 							// The focus goes to the card that takes the removed one's place in this table, or to the one before it.
 							const next = group.cards[index + 1] ?? group.cards[index - 1];
-							const focusAfter = next ? removeId(next) : DECK_HEADING;
+							const focusAfter = next ? removeId(next.card) : DECK_HEADING;
+							const { label, answer } = open.row;
+							const note = inputNote(open);
 							return (
 								<tr key={card.key}>
 									<td>
-										<div class="cell">{card.label}</div>
+										<div class="cell">
+											{label}
+											{note ? <span class="input-note">{note}</span> : null}
+										</div>
 									</td>
 									{wordsColumn ? (
 										<td>
 											<div class="cell">
-												{together ? (
-													<Words scope={card.key} words={cardWords(card)!} pronounSlot={isVocative(card) ? 'vocative' : 'open'} />
+												{!typed ? null : together ? (
+													<Words scope={card.key} words={cardWords(typed)!} pronounSlot={isVocative(typed) ? 'vocative' : 'open'} />
 												) : (
 													<Words
 														scope={card.key}
-														words={cardWords(card)!}
-														pronounSlot={isVocative(card) ? 'vocative' : 'open'}
-														onChange={(entries, focus) => changeCard(card, entries, focus)}
+														words={cardWords(typed)!}
+														pronounSlot={isVocative(typed) ? 'vocative' : 'open'}
+														onChange={(entries, focus) => changeCard(typed, entries, focus)}
 													/>
 												)}
 											</div>
@@ -230,7 +277,7 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 									) : null}
 									<td lang="lt" class="forms">
 										<div class="cell">
-											{card.forms.map((form, i) => (
+											{answer.map((form, i) => (
 												<span key={i}>
 													{i ? ', ' : ''}
 													<span class="form">{form}</span>
@@ -245,7 +292,7 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 									</td>
 									<td>
 										<div class="cell">
-											<IconButton icon="remove" id={removeId(card)} label={`${L.remove}: ${card.forms.join(', ')} (${card.label})`} onClick={() => remove(card, focusAfter)} />
+											<IconButton icon="remove" id={removeId(card)} label={`${L.remove}: ${answer.join(', ')} (${note ? `${label}, ${lowerFirst(note)}` : label})`} onClick={() => remove(card, focusAfter)} />
 										</div>
 									</td>
 								</tr>
@@ -309,7 +356,7 @@ function Words({ scope, words, pronounSlot, onChange }: WordsProps) {
 }
 
 function JoinConfirm({ group, confirm, cancel }: { group: Group; confirm: () => void; cancel: () => void }) {
-	const join = joinWords(group.cards);
+	const join = joinWords(typedCards(group));
 	const textId = idOf('join', group.entry);
 	const button = useRef<HTMLButtonElement>(null);
 	useEffect(() => button.current?.focus(), []);

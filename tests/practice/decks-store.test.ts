@@ -2,32 +2,23 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import {
-	addCards,
-	type Card,
-	createDeck,
-	deckDroppedByNew,
-	type Decks,
-	deckStorage,
-	deleteDeck,
-	markOf,
-	parseDecks,
-	recordResults,
-	removeCard,
-	renameDeck,
-	setCurrent,
-	STORAGE_KEY
-} from '../../app/decks/store';
+import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
+import type { AnswerResult, NewCard } from '../../shared/decks/cards';
+import { addCards, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
+import { type ChooseFormParams, choiceCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
 
-export const EXAMPLES: Example[] = JSON.parse(readFileSync(resolve(__dirname, '../../checks/practice/deck-examples.json'), 'utf8')).examples;
+const EXAMPLES: Example[] = JSON.parse(readFileSync(resolve(__dirname, '../../checks/practice/deck-examples.json'), 'utf8')).examples;
 
 function stateOf(before: unknown): Decks {
 	const parsed = parseDecks(before === null ? null : JSON.stringify(before));
 	if (typeof parsed === 'string') throw new Error(`the example's state reads as ${parsed}`);
 	return parsed;
 }
+
+type Choice = { form: WordFormParams; wrong: ChooseFormParams['wrong'] };
+const cardsOf = ({ forms = [], choices = [] }: { forms?: WordFormParams[]; choices?: Choice[] }): NewCard[] => [...forms.map(typedCard), ...choices.map(({ form, wrong }) => choiceCard(form, wrong))];
 
 function run(example: Example): { after: unknown; result?: { added: number; full: boolean } } {
 	const { action } = example;
@@ -38,7 +29,7 @@ function run(example: Example): { after: unknown; result?: { added: number; full
 	const state = stateOf(example.before);
 	switch (action.type) {
 		case 'add': {
-			const { state: next, added, full } = addCards(state, action.forms, action.today, () => action.id);
+			const { state: next, added, full } = addCards(state, cardsOf(action), action.today, () => action.id);
 			return { after: next, result: { added, full } };
 		}
 		case 'create':
@@ -66,32 +57,30 @@ describe('the stored deck examples', () => {
 	});
 });
 
-const card = (results: boolean[]): Card => ({
-	key: 'noun/gatve#declension.plural.genitive',
-	entry: 'noun/gatve',
-	cell: 'declension.plural.genitive',
-	baseForm: 'gãtvė',
-	label: 'Linksniavimas: Kilmininkas, Daugiskaita',
-	forms: ['gãtvių'],
-	addedAt: '2026-12-01',
-	results
-});
+const results = (...rights: boolean[]): { results: AnswerResult[] } => ({ results: rights.map((right) => ({ right, revealed: 0 })) });
 
 describe('mastered and difficult cards', () => {
 	test('right first time in each of the last 3 sessions: mastered', () => {
-		expect(markOf(card([true, true, true]))).toBe('mastered');
+		expect(markOf(results(true, true, true))).toBe('mastered');
 	});
 
 	test('not right first time in 2 or 3 of the last 3: difficult', () => {
-		expect(markOf(card([false, false, true]))).toBe('difficult');
-		expect(markOf(card([true, false, false]))).toBe('difficult');
-		expect(markOf(card([false, false, false]))).toBe('difficult');
+		expect(markOf(results(false, false, true))).toBe('difficult');
+		expect(markOf(results(true, false, false))).toBe('difficult');
+		expect(markOf(results(false, false, false))).toBe('difficult');
+	});
+
+	test('a grade counts in place of the check, and a right answer with letters revealed is not a full one', () => {
+		const good: AnswerResult = { right: true, revealed: 0 };
+		expect(markOf({ results: [good, good, { right: false, revealed: 0, self: 'good' }] })).toBe('mastered');
+		expect(markOf({ results: [good, good, { right: true, revealed: 0.25 }] })).toBeNull();
+		expect(markOf({ results: [{ ...good, self: 'again' }, good, { ...good, revealed: 1 }] })).toBe('difficult');
 	});
 
 	test('one error in three, fewer than 3 sessions, or none: no mark', () => {
-		expect(markOf(card([true, false, true]))).toBeNull();
-		expect(markOf(card([true, true]))).toBeNull();
-		expect(markOf(card([]))).toBeNull();
+		expect(markOf(results(true, false, true))).toBeNull();
+		expect(markOf(results(true, true))).toBeNull();
+		expect(markOf(results())).toBeNull();
 	});
 });
 
@@ -104,7 +93,7 @@ describe('decks in local storage', () => {
 	test('saved decks load back from the one key practice-decks', () => {
 		const storage = memory();
 		const decks = deckStorage(() => storage);
-		const { state } = addCards({ version: 1, current: null, decks: [] }, [card([])], '2026-12-08', () => 'k7f3q2');
+		const { state } = addCards(emptyDecks(), [typedCard({ entry: 'noun/gatve', cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas', forms: ['gãtvių'] })], '2026-12-08', () => 'k7f3q2');
 		expect(decks.save(state)).toBe(true);
 		expect([...storage.items.keys()]).toEqual([STORAGE_KEY]);
 		expect(decks.load()).toEqual({ kind: 'ok', state });
@@ -115,13 +104,13 @@ describe('decks in local storage', () => {
 		for (const storage of [() => { throw new Error('SecurityError'); }, () => null, () => refusing]) {
 			const decks = deckStorage(storage);
 			expect(decks.load()).toEqual({ kind: 'unavailable' });
-			expect(decks.save({ version: 1, current: null, decks: [] })).toBe(false);
+			expect(decks.save(emptyDecks())).toBe(false);
 		}
 	});
 
 	test('a later format version reads as newer, and text that is not decks as unreadable', () => {
 		const storage = memory();
-		storage.setItem(STORAGE_KEY, '{"version":2}');
+		storage.setItem(STORAGE_KEY, '{"version":3}');
 		expect(deckStorage(() => storage).load()).toEqual({ kind: 'newer' });
 		storage.setItem(STORAGE_KEY, 'not json');
 		expect(deckStorage(() => storage).load()).toEqual({ kind: 'unreadable' });

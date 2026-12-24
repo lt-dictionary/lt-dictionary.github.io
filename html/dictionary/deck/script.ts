@@ -4,10 +4,12 @@
  */
 import { added, allHeld, DECK_LABELS as L, deckLine, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
+import type { NewCard } from '../../../shared/decks/cards';
+import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
+import { choiceCard, choiceKey, formKey, type Forms, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
 import { rangeSelect } from '../../../shared/range-select';
-import { addCards, CARD_LIMIT, currentDeck, type Decks, type NewCard, parseDecks, STORAGE_KEY } from './store';
 
-type Cell = { td: HTMLTableCellElement; form: NewCard; text: string };
+type Cell = { td: HTMLTableCellElement; form: WordFormParams; text: string };
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
 	const node = document.createElement(tag);
@@ -90,7 +92,7 @@ function cellsOf(section: HTMLElement): Cell[] {
 		const title = document.getElementById(table.getAttribute('aria-labelledby') || '');
 		const label = `${headerText(title)}: ${headerText(row.querySelector('th'))}, ${headerText(column)}`;
 		const text = (td.textContent || '').trim();
-		const form: NewCard = { entry, cell: td.dataset.cell!, baseForm, label, forms: text.split(', ') };
+		const form: WordFormParams = { entry, cell: td.dataset.cell!, baseForm, label, forms: text.split(', ') as unknown as Forms };
 		if (gender === 'masculine' || gender === 'feminine') form.gender = gender;
 		cells.push({ td, text, form });
 	}
@@ -140,6 +142,10 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	const close = element('button', { type: 'button' }, L.close);
 	const bar = element('div', { class: 'deck-bar', hidden: '' }, barText, element('p', { class: 'deck-bar-actions' }, study, ' ', close));
 	let barDeck: string | null = null;
+	const typing = element('input', { type: 'radio', name: 'deck-answer', value: 'typing', autocomplete: 'off' });
+	const choosing = element('input', { type: 'radio', name: 'deck-answer', value: 'choosing', autocomplete: 'off' });
+	typing.checked = true;
+	const way = element('fieldset', { class: 'deck-answer' }, element('legend', {}, L.way), element('label', {}, typing, ' ', L.typing), ' ', element('label', {}, choosing, ' ', L.choosing));
 	const boxes: { cell: Cell; box: HTMLInputElement }[] = [];
 	rangeSelect(section, () => boxes.map(({ box }) => box));
 
@@ -155,6 +161,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		const state = read();
 		line.textContent = '';
 		actions.hidden = typeof state === 'string' || !picking.hidden || !phraseForm.hidden;
+		way.hidden = typeof state === 'string' || !phraseForm.hidden;
 		if (typeof state === 'string') {
 			line.textContent = state === 'newer' ? L.newer : L.unreadable;
 			return;
@@ -194,10 +201,24 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		if (hadFocus) addAll.focus();
 	}
 
-	function add(forms: NewCard[]): void {
+	const keyOf = (form: WordFormParams) => (choosing.checked ? choiceKey(form) : formKey(form));
+
+	/** The cards of these cells in the way of answering chosen, without those that have no wrong option to offer. */
+	function cardsOf(picked: Cell[]): NewCard[] {
+		if (!choosing.checked) return picked.map(({ form }) => typedCard(form));
+		const forms = cells.map(({ form }) => form);
+		const cards: NewCard[] = [];
+		for (const { form } of picked) {
+			const wrong = wrongForms(forms, form.cell, (below) => Math.floor(Math.random() * below));
+			if (wrong.length) cards.push(choiceCard(form, wrong as unknown as Forms));
+		}
+		return cards;
+	}
+
+	function add(cards: NewCard[]): void {
 		const state = read();
 		if (typeof state === 'string') return showLine();
-		const result = addCards(state, forms, today(), randomId);
+		const result = addCards(state, cards, today(), randomId);
 		if (result.full) showBar(result.deck.id, full(result.deck.name, CARD_LIMIT));
 		else if (!result.added) showBar(result.deck.id, allHeld(result.deck.name));
 		else {
@@ -218,21 +239,27 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		showLine();
 	}
 
-	function startPicking(): void {
+	/** Checks and disables the boxes of the forms the deck holds in the way of answering chosen, and frees those it held only in the other. */
+	function markHeld(): void {
 		const state = read();
-		if (typeof state === 'string') return showLine();
-		const deck = currentDeck(state);
+		const deck = typeof state === 'string' ? undefined : currentDeck(state);
 		const held = new Set(deck ? deck.cards.map((card) => card.key) : []);
+		for (const { cell, box } of boxes) {
+			const isHeld = held.has(keyOf(cell.form));
+			if (isHeld || box.disabled) box.checked = isHeld;
+			box.disabled = isHeld;
+		}
+	}
+
+	function startPicking(): void {
+		if (typeof read() === 'string') return showLine();
 		for (const cell of cells) {
 			const box = element('input', { type: 'checkbox', 'aria-label': `${cell.text}: ${cell.form.label}` });
-			if (held.has(`${cell.form.entry}#${cell.form.cell}`)) {
-				box.checked = true;
-				box.disabled = true;
-			}
 			cell.td.textContent = '';
 			cell.td.appendChild(element('label', { class: 'deck-pick' }, box, ' ', cell.text));
 			boxes.push({ cell, box });
 		}
+		markHeld();
 		message.textContent = '';
 		picking.hidden = false;
 		actions.hidden = true;
@@ -327,6 +354,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		phraseMessage.textContent = '';
 		phraseForm.hidden = false;
 		actions.hidden = true;
+		way.hidden = true;
 		(pronouns.filter((input) => input.checked)[0] || pronouns[0]).focus();
 		if (!suggestions.childNodes.length)
 			loadIndex()
@@ -383,7 +411,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 				return;
 			}
 			closePhrase();
-			add(cards);
+			add(cards.map(typedCard));
 		} catch {
 			message.textContent = L.phraseLoadFailed;
 		} finally {
@@ -397,20 +425,31 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	addPhrases.addEventListener('click', () => void addPhraseCards());
 	addWord.addEventListener('click', () => addWordRow().input.focus());
 
-	addAll.addEventListener('click', () => add(cells.map((cell) => cell.form)));
+	addAll.addEventListener('click', () => {
+		const cards = cardsOf(cells);
+		if (cards.length) return add(cards);
+		hideBar();
+		message.textContent = L.noOptions;
+	});
+	way.addEventListener('change', () => {
+		message.textContent = '';
+		markHeld();
+	});
 	select.addEventListener('click', startPicking);
 	cancel.addEventListener('click', () => {
 		stopPicking();
 		select.focus();
 	});
 	addPicked.addEventListener('click', () => {
-		const forms = boxes.filter(({ box }) => box.checked && !box.disabled).map(({ cell }) => cell.form);
-		if (!forms.length) {
-			message.textContent = L.noneSelected;
+		const picked = boxes.filter(({ box }) => box.checked && !box.disabled).map(({ cell }) => cell);
+		const cards = cardsOf(picked);
+		if (!cards.length) {
+			hideBar();
+			message.textContent = picked.length ? L.noOptions : L.noneSelected;
 			return;
 		}
 		stopPicking();
-		add(forms);
+		add(cards);
 		select.focus();
 	});
 	close.addEventListener('click', hideBar);
@@ -427,11 +466,16 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		showLine();
 	});
 	window.addEventListener('pageshow', (event) => {
-		if (event.persisted) hideBar();
+		if (event.persisted) {
+			hideBar();
+			typing.checked = true;
+			markHeld();
+		}
 		showLine();
 	});
 
 	mount.appendChild(line);
+	mount.appendChild(way);
 	mount.appendChild(actions);
 	mount.appendChild(picking);
 	mount.appendChild(phraseForm);

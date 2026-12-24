@@ -1,9 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * Stored decks and sessions in the practice app's format. The full examples, which the practice app
- * reads too, are in the monorepo's practice/checks/session-examples.json; this repository is
- * checked without them.
+ * Stored decks and sessions in the practice app's format, as they were before cards had their own way
+ * of answering; checks/practice/session-examples.json holds the rest, which unit tests read.
  */
 const CELLS = ['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'locative', 'vocative'].flatMap((c) => [`declension.singular.${c}`, `declension.plural.${c}`]);
 const KEYS = CELLS.map((cell) => `noun/gatve#${cell}`);
@@ -24,7 +23,7 @@ const sessions = (page: Page) => page.getByRole('region', { name: 'Nebaigtos pra
 
 test('an unfinished session is listed with its mode and progress, and its link opens the deck in the practice app', async ({ page }) => {
 	await store(page, { 'practice-decks': decks(), 'practice-decks-session:k3x9q2': session });
-	await expect(sessions(page).getByRole('listitem')).toHaveText(['Gatvė ir kt. – Rašymas, atsakyta 6 iš 14']);
+	await expect(sessions(page).getByRole('listitem')).toHaveText(['Gatvė ir kt. – Pratimai, atsakyta 6 iš 14']);
 	await sessions(page).getByRole('link', { name: 'Gatvė ir kt.' }).click();
 	await expect(page).toHaveURL(/\/practice\/#\/decks\/k3x9q2$/);
 });

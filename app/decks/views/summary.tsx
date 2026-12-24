@@ -1,20 +1,23 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
+import type { StoredCard } from '../../../shared/decks/cards';
+import type { Deck } from '../../../shared/decks/store';
 import { DECK_LABELS as L } from '../../labels';
+import { passed } from '../../practice/result';
+import { cryptoRandom, type Session, startSession } from '../../practice/session';
 import { ankiFile, ankiFileName, saveFile } from '../anki';
-import { cryptoRandom, type Session, startSession } from '../session';
-import type { Card, Deck } from '../store';
+import { openCard } from '../cards';
 import { CardText } from './card-text';
 
-type Props = { deck: Deck; session: Session; results: Record<string, boolean>; onShow: (session: Session) => void; onBack: () => void };
+type Props = { deck: Deck; session: Session; onShow: (session: Session) => void; onBack: () => void };
 
-export function Summary({ deck, session, results, onShow, onBack }: Props) {
+export function Summary({ deck, session, onShow, onBack }: Props) {
 	const heading = useRef<HTMLHeadingElement>(null);
 	useLayoutEffect(() => heading.current?.focus(), []);
-	const byKey: Record<string, Card> = {};
+	const byKey: Record<string, StoredCard> = {};
 	for (const card of deck.cards) byKey[card.key] = card;
 	const cards = session.cards.map((key) => byKey[key]);
-	const errors = cards.filter((card) => !results[card.key]);
+	const errors = cards.filter((card) => !passed(session.first[card.key]));
 	return (
 		<>
 			<h2 tabIndex={-1} ref={heading}>
@@ -24,7 +27,7 @@ export function Summary({ deck, session, results, onShow, onBack }: Props) {
 			<ul class="summary">
 				{cards.map((card) => (
 					<li key={card.key}>
-						<CardText card={card} />
+						<CardText card={openCard(card)!} />
 						{` — ${L.attempts} ${session.attempts[card.key]}`}
 					</li>
 				))}

@@ -8,10 +8,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { today } from '../sentences/progress';
 import { DECK_LABELS as L } from '../labels';
 import { DECKS_ROUTE, deckIdOf, TRAIL_ID } from '../routes';
+import { type Deck, type Decks, STORAGE_KEY } from '../../shared/decks/store';
 import { trail } from '../../shared/trail';
+import type { OpenCard } from '../practice/exercise';
+import { finished, type Session } from '../practice/session';
+import { openCard } from './cards';
 import { change, load, message, sessions, view } from './page';
-import { finished, rightFirstTime, type Session } from './session';
-import { type Deck, type Decks, recordResults, STORAGE_KEY } from './store';
+import { recordResults } from './store';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
 import { DeckList } from './views/deck-list';
 import { SessionCard } from './views/session-card';
@@ -22,8 +25,8 @@ type View =
 	| { kind: 'none' }
 	| { kind: 'list'; state: Decks }
 	| { kind: 'deck'; deck: Deck }
-	| { kind: 'card'; deck: Deck; session: Session; step: number }
-	| { kind: 'summary'; deck: Deck; session: Session; results: Record<string, boolean> };
+	| { kind: 'card'; deck: Deck; card: OpenCard; session: Session; step: number }
+	| { kind: 'summary'; deck: Deck; session: Session };
 
 const heading = document.getElementById(DECK_HEADING) as HTMLElement;
 const intro = document.getElementById('intro') as HTMLElement;
@@ -96,17 +99,18 @@ function DecksPage() {
 	const show = (deck: Deck) => (session: Session) => {
 		if (finished(session)) {
 			sessions.clear(deck.id);
-			const results = rightFirstTime(session);
-			change((state) => recordResults(state, deck.id, results, today()));
-			return setView({ kind: 'summary', deck, session, results });
+			change((state) => recordResults(state, deck.id, session.first, today()));
+			return setView({ kind: 'summary', deck, session });
 		}
 		sessions.save(session);
-		if (!deck.cards.some((card) => card.key === session.queue[0])) {
+		const next = deck.cards.filter((card) => card.key === session.queue[0])[0];
+		const card = next && openCard(next);
+		if (!card) {
 			sessions.clear(deck.id);
 			setFocusAfter(DECK_HEADING);
 			return setView(routed());
 		}
-		setView({ kind: 'card', deck, session, step: ++step });
+		setView({ kind: 'card', deck, card, session, step: ++step });
 	};
 
 	switch (current.kind) {
@@ -116,12 +120,10 @@ function DecksPage() {
 			return <DeckList state={current.state} act={act} focus={setFocusAfter} />;
 		case 'deck':
 			return <DeckView deck={current.deck} act={act} onShow={show(current.deck)} />;
-		case 'card': {
-			const card = current.deck.cards.filter((c) => c.key === current.session.queue[0])[0];
-			return <SessionCard key={current.step} card={card} session={current.session} onShow={show(current.deck)} />;
-		}
+		case 'card':
+			return <SessionCard key={current.step} card={current.card} session={current.session} onShow={show(current.deck)} />;
 		case 'summary':
-			return <Summary deck={current.deck} session={current.session} results={current.results} onShow={show(current.deck)} onBack={() => {
+			return <Summary deck={current.deck} session={current.session} onShow={show(current.deck)} onBack={() => {
 						setView(routed());
 						setFocusAfter(DECK_HEADING);
 					}} />;
@@ -132,7 +134,7 @@ function DeckView({ deck, act, onShow }: { deck: Deck; act: Act; onShow: (sessio
 	return (
 		<>
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
-			{deck.cards.length ? <SessionBlock key={deck.id} deck={deck} onShow={onShow} /> : <p>{L.noCards}</p>}
+			{deck.cards.some(openCard) ? <SessionBlock key={deck.id} deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
 			<DeckCards deck={deck} act={act} say={(text) => (message.textContent = text)} />
 			<p class="actions">
 				<a href={DECKS_ROUTE}>{L.allDecks}</a>

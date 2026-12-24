@@ -2,20 +2,25 @@
  * A study session over a deck: the queue of its cards, where a wrongly answered card comes back
  * RELEARN_GAP cards later, and its place in local storage until it ends.
  */
+import type { AnswerResult } from '../../shared/decks/cards';
+import { passed } from './result';
+import { shuffled } from './shuffled';
 
 export const RELEARN_GAP = 3;
 export const SESSION_KEY = 'practice-decks-session:';
 
-export type Mode = 'write' | 'flashcards';
+/** `own`: each card in its own way of answering. `flashcards`: the learner reveals every answer and grades it. */
+export type Mode = 'own' | 'flashcards';
 export type Order = 'shuffled' | 'deck';
 
 /**
  * `cards`: the session's card keys in the order first shown. `queue`: the cards still to be answered
  * right, the next first. `deckCards`: the deck's card keys when the session started; a session over
  * a deck whose cards changed since is not resumed. `words`: the hint words chosen, by set
- * (`tenses.past`: `neseniai`); a session kept before hint words could be chosen has none.
+ * (`tenses.past`: `neseniai`); a session kept before hint words could be chosen has none. `first`:
+ * the result of each answered card's first answer, which is the one its deck records.
  */
-export type Session = { deck: string; mode: Mode; order: Order; cards: string[]; queue: string[]; attempts: Record<string, number>; deckCards: string[]; words?: Record<string, string> };
+export type Session = { deck: string; mode: Mode; order: Order; cards: string[]; queue: string[]; attempts: Record<string, number>; first: Record<string, AnswerResult>; deckCards: string[]; words?: Record<string, string> };
 
 /** A whole number from 0 to `below - 1` drawn from the browser's random source. */
 export function cryptoRandom(below: number): number {
@@ -26,37 +31,44 @@ export function cryptoRandom(below: number): number {
 
 export function startSession(deck: string, deckCards: string[], chosen: string[], mode: Mode, order: Order, random: (below: number) => number): Session {
 	const picked = new Set(chosen);
-	const cards = deckCards.filter((key) => picked.has(key));
-	if (order === 'shuffled')
-		for (let i = cards.length - 1; i > 0; i--) {
-			const j = random(i + 1);
-			const swap = cards[i];
-			cards[i] = cards[j];
-			cards[j] = swap;
-		}
+	const inDeckOrder = deckCards.filter((key) => picked.has(key));
+	const cards = order === 'shuffled' ? shuffled(inDeckOrder, random) : inDeckOrder;
 	const attempts: Record<string, number> = {};
 	for (const key of cards) attempts[key] = 0;
-	return { deck, mode, order, cards, queue: cards.slice(), attempts, deckCards: deckCards.slice() };
+	return { deck, mode, order, cards, queue: cards.slice(), attempts, first: {}, deckCards: deckCards.slice() };
 }
 
-export function answer(session: Session, right: boolean): Session {
+/**
+ * The session after an answer to its next card. Applied to the same session again, a changed result
+ * replaces the earlier one and does not count as another attempt.
+ */
+export function answer(session: Session, result: AnswerResult): Session {
 	const [card, ...rest] = session.queue;
 	if (card === undefined) return session;
 	const attempts = { ...session.attempts, [card]: session.attempts[card] + 1 };
-	if (!right) rest.splice(Math.min(RELEARN_GAP, rest.length), 0, card);
-	return { ...session, attempts, queue: rest };
+	const first = card in session.first ? session.first : { ...session.first, [card]: result };
+	if (!passed(result)) rest.splice(Math.min(RELEARN_GAP, rest.length), 0, card);
+	return { ...session, attempts, first, queue: rest };
 }
 
-export const finished = (session: Session) => session.queue.length === 0;
+export const finished = (session: Pick<Session, 'queue'>) => session.queue.length === 0;
 
 /** The session with `word` chosen for the hint word set `set`, for every later card of that set. */
 export const chooseWord = (session: Session, set: string, word: string): Session => ({ ...session, words: { ...session.words, [set]: word } });
 
-/** Each card of a finished session: right on the first attempt or not. */
-export function rightFirstTime(session: Session): Record<string, boolean> {
-	const results: Record<string, boolean> = {};
-	for (const key of session.cards) results[key] = session.attempts[key] === 1;
-	return results;
+/** Sessions kept before cards had their own way of answering: `own` was `write`, and only the attempts told a card's first answer. */
+type Kept = Omit<Session, 'mode' | 'first'> & { mode: Mode | 'write'; first?: Session['first'] };
+
+function restored(kept: Kept): Session | null {
+	const mode = kept.mode === 'write' ? 'own' : kept.mode;
+	if (mode !== 'own' && mode !== 'flashcards') return null;
+	if (kept.first) return { ...kept, mode, first: kept.first };
+	const first: Session['first'] = {};
+	for (const key of kept.cards) {
+		const attempts = kept.attempts[key];
+		if (attempts) first[key] = { right: attempts === 1 && !kept.queue.includes(key), revealed: 0 };
+	}
+	return { ...kept, mode, first };
 }
 
 const sameKeys = (a: string[], b: string[]) => a.length === b.length && a.every((key, i) => key === b[i]);
@@ -79,14 +91,14 @@ export function sessionStore(storage: () => Store | null) {
 		load(deck: string, deckCards: string[]): Session | null {
 			const kept = attempt((store) => {
 				const text = store.getItem(SESSION_KEY + deck);
-				return text ? (JSON.parse(text) as Session) : null;
+				return text ? (JSON.parse(text) as Kept) : null;
 			}, null);
 			if (!kept || !Array.isArray(kept.queue) || !Array.isArray(kept.deckCards) || finished(kept)) return null;
 			if (!sameKeys(kept.deckCards, deckCards)) {
 				clear(deck);
 				return null;
 			}
-			return kept;
+			return restored(kept);
 		},
 		save(session: Session): void {
 			attempt((store) => store.setItem(SESSION_KEY + session.deck, JSON.stringify(session)), undefined);

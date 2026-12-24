@@ -2,8 +2,9 @@
  * A deck as a text file that Anki 2.1.54 and later imports as notes: header lines, then one line per
  * card with the front, the back and the tags, separated by tabs.
  */
-import { hintText } from './hints';
-import type { Card } from './store';
+import type { StoredCard } from '../../shared/decks/cards';
+import { promptText } from '../practice/task';
+import { openCard, taskOf } from './cards';
 
 export const ANKI_PARENT_DECK = 'Lietuvių formos';
 
@@ -19,9 +20,17 @@ export function ankiFileName(deckName: string): string {
 	return `${folded || 'deck'}.txt`;
 }
 
-export function ankiFile(deckName: string, cards: Card[]): string {
+/** A form that the deck asks for in two ways of answering is one line: Anki takes lines with the same front for one note. */
+export function ankiFile(deckName: string, cards: StoredCard[]): string {
 	const lines = ['#separator:tab', '#html:false', `#deck:${field(`${ANKI_PARENT_DECK}::${deckName}`)}`, '#tags column:3'];
-	for (const card of cards) lines.push([`${card.baseForm} — ${hintText(card)}`, card.forms.join(', '), card.key.replace('#', '::')].map(field).join('\t'));
+	const written = new Set<string>();
+	for (const card of cards) {
+		const open = openCard(card);
+		if (!open || written.has(open.subject)) continue;
+		written.add(open.subject);
+		const { prompt, right } = taskOf(open);
+		lines.push([`${prompt.subject} — ${promptText(prompt)}`, right.join(', '), open.subject.replace('#', '::')].map(field).join('\t'));
+	}
 	return `${lines.join('\n')}\n`;
 }
 

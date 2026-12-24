@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { SESSION_KEY, sessionStore } from '../../app/decks/session';
-import { parseDecks, STORAGE_KEY } from '../../app/decks/store';
+import { SESSION_KEY, sessionStore } from '../../app/practice/session';
+import { parseDecks, STORAGE_KEY } from '../../shared/decks/store';
 
 type Listed = { deck: string; name: string; mode: string; answered: number; total: number };
 type SessionExample = { name: string; decks: unknown; sessions: Record<string, unknown>; listed: Listed[] };
 
-/** Read by the portal's tests as well (portal/tests/sessions.test.ts). */
+/** Read by the portal's tests as well (tests/portal/sessions.test.ts). */
 const SESSION_EXAMPLES: SessionExample[] = JSON.parse(readFileSync(resolve(__dirname, '../../checks/practice/session-examples.json'), 'utf8')).examples;
 
 /** The local storage an example describes: a string session is stored as that text, anything else as its JSON. */

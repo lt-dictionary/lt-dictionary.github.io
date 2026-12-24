@@ -77,7 +77,7 @@ export const DECK_LABELS = {
 	unfinished: 'Turite nebaigtą sesiją.',
 	resume: 'Tęsti',
 	mode: 'Režimas',
-	modes: { write: 'Rašymas', flashcards: 'Kortelės' },
+	modes: { own: 'Pratimai', flashcards: 'Kortelės' },
 	order: 'Tvarka',
 	orders: { shuffled: 'Sumaišyti', deck: 'Kaip kaladėje' },
 	start: 'Pradėti',
@@ -101,8 +101,16 @@ export const DECK_LABELS = {
 	exportErrors: 'Eksportuoti klaidas į Anki',
 	sentences: 'Sakinių pratybos',
 	chooseWord: 'Pasirinkite žodį',
-	randomWord: 'Atsitiktinai'
+	randomWord: 'Atsitiktinai',
+	/** The exercises and the ways of answering, as the deck page names them. */
+	wordForm: 'Forma',
+	enterAnswer: 'Įrašyti',
+	selectOption: 'Pasirinkti iš variantų',
+	chooseOption: 'Pasirinkite formą',
+	unknownCards: 'Nežinomos kortelės'
 };
+
+type WordSet = [string, ...string[]];
 
 /**
  * The words a study card's hint asks for a form with, in place of case, number, tense and person
@@ -126,7 +134,7 @@ export const HINT_WORDS = {
 		pastFrequent: ['anksčiau dažnai', 'vaikystėje dažnai', 'seniau kasdien'],
 		future: ['rytoj', 'poryt', 'kitą savaitę', 'netrukus'],
 		conditional: ['mielai', 'galbūt', 'su malonumu']
-	} as Record<string, string[]>,
+	} as Record<string, WordSet>,
 	please: 'prašau',
 	comparative: 'dar',
 	/** Each word governs its case and reads naturally before the forms of both nãmas and gãtvė. */
@@ -137,9 +145,9 @@ export const HINT_WORDS = {
 		accusative: ['į', 'matau', 'per'],
 		instrumental: ['su', 'kartu su', 'didžiuojuosi'],
 		locative: ['esu', 'gyvenu', 'dirbu']
-	} as Record<string, string[]>,
+	} as Record<string, WordSet>,
 	/** The hint adds the comma: `labas, ___!`. */
-	vocative: ['labas', 'ačiū', 'atsiprašau'],
+	vocative: ['labas', 'ačiū', 'atsiprašau'] as WordSet,
 	marks: { singular: '[1]', plural: '[2-9]' } as Record<string, string>,
 	/** The noun after an agreeing form's blank, by gender, number and case. */
 	nouns: {

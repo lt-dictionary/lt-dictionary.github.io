@@ -8,7 +8,7 @@ import { type Mode, readUnfinished, type Unfinished } from './unfinished';
 const DECK_ROUTE = 'practice/#/decks/';
 
 /** The practice app's names of the modes (app/labels.ts), so both parts name a mode alike. */
-const MODES: Record<Mode, string> = { write: 'Rašymas', flashcards: 'Kortelės' };
+const MODES: Record<Mode, string> = { own: 'Pratimai', flashcards: 'Kortelės' };
 
 const progressText = (session: Unfinished) => ` – ${MODES[session.mode]}, atsakyta ${session.answered} iš ${session.total}`;
 

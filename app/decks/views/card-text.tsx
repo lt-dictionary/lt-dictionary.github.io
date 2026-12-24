@@ -1,21 +1,25 @@
+import type { StoredCard } from '../../../shared/decks/cards';
 import { DECK_LABELS as L } from '../../labels';
-import { type Card, markOf } from '../store';
+import type { OpenCard } from '../../practice/exercise';
+import { taskOf } from '../cards';
+import { markOf } from '../store';
 
-export function CardText({ card }: { card: Card }) {
+export function CardText({ card }: { card: OpenCard }) {
+	const { prompt, right } = taskOf(card);
 	return (
 		<>
 			<span lang="lt" class="base">
-				{card.baseForm}
+				{prompt.subject}
 			</span>
-			{` — ${card.label}: `}
+			{` — ${prompt.label}: `}
 			<span lang="lt" class="forms">
-				{card.forms.join(', ')}
+				{right.join(', ')}
 			</span>
 		</>
 	);
 }
 
-export function Mark({ card }: { card: Card }) {
+export function Mark({ card }: { card: StoredCard }) {
 	const mark = markOf(card);
 	return mark ? <span class={`mark ${mark}`}>{L.marks[mark]}</span> : null;
 }

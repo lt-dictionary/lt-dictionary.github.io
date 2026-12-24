@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
-import { answer, chooseWord, finished, rightFirstTime, type Session, sessionStore, startSession } from '../../app/decks/session';
+import { passed, score } from '../../app/practice/result';
+import { answer, chooseWord, finished, type Session, sessionStore, startSession } from '../../app/practice/session';
+import type { AnswerResult } from '../../shared/decks/cards';
 
 const KEYS = ['A', 'B', 'C', 'D', 'E'];
-const inOrder = (chosen = KEYS) => startSession('d1', KEYS, chosen, 'write', 'deck', () => 0);
+const inOrder = (chosen = KEYS) => startSession('d1', KEYS, chosen, 'own', 'deck', () => 0);
+
+const RIGHT: AnswerResult = { right: true, revealed: 0 };
+const WRONG: AnswerResult = { right: false, revealed: 0 };
+const given = (right: boolean) => (right ? RIGHT : WRONG);
 
 /** The cards a session shows, answering each with `rightOf(card, attempt)`. */
 function shown(session: Session, rightOf: (card: string, attempt: number) => boolean): string[] {
@@ -11,7 +17,7 @@ function shown(session: Session, rightOf: (card: string, attempt: number) => boo
 	while (!finished(session)) {
 		const card = session.queue[0];
 		seen.push(card);
-		session = answer(session, rightOf(card, session.attempts[card] + 1));
+		session = answer(session, given(rightOf(card, session.attempts[card] + 1)));
 	}
 	return seen;
 }
@@ -27,11 +33,42 @@ describe('relearning within a session', () => {
 
 	test('the session ends when every card has been answered right once, and counts the attempts', () => {
 		let session = inOrder();
-		shown(session, (card, attempt) => card !== 'B' || attempt > 1);
-		for (const right of [true, false, true, true, true, true]) session = answer(session, right);
+		for (const right of [true, false, true, true, true, true]) session = answer(session, given(right));
 		expect(finished(session)).toBe(true);
 		expect(session.attempts).toEqual({ A: 1, B: 2, C: 1, D: 1, E: 1 });
-		expect(rightFirstTime(session)).toEqual({ A: true, B: false, C: true, D: true, E: true });
+		expect(session.first).toEqual({ A: RIGHT, B: WRONG, C: RIGHT, D: RIGHT, E: RIGHT });
+	});
+});
+
+describe('the score of an answer', () => {
+	test.each<[AnswerResult, number]>([
+		[RIGHT, 1],
+		[WRONG, 0],
+		[{ right: true, revealed: 1 / 3 }, 2 / 3],
+		[{ right: true, revealed: 1 }, 0],
+		[{ right: false, revealed: 1 / 3 }, 0],
+		[{ ...RIGHT, self: 'again' }, 0],
+		[{ ...RIGHT, self: 'hard' }, 0.5],
+		[{ ...WRONG, self: 'good' }, 1],
+		[{ ...WRONG, self: 'easy' }, 1]
+	])('%o scores %d', (result, expected) => {
+		expect(score(result)).toBeCloseTo(expected);
+		expect(passed(result)).toBe(expected > 0);
+	});
+
+	test('a right answer with some letters revealed passes, and with every letter revealed the card comes back', () => {
+		expect(answer(inOrder(), { right: true, revealed: 1 / 3 }).queue).toEqual(['B', 'C', 'D', 'E']);
+		expect(answer(inOrder(), { right: true, revealed: 1 }).queue).toEqual(['B', 'C', 'D', 'A', 'E']);
+	});
+
+	test('a grade added to an answer replaces its result and counts one attempt', () => {
+		const before = inOrder();
+		const checked = answer(before, WRONG);
+		const graded = answer(before, { ...WRONG, self: 'good' });
+		expect(checked.queue).toEqual(['B', 'C', 'D', 'A', 'E']);
+		expect(graded.queue).toEqual(['B', 'C', 'D', 'E']);
+		expect(graded.attempts.A).toBe(1);
+		expect(graded.first.A).toEqual({ right: false, revealed: 0, self: 'good' });
 	});
 });
 
@@ -41,12 +78,12 @@ describe('setting up a session', () => {
 	});
 
 	test('the deck order keeps the deck’s order, whatever order the cards were chosen in', () => {
-		expect(startSession('d1', KEYS, ['E', 'A', 'C'], 'write', 'deck', () => 0).cards).toEqual(['A', 'C', 'E']);
+		expect(startSession('d1', KEYS, ['E', 'A', 'C'], 'own', 'deck', () => 0).cards).toEqual(['A', 'C', 'E']);
 	});
 
 	test('shuffling draws a new order from the random source', () => {
 		const draws = [0, 0, 0, 0];
-		expect(startSession('d1', KEYS, KEYS, 'write', 'shuffled', () => draws.shift() ?? 0).cards).toEqual(['B', 'C', 'D', 'E', 'A']);
+		expect(startSession('d1', KEYS, KEYS, 'own', 'shuffled', () => draws.shift() ?? 0).cards).toEqual(['B', 'C', 'D', 'E', 'A']);
 	});
 });
 
@@ -59,7 +96,7 @@ describe('an unfinished session in local storage', () => {
 	test('is kept under the deck’s id and resumed at its next card', () => {
 		const storage = memory();
 		const store = sessionStore(() => storage);
-		const session = answer(inOrder(), true);
+		const session = answer(inOrder(), RIGHT);
 		store.save(session);
 		expect([...storage.items.keys()]).toEqual(['practice-decks-session:d1']);
 		expect(store.load('d1', KEYS)?.queue[0]).toBe('B');
@@ -68,7 +105,7 @@ describe('an unfinished session in local storage', () => {
 	test('is dropped when the deck’s cards changed since it started', () => {
 		const storage = memory();
 		const store = sessionStore(() => storage);
-		store.save(answer(inOrder(), true));
+		store.save(answer(inOrder(), RIGHT));
 		expect(store.load('d1', ['A', 'C', 'D', 'E'])).toBeNull();
 		expect(storage.items.size).toBe(0);
 	});
@@ -84,16 +121,38 @@ describe('the hint words chosen in a session', () => {
 	test('are kept with the session and resumed with it', () => {
 		const storage = memory();
 		const store = sessionStore(() => storage);
-		store.save(chooseWord(answer(inOrder(), true), 'tenses.past', 'neseniai'));
+		store.save(chooseWord(answer(inOrder(), RIGHT), 'tenses.past', 'neseniai'));
 		expect(store.load('d1', KEYS)?.words).toEqual({ 'tenses.past': 'neseniai' });
 	});
 
 	test('are absent from a session kept before words could be chosen, which still resumes', () => {
 		const storage = memory();
 		const store = sessionStore(() => storage);
-		store.save(answer(inOrder(), true));
+		store.save(answer(inOrder(), RIGHT));
 		const resumed = store.load('d1', KEYS);
 		expect(resumed?.queue[0]).toBe('B');
 		expect(resumed?.words).toBeUndefined();
+	});
+});
+
+describe('a session stored in the mode write, before cards had their own way of answering', () => {
+	const kept = { deck: 'd1', mode: 'write', order: 'deck', cards: KEYS, queue: ['C', 'D', 'B', 'E'], attempts: { A: 1, B: 1, C: 0, D: 0, E: 0 }, deckCards: KEYS };
+
+	test('resumes as own, with the first answers its attempts tell', () => {
+		const storage = memory();
+		storage.setItem('practice-decks-session:d1', JSON.stringify(kept));
+		const session = sessionStore(() => storage).load('d1', KEYS)!;
+		expect(session.mode).toBe('own');
+		expect(session.queue[0]).toBe('C');
+		expect(session.first).toEqual({ A: RIGHT, B: WRONG });
+		let ended = session;
+		while (!finished(ended)) ended = answer(ended, RIGHT);
+		expect(ended.first).toEqual({ A: RIGHT, B: WRONG, C: RIGHT, D: RIGHT, E: RIGHT });
+	});
+
+	test('a card answered right on its second attempt was wrong at first', () => {
+		const storage = memory();
+		storage.setItem('practice-decks-session:d1', JSON.stringify({ ...kept, queue: ['E'], attempts: { A: 1, B: 2, C: 1, D: 1, E: 0 } }));
+		expect(sessionStore(() => storage).load('d1', KEYS)!.first.B).toEqual(WRONG);
 	});
 });

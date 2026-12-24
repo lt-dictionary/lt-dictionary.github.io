@@ -4,7 +4,7 @@ The public site of the `lt-dictionary` organization, published at <https://lt-di
 
 - the home page at the root, with a search field that leads into the dictionary and the list of unfinished deck sessions;
 - the dictionary of inflected forms at `zodynas/`, one page per entry, plus letter pages, categories, the case reference and the sentence builder;
-- the practice app at `practice/`: sentence exercises and decks of word forms.
+- the practice app at `practice/`: sentence exercises and decks of word forms, where a form is typed or chosen from options.
 
 The home page and every dictionary page are plain HTML and CSS and work without JavaScript; scripts only add to them (search suggestions, the deck controls of an entry page, the sentence builder's controls). The practice app is rendered by its scripts in the browser.
 

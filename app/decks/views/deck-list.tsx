@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 
+import { type Deck, type Decks, defaultDeckName } from '../../../shared/decks/store';
 import { deckHref } from '../../routes';
 import { today } from '../../sentences/progress';
 import { cardCount, confirmDelete, DECK_LABELS as L, willDelete } from '../../labels';
 import { ankiFile, ankiFileName, saveFile } from '../anki';
+import { openCard } from '../cards';
 import { sessions } from '../page';
-import { createDeck, type Deck, deckDroppedByNew, type Decks, defaultDeckName, deleteDeck, randomId, renameDeck, setCurrent } from '../store';
+import { createDeck, deckDroppedByNew, deleteDeck, randomId, renameDeck, setCurrent } from '../store';
 import type { Act } from './deck-cards';
 import { Icon } from './icon';
 
@@ -94,7 +96,7 @@ function DeckItem({ deck, current, editing, setEditing, act, focus }: ItemProps)
 				<button type="button" onClick={() => edit('rename', `rename-${deck.id}`)}>
 					{L.rename}
 				</button>
-				{deck.cards.length ? (
+				{deck.cards.some(openCard) ? (
 					<button type="button" onClick={() => saveFile(ankiFileName(deck.name), ankiFile(deck.name, deck.cards))}>
 						{L.export}
 					</button>
