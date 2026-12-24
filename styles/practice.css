@@ -253,6 +253,26 @@ input:focus-visible {
 	color: var(--muted);
 }
 
+/* The learner's own grade of an answer. Outlined, so that the filled button to the next card stays the usual way on. */
+.grades {
+	--grade-gap: 0.5rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grade-gap);
+	margin: var(--result-gap) 0;
+}
+
+.grades p {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--muted);
+}
+
+.grades button {
+	color: var(--link);
+	background: var(--background);
+}
+
 /* The options of a card answered by choosing. Margins and not a flex box, which a fieldset cannot be in Chrome before 86. */
 .options {
 	--option-gap: 0.5rem;

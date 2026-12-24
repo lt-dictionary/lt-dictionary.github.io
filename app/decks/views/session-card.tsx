@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import type { AnswerResult } from '../../../shared/decks/cards';
+import type { AnswerResult, Grade } from '../../../shared/decks/cards';
 import { promptTexts } from '../../exercises/support/inputs';
 import { DECK_LABELS as L } from '../../labels';
 import type { OpenCard } from '../../practice/exercise';
@@ -9,6 +9,7 @@ import { answer, chooseWord, cryptoRandom, finished, type Session } from '../../
 import { chosenWords, type NonEmpty } from '../../practice/task';
 import { today } from '../../sentences/progress';
 import { sessions } from '../page';
+import { Grades } from './grades';
 
 type Props = { card: OpenCard; session: Session; onShow: (session: Session) => void };
 
@@ -48,7 +49,7 @@ export function SessionCard({ card, session: started, onShow }: Props) {
 				<>
 					<PromptLine prompt={task.prompt} texts={promptTexts} onChooseWord={onChooseWord} />
 					<p class="form-label">{task.prompt.label}</p>
-					<Flashcard answers={task.right} onGrade={(self) => onShow(answer(session, dated({ right: self === 'good', revealed: 0, self })))} />
+					<Flashcard answers={task.right} onGrade={(self) => onShow(answer(session, dated({ right: self !== 'again', revealed: 0, self })))} />
 				</>
 			) : (
 				<>
@@ -56,17 +57,17 @@ export function SessionCard({ card, session: started, onShow }: Props) {
 					<button type="button" class="next" hidden={!after} ref={nextButton} onClick={() => onShow(after!)}>
 						{after && finished(after) ? L.finish : L.next}
 					</button>
+					{result ? <Grades onGrade={(self) => onShow(answer(session, { ...result, self }))} /> : null}
 				</>
 			)}
 		</>
 	);
 }
 
-function Flashcard({ answers, onGrade }: { answers: NonEmpty<string>; onGrade: (grade: 'again' | 'good') => void }) {
+function Flashcard({ answers, onGrade }: { answers: NonEmpty<string>; onGrade: (grade: Grade) => void }) {
 	const [revealed, setRevealed] = useState(false);
 	const reveal = useRef<HTMLButtonElement>(null);
-	const good = useRef<HTMLButtonElement>(null);
-	useLayoutEffect(() => (revealed ? good : reveal).current?.focus(), [revealed]);
+	useLayoutEffect(() => reveal.current?.focus(), []);
 	return (
 		<>
 			<button type="button" hidden={revealed} ref={reveal} onClick={() => setRevealed(true)}>
@@ -79,14 +80,7 @@ function Flashcard({ answers, onGrade }: { answers: NonEmpty<string>; onGrade: (
 					</span>
 				) : null}
 			</p>
-			<p class="actions" hidden={!revealed}>
-				<button type="button" onClick={() => onGrade('again')}>
-					{L.again}
-				</button>{' '}
-				<button type="button" ref={good} onClick={() => onGrade('good')}>
-					{L.good}
-				</button>
-			</p>
+			{revealed ? <Grades focused="good" onGrade={onGrade} /> : null}
 		</>
 	);
 }

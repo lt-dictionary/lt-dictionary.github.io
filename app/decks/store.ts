@@ -52,10 +52,14 @@ export function recordResults(state: Decks, id: string, results: Record<string, 
 	return replaceDeck(state, { ...deck, updatedAt: today, cards });
 }
 
+/** Mastered by full scores in every kept result, or at once by `easy`, until a result with a lower score follows it. */
 export function markOf(card: Pick<StoredCard, 'results'>): Mark {
 	const last = card.results.slice(-RESULTS_KEPT);
-	if (last.length === RESULTS_KEPT && last.every((result) => score(result) === 1)) return 'mastered';
-	if (last.filter((result) => !passed(result)).length >= 2) return 'difficult';
+	let from = last.length;
+	while (from > 0 && score(last[from - 1]) === 1) from--;
+	const full = last.slice(from);
+	if (full.length === RESULTS_KEPT || full.some(({ self }) => self === 'easy')) return 'mastered';
+	if (last.filter((result) => !passed(result) || result.self === 'hard').length >= 2) return 'difficult';
 	return null;
 }
 

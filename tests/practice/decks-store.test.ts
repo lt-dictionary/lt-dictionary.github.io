@@ -77,6 +77,27 @@ describe('mastered and difficult cards', () => {
 		expect(markOf({ results: [{ ...good, self: 'again' }, good, { ...good, revealed: 1 }] })).toBe('difficult');
 	});
 
+	const RIGHT: AnswerResult = { right: true, revealed: 0 };
+	const WRONG: AnswerResult = { right: false, revealed: 0 };
+	const EASY: AnswerResult = { ...RIGHT, self: 'easy' };
+	const HARD: AnswerResult = { ...RIGHT, self: 'hard' };
+	test.each<[string, AnswerResult[], ReturnType<typeof markOf>]>([
+		['Lengva', [EASY], 'mastered'],
+		['Gerai', [{ ...RIGHT, self: 'good' }], null],
+		['Lengva after a wrong check', [{ ...WRONG, self: 'easy' }], 'mastered'],
+		['Lengva, right', [EASY, RIGHT], 'mastered'],
+		['Lengva, right, right, right', [EASY, RIGHT, RIGHT, RIGHT], 'mastered'],
+		['Lengva, wrong', [EASY, WRONG], null],
+		['Lengva, Dar kartą', [EASY, { ...RIGHT, self: 'again' }], null],
+		['Lengva, Sunku', [EASY, HARD], null],
+		['wrong, wrong, Lengva', [WRONG, WRONG, EASY], 'mastered'],
+		['Sunku, right, Sunku', [HARD, RIGHT, HARD], 'difficult'],
+		['Sunku, right, wrong', [HARD, RIGHT, WRONG], 'difficult'],
+		['Sunku, right, right', [HARD, RIGHT, RIGHT], null]
+	])('%s', (_, given, mark) => {
+		expect(markOf({ results: given })).toBe(mark);
+	});
+
 	test('one error in three, fewer than 3 sessions, or none: no mark', () => {
 		expect(markOf(results(true, false, true))).toBeNull();
 		expect(markOf(results(true, true))).toBeNull();
