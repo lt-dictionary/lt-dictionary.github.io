@@ -350,6 +350,79 @@ input:focus-visible {
 	}
 }
 
+/* One text field, invisible over the boxes drawn from its text, so that it takes every press and key. */
+.letter-field {
+	--letter-gap: 0.25rem;
+	--word-gap: 1rem;
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+	vertical-align: middle;
+}
+
+/* At 1rem or more, or iOS zooms the page into the field. */
+.letter-field input {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	font-size: 1rem;
+	opacity: 0;
+	cursor: text;
+}
+
+.letter-boxes,
+.letter-word {
+	display: flex;
+	flex-wrap: wrap;
+	row-gap: var(--letter-gap);
+}
+
+.letter-boxes {
+	column-gap: var(--word-gap);
+}
+
+.letter-word {
+	column-gap: var(--letter-gap);
+}
+
+.letter-box {
+	box-sizing: border-box;
+	width: 1.75rem;
+	height: 2.25rem;
+	font-size: 1.25rem;
+	line-height: 2rem;
+	text-align: center;
+	border: 1px solid var(--line);
+}
+
+/* The double line tells an opened letter from a typed one; the background only repeats it. */
+.letter-box.opened {
+	line-height: 1.875rem;
+	background: var(--band);
+	border-bottom: 4px double var(--text);
+}
+
+.letter-field input:focus + .letter-boxes .active {
+	outline: 3px solid var(--focus);
+}
+
+.answer-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.open-letter:enabled {
+	color: var(--link);
+	background: var(--background);
+}
+
+.letter-message {
+	margin: var(--result-gap) 0 0;
+}
+
 .answer-form label {
 	display: block;
 	font-weight: bold;
@@ -383,6 +456,11 @@ input:focus-visible {
 
 .answer {
 	font-weight: bold;
+}
+
+/* The right answer ends without a full stop, so the note would run into it. */
+.result.wrong .result-note {
+	display: block;
 }
 
 /* The typed answer above the right one, in one column, so that their letters stand under each other. */

@@ -1,11 +1,14 @@
 /** What the practice app does with the learner's decks; site/shared/decks/store.ts reads them and adds cards. */
 import type { AnswerResult, StoredCard } from '../../shared/decks/cards';
 import { type Deck, type Decks, parseDecks, replaceDeck, STORAGE_KEY, withCurrent } from '../../shared/decks/store';
-import { passed, score } from '../practice/result';
+import { score } from '../practice/result';
 
 export const DECK_LIMIT = 10;
 /** Results kept per card, newest last: the marks look at no more. */
 export const RESULTS_KEPT = 3;
+
+/** The score of the grade `hard` and of a right answer with half of its letters opened. */
+const HARD_SCORE = 0.5;
 
 export type Mark = 'mastered' | 'difficult' | null;
 
@@ -59,7 +62,7 @@ export function markOf(card: Pick<StoredCard, 'results'>): Mark {
 	while (from > 0 && score(last[from - 1]) === 1) from--;
 	const full = last.slice(from);
 	if (full.length === RESULTS_KEPT || full.some(({ self }) => self === 'easy')) return 'mastered';
-	if (last.filter((result) => !passed(result) || result.self === 'hard').length >= 2) return 'difficult';
+	if (last.filter((result) => score(result) <= HARD_SCORE).length >= 2) return 'difficult';
 	return null;
 }
 

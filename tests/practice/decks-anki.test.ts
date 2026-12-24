@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { ankiFile, ankiFileName } from '../../app/decks/anki';
 import type { StoredCard } from '../../shared/decks/cards';
-import { choiceCard, type Forms, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, type Forms, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const form = (cell: string, label: string, forms: Forms, entry = 'noun/gatve', baseForm = 'gãtvė'): WordFormParams => ({ entry, cell, baseForm, label, forms });
 const stored = (card: Pick<StoredCard, 'key' | 'exercise' | 'input' | 'params'>): StoredCard => ({ ...card, addedAt: '2026-12-08', results: [] });
@@ -44,12 +44,15 @@ describe('the file Anki imports', () => {
 		expect(ankiFile('J', [phrase]).split('\n')[4]).toBe('tà naujà gãtvė — be ___ [2-9]\ttų̃ naujų̃ gãtvių\tnoun/gatve::declension.plural.genitive+pronoun/tas+adjective/naujas');
 	});
 
-	test('a form typed and chosen is one line, at the place of the first and without the ending of the choice card’s key', () => {
-		const chosen = stored(choiceCard(form('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['gãtvių']), ['gãtvėms', 'gãtvėse', 'gãtvės']));
+	test('a form asked in several ways is one line, at the place of the first and without the ending of the way in its key', () => {
+		const genitive = form('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['gãtvių']);
+		const chosen = stored(choiceCard(genitive, ['gãtvėms', 'gãtvėse', 'gãtvės']));
+		const inBoxes = stored(lettersCard(genitive));
 		const line = 'gãtvė — be ___ [2-9]\tgãtvių\tnoun/gatve::declension.plural.genitive';
 		const lines = (cards: StoredCard[]) => ankiFile('G', cards).split('\n').slice(4, -1);
-		expect(lines([chosen, ACCUSATIVE_PLURAL, GENITIVE_PLURAL])).toEqual([line, 'gãtvė — į ___ [2-9]\tgatvès\tnoun/gatve::declension.plural.accusative']);
+		expect(lines([chosen, ACCUSATIVE_PLURAL, inBoxes, GENITIVE_PLURAL])).toEqual([line, 'gãtvė — į ___ [2-9]\tgatvès\tnoun/gatve::declension.plural.accusative']);
 		expect(lines([chosen])).toEqual([line]);
+		expect(lines([inBoxes])).toEqual([line]);
 	});
 
 	test('a card of an exercise the page does not know is left out', () => {

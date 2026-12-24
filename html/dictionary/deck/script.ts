@@ -6,7 +6,7 @@ import { added, allHeld, DECK_LABELS as L, deckLine, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
 import type { NewCard } from '../../../shared/decks/cards';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
-import { choiceCard, choiceKey, formKey, type Forms, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
+import { choiceCard, choiceKey, formKey, type Forms, lettersCard, lettersKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
 import { rangeSelect } from '../../../shared/range-select';
 
 type Cell = { td: HTMLTableCellElement; form: WordFormParams; text: string };
@@ -142,10 +142,19 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	const close = element('button', { type: 'button' }, L.close);
 	const bar = element('div', { class: 'deck-bar', hidden: '' }, barText, element('p', { class: 'deck-bar-actions' }, study, ' ', close));
 	let barDeck: string | null = null;
-	const typing = element('input', { type: 'radio', name: 'deck-answer', value: 'typing', autocomplete: 'off' });
-	const choosing = element('input', { type: 'radio', name: 'deck-answer', value: 'choosing', autocomplete: 'off' });
+	const wayOption = () => element('input', { type: 'radio', name: 'deck-answer', autocomplete: 'off' });
+	const [typing, inBoxes, choosing] = [wayOption(), wayOption(), wayOption()];
 	typing.checked = true;
-	const way = element('fieldset', { class: 'deck-answer' }, element('legend', {}, L.way), element('label', {}, typing, ' ', L.typing), ' ', element('label', {}, choosing, ' ', L.choosing));
+	const way = element(
+		'fieldset',
+		{ class: 'deck-answer' },
+		element('legend', {}, L.way),
+		element('label', {}, typing, ' ', L.typing),
+		' ',
+		element('label', {}, inBoxes, ' ', L.inBoxes),
+		' ',
+		element('label', {}, choosing, ' ', L.choosing)
+	);
 	const boxes: { cell: Cell; box: HTMLInputElement }[] = [];
 	rangeSelect(section, () => boxes.map(({ box }) => box));
 
@@ -201,11 +210,11 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		if (hadFocus) addAll.focus();
 	}
 
-	const keyOf = (form: WordFormParams) => (choosing.checked ? choiceKey(form) : formKey(form));
+	const keyOf = (form: WordFormParams) => (choosing.checked ? choiceKey(form) : inBoxes.checked ? lettersKey(form) : formKey(form));
 
 	/** The cards of these cells in the way of answering chosen, without those that have no wrong option to offer. */
 	function cardsOf(picked: Cell[]): NewCard[] {
-		if (!choosing.checked) return picked.map(({ form }) => typedCard(form));
+		if (!choosing.checked) return picked.map(({ form }) => (inBoxes.checked ? lettersCard(form) : typedCard(form)));
 		const forms = cells.map(({ form }) => form);
 		const cards: NewCard[] = [];
 		for (const { form } of picked) {

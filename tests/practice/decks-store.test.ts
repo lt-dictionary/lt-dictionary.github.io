@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
 import type { AnswerResult, NewCard } from '../../shared/decks/cards';
 import { addCards, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
-import { type ChooseFormParams, choiceCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { type ChooseFormParams, choiceCard, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
 
@@ -18,7 +18,7 @@ function stateOf(before: unknown): Decks {
 }
 
 type Choice = { form: WordFormParams; wrong: ChooseFormParams['wrong'] };
-const cardsOf = ({ forms = [], choices = [] }: { forms?: WordFormParams[]; choices?: Choice[] }): NewCard[] => [...forms.map(typedCard), ...choices.map(({ form, wrong }) => choiceCard(form, wrong))];
+const cardsOf = ({ forms = [], boxes = [], choices = [] }: { forms?: WordFormParams[]; boxes?: WordFormParams[]; choices?: Choice[] }): NewCard[] => [...forms.map(typedCard), ...boxes.map(lettersCard), ...choices.map(({ form, wrong }) => choiceCard(form, wrong))];
 
 function run(example: Example): { after: unknown; result?: { added: number; full: boolean } } {
 	const { action } = example;
@@ -81,6 +81,7 @@ describe('mastered and difficult cards', () => {
 	const WRONG: AnswerResult = { right: false, revealed: 0 };
 	const EASY: AnswerResult = { ...RIGHT, self: 'easy' };
 	const HARD: AnswerResult = { ...RIGHT, self: 'hard' };
+	const opened = (letters: number): AnswerResult => ({ right: true, revealed: letters / 6 });
 	test.each<[string, AnswerResult[], ReturnType<typeof markOf>]>([
 		['Lengva', [EASY], 'mastered'],
 		['Gerai', [{ ...RIGHT, self: 'good' }], null],
@@ -93,7 +94,12 @@ describe('mastered and difficult cards', () => {
 		['wrong, wrong, Lengva', [WRONG, WRONG, EASY], 'mastered'],
 		['Sunku, right, Sunku', [HARD, RIGHT, HARD], 'difficult'],
 		['Sunku, right, wrong', [HARD, RIGHT, WRONG], 'difficult'],
-		['Sunku, right, right', [HARD, RIGHT, RIGHT], null]
+		['Sunku, right, right', [HARD, RIGHT, RIGHT], null],
+		['right, right, 1 of 6 letters opened', [RIGHT, RIGHT, opened(1)], null],
+		['3 of 6 letters opened twice, right', [opened(3), opened(3), RIGHT], 'difficult'],
+		['2 of 6 letters opened twice, right', [opened(2), opened(2), RIGHT], null],
+		['half opened, wrong, right', [opened(3), WRONG, RIGHT], 'difficult'],
+		['right, right, 3 of 6 letters opened and graded Gerai', [RIGHT, RIGHT, { ...opened(3), self: 'good' }], 'mastered']
 	])('%s', (_, given, mark) => {
 		expect(markOf({ results: given })).toBe(mark);
 	});

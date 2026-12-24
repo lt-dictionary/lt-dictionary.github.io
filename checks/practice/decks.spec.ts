@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { hintOf } from '../../app/exercises/support/hints';
 import { FIRST_WORDS, promptText } from '../../app/practice/task';
 import { type AnswerResult, type StoredCard } from '../../shared/decks/cards';
-import { choiceCard, type Forms, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, type Forms, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const KEY = 'practice-decks';
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -1177,6 +1177,391 @@ test.describe('grading a checked answer', () => {
 	});
 });
 
+const inBoxes = (form: WordFormParams, results: AnswerResult[] = []): StoredCard => ({ ...lettersCard(form), addedAt: '2026-12-01', results });
+const BOXED_GEN_PL = inBoxes(GEN_PL.params);
+const DERGEK: WordFormParams = { entry: 'verb/dergeti', cell: 'imperative.imperative.secondSingular', baseForm: 'dergė́ti', label: 'Liepiamoji nuosaka: tu, Vienaskaita', forms: ['dergė́k', 'dergė́ki'] };
+const answerField = (page: Page) => page.getByRole('textbox', { name: 'Įrašykite formą' });
+const openButton = (page: Page) => page.getByRole('button', { name: /^Rodyti (raidę|dar vieną raidę)$/ });
+const openLetters = async (page: Page, times: number) => {
+	for (let i = 0; i < times; i++) await openButton(page).click();
+};
+/** The boxes by word: `_` for an empty one, `*` after an opened letter. */
+const boxes = (page: Page) =>
+	page.locator('.letter-word').evaluateAll((words) =>
+		words.map((word) => [...word.children].map((box) => (box.textContent || '_') + (box.classList.contains('opened') ? '*' : '')).join('')).join(' ')
+	);
+/** The number of the box marked as the next one, counted from 1, or null where none is drawn as marked. */
+const markedBox = (page: Page) =>
+	page.locator('.letter-box').evaluateAll((all) => {
+		const found = all.findIndex((box) => getComputedStyle(box).outlineStyle !== 'none');
+		return found < 0 ? null : found + 1;
+	});
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const oneCard = (...cards: StoredCard[]) => state('g1', [deck('g1', 'G', '2026-12-01', cards)]);
+
+test.describe('opening the answer letter by letter', () => {
+	const begin = async (page: Page, ...cards: StoredCard[]) => {
+		await openDeck(page, oneCard(...cards), 'g1');
+		await start(page, { order: 'Kaip kaladėje' });
+	};
+	const resultOf = async (page: Page, key = GEN_PL.key) => (await stored(page)).decks[0].cards.filter((card) => card.key === key)[0].results.slice(-1)[0];
+
+	test('the first press turns the field into boxes with the first letter, the next one adds the second', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await expect(page.locator('.letter-box')).toHaveCount(0);
+		await expect(answerField(page)).toHaveAttribute('placeholder', 'Linksniavimas: Kilmininkas, Daugiskaita');
+		await expect(openButton(page)).toHaveText('Rodyti raidę');
+		const before = await answerField(page).elementHandle();
+		await openLetters(page, 1);
+		expect(await boxes(page)).toBe('g*_____');
+		await expect(openButton(page)).toHaveText('Rodyti dar vieną raidę');
+		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
+		expect(await answerField(page).evaluate((field, old) => field === old, before)).toBe(true);
+		await openLetters(page, 1);
+		expect(await boxes(page)).toBe('g*a*____');
+	});
+
+	test('an opened letter has no stress mark, and a phrase has its boxes by word', async ({ page }) => {
+		await begin(page, PHRASE);
+		await openLetters(page, 3);
+		expect(await boxes(page)).toBe('t*ų* n*____ ______');
+	});
+
+	for (const [typedText, after] of [
+		['gat', 'gatv*__'],
+		['gotv', 'ga*____']
+	]) {
+		test(`after ${typedText} was typed, the boxes hold ${after}`, async ({ page }) => {
+			await begin(page, GEN_PL);
+			await answerField(page).fill(typedText);
+			await openLetters(page, 1);
+			expect(await boxes(page)).toBe(after);
+		});
+	}
+
+	test('opened letters and those before them cannot be deleted or typed over', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await answerField(page).fill('gat');
+		await openLetters(page, 1);
+		await page.keyboard.press('Backspace');
+		expect(await boxes(page)).toBe('gatv*__');
+		await expect(answerField(page)).toHaveValue('gatv');
+		await page.keyboard.type('i');
+		await page.keyboard.press('Backspace');
+		expect(await boxes(page)).toBe('gatv*__');
+		await page.keyboard.type('i');
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.press('Backspace');
+		expect(await boxes(page)).toBe('gatv*__');
+		await page.keyboard.press('Home');
+		await page.keyboard.type('x');
+		await expect(answerField(page)).toHaveValue('gatv');
+	});
+
+	test('with the whole answer typed nothing is opened, which is said, and the answer counts in full', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await answerField(page).fill('gatvių');
+		await expect(openButton(page)).toBeEnabled();
+		await openLetters(page, 1);
+		await expect(page.getByText('Visos raidės jau įrašytos.')).toBeVisible();
+		await expect(answerField(page)).toHaveValue('gatvių');
+		await page.getByRole('button', { name: 'Tikrinti' }).click();
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+		await page.locator('button.next').click();
+		expect(await resultOf(page)).toMatchObject(RIGHT);
+	});
+
+	test('the shorter of two forms is a whole answer too', async ({ page }) => {
+		await begin(page, typed(DERGEK));
+		await answerField(page).fill('dergėk');
+		await openLetters(page, 1);
+		await expect(page.getByText('Visos raidės jau įrašytos.')).toBeVisible();
+		await expect(answerField(page)).toHaveValue('dergėk');
+	});
+
+	test('typing goes on after an opened letter with nothing else pressed, and Enter checks', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await openLetters(page, 1);
+		await expect(answerField(page)).toBeFocused();
+		expect(await markedBox(page)).toBe(2);
+		await page.keyboard.type('atvių');
+		expect(await boxes(page)).toBe('g*atvių');
+		await page.keyboard.type('s');
+		await expect(answerField(page)).toHaveValue('gatvių');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Teisingai! Parodyta raidžių: 1 iš 6.');
+		await expect(openButton(page)).toBeDisabled();
+		await expect(page.locator('button.next')).toBeFocused();
+	});
+
+	test('a phrase is typed into its boxes without spaces or with them', async ({ page }) => {
+		for (const rest of ['ųnaujųgatvių', 'ų naujų gatvių']) {
+			await begin(page, PHRASE);
+			await openLetters(page, 1);
+			await page.keyboard.type(rest);
+			expect(await boxes(page)).toBe('t*ų naujų gatvių');
+			await page.keyboard.press('Enter');
+			await expect(page.locator('.result')).toHaveText('Teisingai! Parodyta raidžių: 1 iš 13.');
+		}
+	});
+
+	test('a press on any box lets the learner type on, and the arrow keys move the marked box', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await openLetters(page, 2);
+		await openButton(page).focus();
+		expect(await markedBox(page)).toBeNull();
+		const fifth = (await page.locator('.letter-box').nth(4).boundingBox())!;
+		await page.mouse.click(fifth.x + fifth.width / 2, fifth.y + fifth.height / 2);
+		expect(await markedBox(page)).toBe(3);
+		await page.keyboard.type('t');
+		expect(await boxes(page)).toBe('g*a*t___');
+		const first = (await page.locator('.letter-box').first().boundingBox())!;
+		await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
+		await page.keyboard.type('v');
+		expect(await boxes(page)).toBe('g*a*tv__');
+		await page.keyboard.press('ArrowLeft');
+		await expect.poll(() => markedBox(page)).toBe(4);
+	});
+
+	test('by keyboard: Tab reaches the button after Tikrinti, the letter is announced and the focus goes back to the end of the answer', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await page.keyboard.press('Tab');
+		// [2-9] of the hint stands between the field and the buttons.
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Tikrinti' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(openButton(page)).toBeFocused();
+		await page.keyboard.press('Enter');
+		await openButton(page).focus();
+		await page.keyboard.press(' ');
+		await expect(page.getByRole('status').filter({ hasText: 'Raidė 2 iš 6: a' })).toHaveCount(1);
+		await expect(answerField(page)).toBeFocused();
+		expect(await answerField(page).evaluate((field: HTMLInputElement) => field.selectionStart)).toBe(2);
+		await expect(answerField(page)).toHaveAccessibleDescription('Linksniavimas: Kilmininkas, Daugiskaita Raidžių: 6');
+	});
+
+	test('a keyboard that composes the whole word, as phones have, fills the boxes and keeps the opened letter', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await openLetters(page, 1);
+		const keyboard = await page.context().newCDPSession(page);
+		for (const text of ['a', 'at', 'atv']) await keyboard.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+		expect(await boxes(page)).toBe('g*atv__');
+		await keyboard.send('Input.insertText', { text: 'atviųs' });
+		await expect(answerField(page)).toHaveValue('gatvių');
+		expect(await boxes(page)).toBe('g*atvių');
+	});
+
+	test('Tab into the boxes selects nothing, so that typing goes on', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await openLetters(page, 1);
+		await page.keyboard.type('at');
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Shift+Tab');
+		await expect(answerField(page)).toBeFocused();
+		await page.keyboard.type('v');
+		expect(await boxes(page)).toBe('g*atv__');
+	});
+
+	test('some letters opened: the card passes, and the deck keeps the share', async ({ page }) => {
+		await begin(page, GEN_PL, ACC_PL);
+		await openLetters(page, 2);
+		await page.keyboard.type('tvių');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Teisingai! Parodyta raidžių: 2 iš 6.');
+		await page.locator('button.next').click();
+		await expect(page.locator('.decks h2')).toHaveText('Liko atsakyti: 1 iš 2');
+		await finishWrite(page);
+		await expect(page.locator('.score')).toHaveText('Iš pirmo karto: 2 iš 2');
+		expect(await resultOf(page)).toMatchObject({ right: true, revealed: 2 / 6 });
+	});
+
+	test('every letter opened: the card comes back 3 cards later with nothing opened, and is not right first time', async ({ page }) => {
+		await begin(page, GEN_PL, ACC_PL, DAT_SG, gatve('singular', 0), gatve('singular', 3));
+		await openLetters(page, 6);
+		await page.getByRole('button', { name: 'Tikrinti' }).click();
+		await expect(page.locator('.result')).toHaveText('Teisingai! Parodyta raidžių: 6 iš 6. Kortelė bus pakartota.');
+		await page.locator('button.next').click();
+		for (let i = 0; i < 3; i++) {
+			await write(page, plain(formOf(await prompt(page)).forms[0]));
+			await page.locator('button.next').click();
+		}
+		expect(await prompt(page)).toBe(lineOf(GEN_PL.params));
+		await expect(page.locator('.letter-box')).toHaveCount(0);
+		await expect(answerField(page)).toHaveValue('');
+		await finishWrite(page);
+		await expect(page.locator('.score')).toHaveText('Iš pirmo karto: 4 iš 5');
+		expect(await resultOf(page)).toMatchObject({ right: true, revealed: 1 });
+	});
+
+	test('every letter of the shorter form opened is a whole answer, and Gerai lets the card pass all the same', async ({ page }) => {
+		await begin(page, typed(DERGEK));
+		await answerField(page).fill('dergė');
+		await openLetters(page, 1);
+		expect(await boxes(page)).toBe('dergėk*_');
+		await page.getByRole('button', { name: 'Tikrinti' }).click();
+		await expect(page.locator('.result')).toHaveText('Teisingai! Parodyta raidžių: 1 iš 6.');
+		await begin(page, GEN_PL);
+		await openLetters(page, 6);
+		await page.getByRole('button', { name: 'Tikrinti' }).click();
+		await grade(page, 'Gerai').click();
+		await expect(page.locator('.score')).toHaveText('Iš pirmo karto: 1 iš 1');
+	});
+
+	test('a wrong answer says how many letters were opened out of the boxes', async ({ page }) => {
+		await begin(page, GEN_PL);
+		await openLetters(page, 1);
+		await page.keyboard.type('atv');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: gãtvių Parodyta raidžių: 1 iš 6.');
+		const answer = (await page.locator('.result .answer').boundingBox())!;
+		const note = (await page.locator('.result-note').boundingBox())!;
+		expect(note.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
+		await expect(page.locator('.comparison')).toBeVisible();
+	});
+
+	test('opened letters stay when a word of the hint changes, and are gone after the tab was closed', async ({ page }) => {
+		await begin(page, ACC_PL, GEN_PL);
+		await write(page, 'gatves');
+		await page.locator('button.next').click();
+		await openLetters(page, 2);
+		await chooseWord(page, 'be', 'nėra');
+		expect(await boxes(page)).toBe('g*a*____');
+		await page.reload();
+		await page.getByRole('button', { name: 'Tęsti' }).click();
+		await expect(answerField(page)).toHaveValue('');
+		await expect(page.locator('.letter-box')).toHaveCount(0);
+		await expect(openButton(page)).toHaveText('Rodyti raidę');
+	});
+
+	test('a choice card and Kortelės have no button that opens a letter', async ({ page }) => {
+		await begin(page, CHOSEN_GEN_PL);
+		await expect(optionGroup(page)).toBeVisible();
+		await expect(openButton(page)).toHaveCount(0);
+		await openDeck(page, oneCard(GEN_PL), 'g1');
+		await start(page, { mode: 'Kortelės' });
+		await expect(page.getByRole('button', { name: 'Rodyti atsakymą' })).toBeVisible();
+		await expect(openButton(page)).toHaveCount(0);
+	});
+
+	test('half of the letters opened in two sessions marks the card Sunki', async ({ page }) => {
+		await openDeck(page, oneCard(typed(GEN_PL.params, [{ right: true, revealed: 0.5 }])), 'g1');
+		await start(page);
+		await openLetters(page, 3);
+		await page.keyboard.type('vių');
+		await page.keyboard.press('Enter');
+		await page.locator('button.next').click();
+		await page.getByRole('button', { name: 'Atgal į kaladę' }).click();
+		await expect(page.getByRole('table').locator('tbody td:nth-child(3)')).toHaveText(['Sunki']);
+	});
+
+	const STATES = typed({
+		entry: 'noun/jungtines-amerikos-valstijos',
+		cell: 'declension.plural.instrumental',
+		baseForm: 'Jungtìnės Amèrikos Valstìjos',
+		label: 'Linksniavimas: Įnagininkas, Daugiskaita',
+		forms: ['Jungtìnėmis Amèrikos Valstìjomis']
+	});
+	const LONG_WORD = typed({
+		entry: 'adjective/liuksemburgietiskas',
+		cell: 'superlative.feminine.plural.instrumental',
+		baseForm: 'liuksemburgiẽtiškas',
+		label: 'Aukščiausiasis laipsnis: Įnagininkas, Moteriškoji giminė, Daugiskaita',
+		forms: ['liuksemburgietiškiáusiomis']
+	});
+	for (const [name, card, words] of [
+		['a phrase', PHRASE, 3],
+		['the longest form, of 3 words', STATES, 3],
+		['the longest word, of 26 letters', LONG_WORD, 1]
+	] as const) {
+		test(`at 320 CSS pixels the boxes of ${name} stand evenly on the screen, with no sideways scroll`, async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 640 });
+			await begin(page, card);
+			await openLetters(page, 1);
+			await expect(page.locator('.letter-word')).toHaveCount(words);
+			expect(await overflow(page)).toBeLessThanOrEqual(0);
+			const rects = await page.locator('.letter-word').evaluateAll((all) => all.map((word) => [...word.children].map((box) => box.getBoundingClientRect().toJSON() as DOMRect)));
+			const gaps = new Set<number>();
+			for (const row of rects) {
+				for (const box of row) {
+					expect(box.left).toBeGreaterThanOrEqual(0);
+					expect(box.right).toBeLessThanOrEqual(320);
+				}
+				row.slice(1).forEach((box, i) => gaps.add(Math.round(box.top > row[i].top ? box.top - row[i].bottom : box.left - row[i].right)));
+			}
+			expect([...gaps]).toEqual([4]);
+		});
+	}
+});
+
+test.describe('a card answered in boxes', () => {
+	const begin = async (page: Page, mode = 'Pratimai') => {
+		await openDeck(page, oneCard(BOXED_GEN_PL), 'g1');
+		await start(page, { mode });
+	};
+
+	test('shows 6 empty boxes and the label from the start, and a right answer counts no opened letter', async ({ page }) => {
+		await begin(page);
+		expect(await boxes(page)).toBe('______');
+		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
+		await expect(answerField(page)).toHaveAccessibleDescription('Linksniavimas: Kilmininkas, Daugiskaita Raidžių: 6');
+		await expect(answerField(page)).toBeFocused();
+		await expect(page.getByRole('textbox')).toHaveCount(1);
+		expect(await markedBox(page)).toBe(1);
+		await page.keyboard.type('gatvių');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+		await page.locator('button.next').click();
+		expect((await stored(page)).decks[0].cards[0].results).toMatchObject([RIGHT]);
+	});
+
+	test('answered wrong shows the right form and the comparison', async ({ page }) => {
+		await begin(page);
+		await page.keyboard.type('gatviu');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: gãtvių');
+		await expect(page.locator('.comparison .wrong')).toHaveText('u');
+		await expect(page.locator('.comparison .missing')).toHaveText('ų');
+	});
+
+	test('with forms of different length has the boxes of the longest and takes the shorter', async ({ page }) => {
+		await openDeck(page, oneCard(inBoxes(DERGEK)), 'g1');
+		await start(page);
+		expect(await boxes(page)).toBe('_______');
+		await page.keyboard.type('dergėk');
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+	});
+
+	test('in Kortelės shows no boxes, and its form after the reveal', async ({ page }) => {
+		await begin(page, 'Kortelės');
+		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
+		await expect(page.locator('.letter-box')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Rodyti atsakymą' }).click();
+		await expect(page.locator('.answer')).toHaveText('gãtvių');
+	});
+
+	test('stands beside a typed and a choice card in one session, each asked in its own way', async ({ page }) => {
+		await openDeck(page, oneCard(GEN_PL, inBoxes(DAT_SG.params), CHOSEN_ACC_PL), 'g1');
+		await start(page, { order: 'Kaip kaladėje' });
+		await expect(page.locator('.letter-box')).toHaveCount(0);
+		await write(page, 'gatvių');
+		await page.locator('button.next').click();
+		expect(await boxes(page)).toBe('______');
+		await write(page, 'gatvei');
+		await page.locator('button.next').click();
+		await expect(optionGroup(page)).toBeVisible();
+	});
+
+	test('the deck page names its way of answering, in its row and in its button', async ({ page }) => {
+		await openDeck(page, oneCard(GEN_PL, BOXED_GEN_PL), 'g1');
+		const rows = page.getByRole('table').locator('tbody tr');
+		await expect(rows).toHaveCount(2);
+		await expect(rows.nth(0)).not.toContainText('Įrašyti');
+		await expect(rows.nth(1)).toContainText('Įrašyti į langelius');
+		await expect(page.getByRole('button', { name: 'Pašalinti: gãtvių (Linksniavimas: Kilmininkas, Daugiskaita, įrašyti į langelius)' })).toHaveCount(1);
+	});
+});
+
 test('without scripts a deck address says that the exercises and decks need JavaScript, with no control', async ({ browser }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
@@ -1246,6 +1631,23 @@ for (const scheme of ['light', 'dark'] as const) {
 			await start(page);
 			expect(await violations(page)).toEqual([]);
 			await option(page, 'gãtvėms').click();
+			expect(await violations(page)).toEqual([]);
+		});
+
+		test('on a typed card with opened letters before and after the check, and with nothing left to open', async ({ page }) => {
+			await openDeck(page, oneCard(GEN_PL, BOXED_GEN_PL), 'g1');
+			await start(page, { order: 'Kaip kaladėje' });
+			expect(await violations(page)).toEqual([]);
+			await openLetters(page, 2);
+			expect(await violations(page)).toEqual([]);
+			await page.keyboard.type('tvių');
+			await openLetters(page, 1);
+			await expect(page.getByText('Visos raidės jau įrašytos.')).toBeVisible();
+			expect(await violations(page)).toEqual([]);
+			await page.getByRole('button', { name: 'Tikrinti' }).click();
+			expect(await violations(page)).toEqual([]);
+			await page.locator('button.next').click();
+			await expect(page.locator('.letter-box')).toHaveCount(6);
 			expect(await violations(page)).toEqual([]);
 		});
 

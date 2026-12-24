@@ -1,10 +1,10 @@
-import { formKey, readChooseForm, readWordForm, WORD_FORM, type WordFormParams } from '../../shared/decks/word-form';
+import { formKey, readChooseForm, readSingleForm, readWordForm, WORD_FORM, type WordFormParams } from '../../shared/decks/word-form';
 import { DECK_LABELS as L } from '../labels';
 import type { CardRow } from '../practice/exercise';
 import { defineExercise } from '../practice/exercise';
-import type { Option, Prompt, ShowContext } from '../practice/task';
+import type { Option, Prompt, ShowContext, Task } from '../practice/task';
 import { hintOf } from './support/hints';
-import { enterAnswer, selectOption } from './support/inputs';
+import { enterAnswer, enterLetters, selectOption } from './support/inputs';
 
 const prompt = (form: WordFormParams, context: ShowContext): Prompt => ({ subject: form.baseForm, segments: hintOf(form, context), label: form.label });
 
@@ -15,6 +15,8 @@ const describe = (form: WordFormParams): CardRow => ({
 	label: form.label,
 	answer: form.forms
 });
+
+const typedTask = (form: WordFormParams, context: ShowContext): Task => ({ prompt: prompt(form, context), right: form.forms });
 
 const wrongOption = (text: string): Option => ({ text, right: false });
 
@@ -28,8 +30,9 @@ export const wordForm = defineExercise({
 			keySuffix: '',
 			read: readWordForm,
 			describe,
-			build: (form, context) => ({ prompt: prompt(form, context), right: form.forms })
+			build: typedTask
 		}),
+		letters: enterLetters.ask({ subject: formKey, read: readSingleForm, describe, build: typedTask }),
 		choose: selectOption.ask({
 			subject: formKey,
 			read: readChooseForm,

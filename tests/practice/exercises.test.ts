@@ -8,7 +8,7 @@ import { wordForm } from '../../app/exercises/word-form';
 import type { AnyExercise } from '../../app/practice/exercise';
 import { FIRST_WORDS, promptText, type SelectOptionTask } from '../../app/practice/task';
 import type { NewCard } from '../../shared/decks/cards';
-import { choiceCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const FOLDER = resolve(__dirname, '../../app/exercises');
 
@@ -62,6 +62,7 @@ describe('a form of a word', () => {
 	test('has the cards the entry pages make', () => {
 		expect(wordForm.inputs.write.card(FORM)).toEqual(typedCard(FORM));
 		expect(wordForm.inputs.write.card(PHRASE)).toEqual(typedCard(PHRASE));
+		expect(wordForm.inputs.letters.card(FORM)).toEqual(lettersCard(FORM));
 		expect(wordForm.inputs.choose.card({ ...FORM, wrong: ['abatìjos'] })).toEqual(choiceCard(FORM, ['abatìjos']));
 	});
 
@@ -76,10 +77,10 @@ describe('a form of a word', () => {
 		expect(task.right).toEqual(['abatijà', 'abãtija']);
 	});
 
-	test('typed and chosen is one subject in two cards', () => {
-		const [typed, chosen] = [typedCard(FORM), choiceCard(FORM, ['abatìjos'])];
-		expect(typed.key).not.toBe(chosen.key);
-		expect(open(typed).subject).toBe(open(chosen).subject);
+	test('typed, in boxes and chosen is one subject in three cards', () => {
+		const cards = [typedCard(FORM), lettersCard(FORM), choiceCard(FORM, ['abatìjos'])];
+		expect(new Set(cards.map(({ key }) => key)).size).toBe(3);
+		expect(new Set(cards.map((card) => open(card).subject)).size).toBe(1);
 	});
 
 	test('of a phrase stands under its noun and shows the phrase', () => {
@@ -87,6 +88,10 @@ describe('a form of a word', () => {
 		expect(card.row).toEqual({ group: 'noun/gatve', heading: 'gãtvė', label: PHRASE.label, answer: PHRASE.forms });
 		const { prompt } = card.show(FIRST_WORDS).task;
 		expect(`${prompt.subject} — ${promptText(prompt)}`).toBe('tà naujà gãtvė — be ___ [2-9]');
+	});
+
+	test('of a phrase is not asked in boxes', () => {
+		expect(wordForm.open({ ...wordForm.inputs.letters.card(PHRASE), addedAt: '2026-12-24', results: [] })).toBeNull();
 	});
 
 	test('of a phrase is checked by its whole phrases as it was word by word', () => {

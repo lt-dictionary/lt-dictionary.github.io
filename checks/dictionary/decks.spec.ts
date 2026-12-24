@@ -215,7 +215,8 @@ test.describe('the deck controls of an entry page', () => {
 test.describe('choosing the way of answering', () => {
 	const way = (page: Page) => page.getByRole('group', { name: 'Kaip atsakyti' });
 	const choosing = (page: Page) => way(page).getByRole('radio', { name: 'Pasirinkti iš variantų' });
-	const typing = (page: Page) => way(page).getByRole('radio', { name: 'Įrašyti' });
+	const inBoxes = (page: Page) => way(page).getByRole('radio', { name: 'Įrašyti į langelius' });
+	const typing = (page: Page) => way(page).getByRole('radio', { name: 'Įrašyti', exact: true });
 	const plain = (form: string) => form.normalize('NFD').replace(/[\u0300\u0301\u0303]/g, '').normalize('NFC');
 
 	test('the whole word by choosing adds 14 cards with wrong options beside the 14 typed ones', async ({ page }) => {
@@ -231,6 +232,31 @@ test.describe('choosing the way of answering', () => {
 			expect(key).toBe(`noun/gatve#${params.cell}~word-form~select-option`);
 			expect(new Set([params.forms[0], ...params.wrong!].map(plain)).size).toBe(4);
 		}
+	});
+
+	test('the whole word in boxes adds 14 cards beside the typed ones', async ({ page }) => {
+		await openWith(page, oneDeck([]));
+		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await inBoxes(page).check();
+		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
+		const { cards } = (await stored(page)).decks[0];
+		expect(cards.map((card) => card.input)).toEqual([...Array(14).fill('enter-answer'), ...Array(14).fill('enter-letters')]);
+		cards.slice(14).forEach(({ key, params }, i) => {
+			expect(key).toBe(`noun/gatve#${params.cell}~word-form~enter-letters`);
+			expect(params).toEqual(cards[i].params);
+		});
+	});
+
+	test('a form held only as a typed card can be selected for the boxes', async ({ page }) => {
+		await openWith(page, oneDeck([genitivePlural]));
+		await inBoxes(page).check();
+		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		const genitive = box(page, 'declension.plural.genitive');
+		await expect(genitive).not.toBeChecked();
+		await genitive.check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([genitivePlural.key, `${genitivePlural.key}~word-form~enter-letters`]);
 	});
 
 	test('is typing again when the page is opened anew', async ({ page }) => {
@@ -257,21 +283,24 @@ test.describe('choosing the way of answering', () => {
 		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([genitivePlural.key, `${genitivePlural.key}~word-form~select-option`]);
 	});
 
-	test('does not change phrases, which are typed', async ({ page }) => {
+	for (const chosenWay of ['Įrašyti į langelius', 'Pasirinkti iš variantų']) test(`${chosenWay} does not change phrases, which are typed`, async ({ page }) => {
+		const chosen = way(page).getByRole('radio', { name: chosenWay });
 		await openWith(page, oneDeck([]));
-		await choosing(page).check();
+		await chosen.check();
 		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
 		await expect(way(page)).toBeHidden();
 		await page.getByRole('radio', { name: 'tàs' }).check();
 		await page.getByRole('button', { name: 'Pridėti junginius' }).click();
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 12 kortelių į kaladę „Gatvė ir kt.“');
 		expect(new Set((await stored(page)).decks[0].cards.map((card) => card.input))).toEqual(new Set(['enter-answer']));
-		await expect(choosing(page)).toBeChecked();
+		await expect(chosen).toBeChecked();
 	});
 
 	test('the arrow keys change it', async ({ page }) => {
 		await openWith(page, oneDeck([]));
 		await typing(page).focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(inBoxes(page)).toBeChecked();
 		await page.keyboard.press('ArrowDown');
 		await expect(choosing(page)).toBeChecked();
 		await expect(choosing(page)).toBeFocused();

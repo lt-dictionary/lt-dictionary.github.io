@@ -6,6 +6,7 @@ export const DECK_LABELS = {
 	cancel: 'Atšaukti',
 	way: 'Kaip atsakyti',
 	typing: 'Įrašyti',
+	inBoxes: 'Įrašyti į langelius',
 	choosing: 'Pasirinkti iš variantų',
 	noOptions: 'Šių formų variantų sudaryti negalima.',
 	noDeck: 'Kaladžių dar nėra: pirmas pridėjimas sukurs kaladę.',

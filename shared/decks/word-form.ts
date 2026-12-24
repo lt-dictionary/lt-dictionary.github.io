@@ -20,6 +20,7 @@ export type ChooseFormParams = Omit<WordFormParams, 'parts'> & { wrong: Forms };
 
 export const WORD_FORM = 'word-form';
 const TYPED = 'enter-answer';
+const IN_BOXES = 'enter-letters';
 const CHOSEN = 'select-option';
 
 export const WRONG_OPTIONS = 3;
@@ -42,10 +43,16 @@ export function readWordForm(stored: unknown): WordFormParams | null {
 	return params;
 }
 
-export function readChooseForm(stored: unknown): ChooseFormParams | null {
+/** A single form: a phrase is answered by typing only. */
+export function readSingleForm(stored: unknown): WordFormParams | null {
 	const params = readWordForm(stored);
+	return params && !params.parts ? params : null;
+}
+
+export function readChooseForm(stored: unknown): ChooseFormParams | null {
+	const params = readSingleForm(stored);
 	const wrong = (stored as ChooseFormParams | null)?.wrong;
-	if (!params || params.parts || !isForms(wrong)) return null;
+	if (!params || !isForms(wrong)) return null;
 	return { ...params, wrong };
 }
 
@@ -54,11 +61,16 @@ export const cardKey = (entry: string, cell: string) => `${entry}#${cell}`;
 /** What a card asks for, whatever the way of answering: a phrase names its noun cell and then the entries of its other words. */
 export const formKey = (form: Pick<WordFormParams, 'entry' | 'cell' | 'parts'>) => cardKey(form.entry, form.cell) + (form.parts ?? []).slice(0, -1).map((part) => `+${part.entry}`).join('');
 
+const keyOfWay = (input: string) => (form: Pick<WordFormParams, 'entry' | 'cell'>) => `${cardKey(form.entry, form.cell)}~${WORD_FORM}~${input}`;
+/** The key of the card that asks for the form in boxes, one per letter. */
+export const lettersKey = keyOfWay(IN_BOXES);
 /** The key of the card that asks for the form with options. */
-export const choiceKey = (form: Pick<WordFormParams, 'entry' | 'cell'>) => `${cardKey(form.entry, form.cell)}~${WORD_FORM}~${CHOSEN}`;
+export const choiceKey = keyOfWay(CHOSEN);
 
 /** A typed card's key has no ending: it is the key cards had before they could be answered in another way. */
 export const typedCard = (params: WordFormParams): NewCard & { params: WordFormParams } => ({ key: formKey(params), exercise: WORD_FORM, input: TYPED, params });
+
+export const lettersCard = ({ parts: _, ...form }: WordFormParams): NewCard & { params: WordFormParams } => ({ key: lettersKey(form), exercise: WORD_FORM, input: IN_BOXES, params: form });
 
 export const choiceCard = ({ parts: _, ...form }: WordFormParams, wrong: Forms): NewCard & { params: ChooseFormParams } => ({
 	key: choiceKey(form),

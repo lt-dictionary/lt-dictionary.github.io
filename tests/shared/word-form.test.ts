@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { asTypedCard, choiceCard, choiceKey, readChooseForm, readWordForm, typedCard, type WordFormParams, wrongForms } from '../../shared/decks/word-form';
+import { asTypedCard, choiceCard, choiceKey, lettersCard, lettersKey, readChooseForm, readSingleForm, readWordForm, typedCard, type WordFormParams, wrongForms } from '../../shared/decks/word-form';
 
 const FORM: WordFormParams = { entry: 'noun/gatve', cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas: Kilmininkas, Daugiskaita', forms: ['gãtvių'], gender: 'feminine' };
 const PHRASE: WordFormParams = {
@@ -39,7 +39,9 @@ describe('the parameters of a stored form card', () => {
 		expect(readChooseForm({ ...FORM, wrong })).toBeNull();
 	});
 
-	test('a phrase is not read as a choice card', () => {
+	test('a phrase is not read as a choice card or a card in boxes', () => {
+		expect(readSingleForm(FORM)).toEqual(FORM);
+		expect(readSingleForm(PHRASE)).toBeNull();
 		expect(readChooseForm({ ...PHRASE, wrong: ['gãtvės'] })).toBeNull();
 	});
 });
@@ -50,7 +52,9 @@ describe('the key of a form card', () => {
 		expect(typedCard(PHRASE).key).toBe('noun/gatve#declension.plural.genitive+pronoun/tas');
 	});
 
-	test('ends with the exercise and the way of answering when chosen from options', () => {
+	test('ends with the exercise and the way of answering when in boxes or chosen from options', () => {
+		expect(lettersCard(FORM).key).toBe('noun/gatve#declension.plural.genitive~word-form~enter-letters');
+		expect(lettersKey(FORM)).toBe(lettersCard(FORM).key);
 		expect(choiceCard(FORM, ['gãtvės']).key).toBe('noun/gatve#declension.plural.genitive~word-form~select-option');
 		expect(choiceKey(FORM)).toBe(choiceCard(FORM, ['gãtvės']).key);
 	});
@@ -60,6 +64,7 @@ test('only a typed form card has words to change', () => {
 	const stored = { addedAt: '2026-12-01', results: [] };
 	const typed = { ...typedCard(FORM), ...stored };
 	expect(asTypedCard(typed)).toBe(typed);
+	expect(asTypedCard({ ...lettersCard(FORM), ...stored })).toBeNull();
 	expect(asTypedCard({ ...choiceCard(FORM, ['gãtvės']), ...stored })).toBeNull();
 	expect(asTypedCard({ ...typed, exercise: 'stress' })).toBeNull();
 });

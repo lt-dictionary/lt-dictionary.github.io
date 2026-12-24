@@ -91,6 +91,14 @@ export const DECK_LABELS = {
 	answer: 'Teisingas atsakymas:',
 	typed: 'Įrašėte:',
 	expected: 'Turėjo būti:',
+	openFirstLetter: 'Rodyti raidę',
+	openAnotherLetter: 'Rodyti dar vieną raidę',
+	noLetterToOpen: 'Visos raidės jau įrašytos.',
+	openedLetters: 'Parodyta raidžių:',
+	cardRepeated: 'Kortelė bus pakartota.',
+	/** Read by a screen reader: `Raidė 2 iš 6: a`, `Raidžių: 6`. */
+	letter: 'Raidė',
+	letterCount: 'Raidžių:',
 	reveal: 'Rodyti atsakymą',
 	howItWent: 'Kaip sekėsi?',
 	grades: { again: 'Dar kartą', hard: 'Sunku', good: 'Gerai', easy: 'Lengva' },
@@ -105,6 +113,7 @@ export const DECK_LABELS = {
 	/** The exercises and the ways of answering, as the deck page names them. */
 	wordForm: 'Forma',
 	enterAnswer: 'Įrašyti',
+	enterLetters: 'Įrašyti į langelius',
 	selectOption: 'Pasirinkti iš variantų',
 	chooseOption: 'Pasirinkite formą',
 	unknownCards: 'Nežinomos kortelės'
