@@ -1,3 +1,4 @@
+import { iconLinks } from '../../shared/favicon';
 import { menuHead } from '../../shared/menu';
 import { trail } from '../../shared/trail';
 
@@ -110,7 +111,8 @@ ${new Html(menuHead(rootOf(path) + SITE_HOME))}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">
-${canonical}${style}
+${canonical}${new Html(iconLinks(rootOf(path) + SITE_HOME))}
+${style}
 ${head ?? ''}</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>

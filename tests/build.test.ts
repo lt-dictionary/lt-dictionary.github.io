@@ -1,8 +1,9 @@
-import { cpSync, mkdirSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { planWholeSite } from '../build';
+import { ICON_PATHS, iconLinks } from '../shared/favicon';
 import { assetVersion, resolveReference } from '../shared/versions';
 import { cleanUp, realCategories, realDictionary, tempDir } from './dictionary/helpers';
 
@@ -22,7 +23,8 @@ let planned: { withAddress: Map<string, string>; withoutAddress: Map<string, str
 function sites() {
 	if (!planned) {
 		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases() };
-		planned = { withAddress: planWholeSite({ ...sources, baseUrl: BASE }), withoutAddress: planWholeSite(sources) };
+		// Every file but the icons is text, and the tests of the icons read them as bytes.
+		planned = { withAddress: planWholeSite({ ...sources, baseUrl: BASE }) as Map<string, string>, withoutAddress: planWholeSite(sources) as Map<string, string> };
 	}
 	return planned;
 }
@@ -52,6 +54,23 @@ describe('the whole site', () => {
 		expect(logo).not.toContain('<image');
 		expect(logo.length).toBeLessThan(8 * 1024);
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('logo.svg'))).toEqual(['logo.svg']);
+	});
+
+	test('holds the three icons at the root, byte for byte as they are kept', () => {
+		const files = sites().withAddress as Map<string, unknown>;
+		for (const path of ICON_PATHS) expect(readFileSync(join(import.meta.dirname, '../shared/favicon', path)).equals(files.get(path) as Buffer), path).toBe(true);
+	});
+
+	test.each([
+		['index.html', ''],
+		['zodynas/noun/gatve.html', '../../'],
+		['practice/index.html', '../'],
+		['404.html', '/']
+	])('%s names the icons by a path that leads to the root', (path, root) => {
+		const page = sites().withAddress.get(path)!;
+		expect(page).toContain(iconLinks(root));
+		const named = [...page.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => resolveReference(path, m[1]));
+		expect(named).toEqual(['favicon.ico', 'icon.svg', 'apple-touch-icon.png']);
 	});
 
 	test('declares no canonical address and writes no sitemap without the site address', () => {
@@ -214,6 +233,6 @@ describe('the versions of stylesheets and scripts', () => {
 		const again = planWholeSite({ ...sources, baseUrl: BASE });
 		const first = sites().withAddress;
 		expect([...again.keys()]).toEqual([...first.keys()]);
-		for (const [path, content] of first) if (again.get(path) !== content) expect.fail(`${path} differs between two builds`);
+		for (const [path, content] of first) if (!Buffer.from(again.get(path)!).equals(Buffer.from(content))) expect.fail(`${path} differs between two builds`);
 	});
 });

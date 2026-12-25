@@ -4,13 +4,16 @@ import { dirname, join } from 'node:path';
 /** GitHub Pages refuses sites over 1 GB; failing at 800 MB leaves time to act. */
 export const SIZE_LIMIT = 800 * 1024 * 1024;
 
+/** Every file of the site, path to content: text, or the bytes of a file that is not text. */
+export type SiteFiles = Map<string, string | Uint8Array>;
+
 export type WriteResult = { files: number; bytes: number };
 
 /**
  * Writes the whole site next to `out` and swaps it in only when every file is written and the total
  * is under the limit, so a failed build leaves the last good site in place.
  */
-export function writeSite(files: Map<string, string>, out: string, sizeLimit = SIZE_LIMIT): WriteResult {
+export function writeSite(files: SiteFiles, out: string, sizeLimit = SIZE_LIMIT): WriteResult {
 	const staging = `${out}.staging`;
 	const previous = `${out}.previous`;
 	rmSync(staging, { recursive: true, force: true });

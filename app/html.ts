@@ -1,5 +1,6 @@
 // TODO: share with html/portal/html.ts through site/shared/.
 
+import { iconLinks } from '../shared/favicon';
 import { menu, menuHead, type MenuTopic } from '../shared/menu';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -45,7 +46,8 @@ ${menuHead(SITE_ROOT)}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
-${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${style}
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${iconLinks(SITE_ROOT)}
+${style}
 ${head}</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>

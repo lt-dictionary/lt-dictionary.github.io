@@ -19,10 +19,11 @@ import { readCases, readReleases as readDictionary, readSentences } from './html
 import { planSite } from './html/dictionary/site';
 import { planPortal } from './html/portal/site';
 import { type Asset, asset, buildCss, SITE_DIR } from './shared/assets';
+import { ICON_PATHS } from './shared/favicon';
 import { LICENSES_PATH, licensesText, type ThirdParty } from './shared/licenses';
 import { LOGO_PATH, type MenuTopic, MENU_SCRIPT_PATH } from './shared/menu';
 import { versionAssets } from './shared/versions';
-import { megabytes, writeSite } from './shared/write';
+import { megabytes, type SiteFiles, writeSite } from './shared/write';
 
 /** Where each part of the site is served, relative to the site's root. */
 export const DICTIONARY_DIR = 'zodynas/';
@@ -71,9 +72,9 @@ export const builderScript = (dictionaryDir: string) => buildScript('html/dictio
 export type SiteSources = { dictionary: string; categories: string; releases: string; baseUrl?: string };
 
 /** Every file of the whole site, path to content, with every page's stylesheets and scripts referenced with their version. */
-export function planWholeSite({ dictionary, categories, releases: releasesDir, baseUrl }: SiteSources): Map<string, string> {
+export function planWholeSite({ dictionary, categories, releases: releasesDir, baseUrl }: SiteSources): SiteFiles {
 	const base = baseUrl?.replace(/\/?$/, '/');
-	const files = new Map<string, string>();
+	const files: SiteFiles = new Map();
 	const add = (prefix: string, part: Map<string, string>) => {
 		for (const [path, content] of part) files.set(prefix + path, content);
 	};
@@ -130,6 +131,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 		})
 	);
 	files.set(LOGO_PATH, readFileSync(join(SITE_DIR, 'shared/logo.svg'), 'utf8'));
+	for (const path of ICON_PATHS) files.set(path, readFileSync(join(SITE_DIR, 'shared/favicon', path)));
 	files.set(MENU_SCRIPT_PATH, codeOf(buildScript('shared/menu-script.ts')));
 	files.set(LICENSES_PATH, licensesText(packages));
 	return versionAssets(files);

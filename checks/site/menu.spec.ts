@@ -56,7 +56,8 @@ for (const path of PAGES) {
 			await expect(list(page, 'Pratybos')).not.toHaveAttribute('open');
 			await expect(summary(page, 'Pratybos')).toBeFocused();
 			await summary(page, 'Gramatika').click();
-			await page.locator('h1').click();
+			// The heading's start: with a wider font the open list covers its middle.
+			await page.locator('h1').click({ position: { x: 4, y: 4 } });
 			await expect(list(page, 'Gramatika')).not.toHaveAttribute('open');
 		});
 

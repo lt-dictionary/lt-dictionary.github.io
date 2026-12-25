@@ -6,13 +6,15 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 
+import { type SiteFiles } from './write';
+
 /** The attributes of a page whose values name a file: stylesheets in `href`, scripts in `src` and the practice page's view scripts in `data-view-*`. */
 const REFERENCE = /(\s(?:href|src|data-view-[a-z-]+)=")([^"]*)"/g;
 
 const isAsset = (path: string) => path.endsWith('.css') || path.endsWith('.js');
 
 /** The first 8 hexadecimal characters of the SHA-256 of `content`. */
-export function assetVersion(content: string): string {
+export function assetVersion(content: string | Uint8Array): string {
 	return createHash('sha256').update(content).digest('hex').slice(0, 8);
 }
 
@@ -33,13 +35,13 @@ export function assetReferences(html: string): string[] {
 }
 
 /** Every page of `files` with `?v=<version>` added to each reference to a stylesheet or script of `files`; other files as they are. */
-export function versionAssets(files: Map<string, string>): Map<string, string> {
+export function versionAssets(files: SiteFiles): SiteFiles {
 	const versions = new Map<string, string>();
 	for (const [path, content] of files) if (isAsset(path)) versions.set(path, assetVersion(content));
 
-	const versioned = new Map<string, string>();
+	const versioned: SiteFiles = new Map();
 	for (const [path, content] of files) {
-		if (!path.endsWith('.html')) {
+		if (!path.endsWith('.html') || typeof content !== 'string') {
 			versioned.set(path, content);
 			continue;
 		}
