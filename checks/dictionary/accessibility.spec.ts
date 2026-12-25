@@ -21,6 +21,15 @@ for (const path of CHECKED_PAGES) {
 	});
 }
 
+for (const colorScheme of ['light', 'dark'] as const)
+	test(`noun/gatve.html with the window of a form open has no WCAG 2.2 AA violations in the ${colorScheme} scheme`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.goto('noun/gatve.html');
+		await page.locator('td[data-cell="declension.singular.instrumental"] button').click();
+		await expect(page.getByRole('dialog').getByLabel('Laikas')).toBeVisible();
+		expect(await violationsOf(page)).toEqual([]);
+	});
+
 test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
 	const response = await page.goto('adjective/aiskuss.html');
 	expect(response?.status()).toBe(404);

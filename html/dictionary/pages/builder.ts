@@ -3,7 +3,7 @@ import { composeSeries, text } from 'lt-sentence';
 import { formsOf } from '../builder/forms';
 import type { SentenceFile } from '../data';
 import { BUILDER_LABELS, type BuilderLabels, caseQuestion, roleLabel } from '../labels';
-import { href, html, Html, page } from '../html';
+import { href, html, Html, page, scriptJson } from '../html';
 import { entryPath } from './entry';
 
 export const BUILDER_INDEX = 'sakiniai/index.html';
@@ -34,11 +34,6 @@ export function exampleSentences(file: SentenceFile): string[] {
 		if ('problems' in result) throw new Error(`The sentences of ${file.verb} cannot be composed: ${result.problems.map((p) => p.message).join('; ')}`);
 		return text(result.sentence);
 	});
-}
-
-/** JSON that is safe inside a script element: no `<` can close it. */
-function scriptJson(value: unknown): Html {
-	return new Html(JSON.stringify(value).replace(/</g, '\\u003c'));
 }
 
 /** Script text that is safe inside a script element: `<\/script` reads the same in a string or a pattern. */

@@ -2,7 +2,8 @@ import type { CaseName, Display, Example, FrameSlot, FrameUse, Linked, Related, 
 
 import { CASES_PAGE, CASES_SCRIPT, type CaseNote, isCase } from '../case-links';
 import { abbreviated, BUILDER_LABELS, caseQuestion, label, languageName, partOfSpeech, roleLabel, tableTitleText } from '../labels';
-import { type Crumb, href, html, Html, join, page } from '../html';
+import { EXAMPLES_ID, type ExampleData } from '../examples/data';
+import { type Crumb, href, html, Html, join, page, scriptJson } from '../html';
 import { withoutStress } from '../../../shared/spelling';
 
 /** One scheme's published categories the entry belongs to, as links. */
@@ -26,13 +27,19 @@ export type EntryPage = {
 	 * the page for the tooltip script; left out, case names are plain text.
 	 */
 	caseNotes?: Map<CaseName, CaseNote>;
+	/** Given, the forms of a noun's stressed tables open a window with an example. */
+	examples?: FormExamples;
 };
+
+/** `phrases`: by case, a phrase with a gap. `builderOf`: the site path of a verb's builder page, when it has one. */
+export type FormExamples = { phrases: Record<string, string>; builderOf: (verb: string) => string | undefined };
 
 /** A case name as a link to its row of the case page, or as it is when the site has no case page. */
 type CaseLink = (key: string, text: Html | string) => Html;
 
-/** The file of the deck script at the website's root, and the practice app beside the website with the route of its deck list. */
+/** The files of the deck script and the example script at the website's root, and the practice app beside the website with the route of its deck list. */
 export const DECK_SCRIPT = 'decks.js';
+export const EXAMPLES_SCRIPT = 'examples.js';
 export const PRACTICE_APP = '../practice/';
 export const DECK_LIST_ROUTE = '#/decks';
 
@@ -40,7 +47,7 @@ export function entryPath(key: string): string {
 	return `${key}.html`;
 }
 
-export function entryPage({ key, display, listing, baseUrl, categories = [], sharesTitle = false, builder, deck = false, caseNotes }: EntryPage): string {
+export function entryPage({ key, display, listing, baseUrl, categories = [], sharesTitle = false, builder, deck = false, caseNotes, examples }: EntryPage): string {
 	const path = entryPath(key);
 	const pos = key.split('/')[0];
 	const linked = new Set<CaseName>();
@@ -53,6 +60,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		entry ? html`<a href="${href(path, entryPath(entry))}">${text}</a>` : html`${text}`;
 
 	const withDeck = deck && display.tables.length > 0;
+	const exampleData = examples && pos === 'noun' && display.tables.length > 0 ? examplesOf(display, path, examples) : undefined;
 	const sections = [
 		translationsSection(display.translations),
 		tablesSection('Formos', 'plain', display.plainTables, display.key, caseLink, pos === 'noun' ? nounGender(display) : undefined),
@@ -95,6 +103,8 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 	const scripts = [
 		withDeck ? html`<script type="module" src="${href(path, DECK_SCRIPT)}"></script>
 ` : '',
+		exampleData ? html`<script type="module" src="${href(path, EXAMPLES_SCRIPT)}"></script>
+` : '',
 		notes.length ? html`<script type="module" src="${href(path, CASES_SCRIPT)}"></script>
 ` : ''
 	];
@@ -106,7 +116,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		crumbs: listing,
 		here: display.plain,
 		baseUrl,
-		head: withDeck || notes.length ? html`${scripts}` : undefined,
+		head: withDeck || exampleData || notes.length ? html`${scripts}` : undefined,
 		main: html`<h1 id="content" tabindex="-1">${display.plain}</h1>
 <p class="stress">Kirčiavimas: ${display.stressedForms.join(', ')}</p>
 <p class="facts">${join(facts, ' · ')}</p>
@@ -117,8 +127,24 @@ ${categories.map(
 			', '
 		)}</p>
 `
-)}${sections}${notes.length ? caseNotesTemplate(notes) : ''}`
+)}${sections}${notes.length ? caseNotesTemplate(notes) : ''}${exampleData ? html`<script type="application/json" id="${EXAMPLES_ID}">${scriptJson(exampleData)}</script>
+` : ''}`
 	});
+}
+
+function examplesOf(display: Display, path: string, { phrases, builderOf }: FormExamples): ExampleData {
+	const uses = display.usedIn.map((use) => {
+		const builder = use.verb.entry && builderOf(use.verb.entry);
+		return {
+			cell: `declension.${use.number}.${use.case}`,
+			text: [use.verb.text, ...(use.preposition ? [use.preposition.text] : []), use.text].join(' '),
+			role: use.role,
+			case: use.case,
+			...(use.preposition ? { preposition: use.preposition.text } : {}),
+			...(builder ? { builder: href(path, builder) } : {})
+		};
+	});
+	return { id: display.id, phrases, uses };
 }
 
 /**

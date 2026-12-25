@@ -3,6 +3,8 @@
  * read from the page's `<template id="case-notes">`. Without this script, or on a touch screen, a case
  * link is a plain link to its section of the case page.
  */
+import { placeUnder } from '../place-under';
+
 const template = document.getElementById('case-notes') as HTMLTemplateElement | null;
 
 // A touch screen has no hover: the first tap would open the tooltip instead of following the link.
@@ -59,14 +61,7 @@ if (template && window.matchMedia('(hover: hover)').matches) {
 		tip.appendChild(note.cloneNode(true));
 		tip.hidden = false;
 		link.setAttribute('aria-describedby', tip.id);
-		const box = link.getBoundingClientRect();
-		const width = tip.offsetWidth;
-		const left = Math.max(8, Math.min(box.left, document.documentElement.clientWidth - width - 8));
-		// Below the link, or above it when there is no room below.
-		const below = box.bottom + 6;
-		const top = below + tip.offsetHeight > window.innerHeight && box.top > tip.offsetHeight + 6 ? box.top - tip.offsetHeight - 6 : below;
-		tip.style.left = `${left + window.scrollX}px`;
-		tip.style.top = `${top + window.scrollY}px`;
+		placeUnder(link, tip);
 	};
 
 	const hide = () => {

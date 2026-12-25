@@ -4,6 +4,7 @@
  */
 import { added, allHeld, DECK_LABELS as L, deckLine, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
+import { headerText } from '../header-text';
 import type { NewCard } from '../../../shared/decks/cards';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
 import { choiceCard, choiceKey, formKey, type Forms, hasStressCard, lettersCard, lettersKey, stressCard, stressKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
@@ -57,25 +58,6 @@ function randomId(): string {
 	let id = '';
 	for (let i = 0; i < bytes.length; i++) id += (bytes[i] % 36).toString(36);
 	return id;
-}
-
-/**
- * A header's text without its notes: the pronoun `aš` of `aš 1 asm. vns.`, a comparative's title without
- * its word, and a case's full name rather than its short one (`Kilmininkas`, not `K.`), since a card's
- * label is read away from the table.
- */
-function headerText(node: Element | null | undefined): string {
-	if (!node) return '';
-	let text = '';
-	for (let i = 0; i < node.childNodes.length; i++) {
-		const child = node.childNodes[i];
-		if (child.nodeType === Node.TEXT_NODE) text += child.textContent;
-		else if (child instanceof Element && !child.classList.contains('note') && !child.classList.contains('title-word')) {
-			const abbr = child.tagName === 'ABBR' ? child : child.querySelector('abbr[title]');
-			text += abbr ? abbr.getAttribute('title') : child.textContent;
-		}
-	}
-	return text.trim();
 }
 
 function cellsOf(section: HTMLElement): Cell[] {
@@ -157,7 +139,8 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		' ',
 		element('label', {}, markingStress, ' ', L.markingStress)
 	);
-	const boxes: { cell: Cell; box: HTMLInputElement }[] = [];
+	/** `content`: what the cell held before its box, such as the button of the example script. */
+	const boxes: { cell: Cell; box: HTMLInputElement; content: Node[] }[] = [];
 	rangeSelect(section, () => boxes.map(({ box }) => box));
 
 	const read = (): Decks | 'newer' | 'unreadable' => {
@@ -248,7 +231,10 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	}
 
 	function stopPicking(): void {
-		for (const { cell } of boxes.splice(0)) cell.td.textContent = cell.text;
+		for (const { cell, content } of boxes.splice(0)) {
+			cell.td.textContent = '';
+			cell.td.append(...content);
+		}
 		picking.hidden = true;
 		showLine();
 	}
@@ -269,9 +255,10 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		if (typeof read() === 'string') return showLine();
 		for (const cell of cells) {
 			const box = element('input', { type: 'checkbox', 'aria-label': `${cell.text}: ${cell.form.label}` });
+			const content = Array.from(cell.td.childNodes);
 			cell.td.textContent = '';
 			cell.td.appendChild(element('label', { class: 'deck-pick' }, box, ' ', cell.text));
-			boxes.push({ cell, box });
+			boxes.push({ cell, box, content });
 		}
 		markHeld();
 		message.textContent = '';

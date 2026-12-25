@@ -36,7 +36,7 @@ export type Linked = { text: string; entry?: string };
 /** A slot of a verb's frame: its role, the case and number it asks for, and each filler's form there. */
 export type FrameSlot = { role: string; case: string; number: string; preposition?: Linked; fillers: Linked[] };
 /** A slot of a verb frame that an entry fills, with the entry's form there. */
-export type FrameUse = { verb: Linked; role: string; case: string; preposition?: Linked; text: string };
+export type FrameUse = { verb: Linked; role: string; case: string; number: string; preposition?: Linked; text: string };
 
 /** `source`: the name of the sense's source. `case`: the case key a sense of a preposition is used with. */
 export type Sense = { text: string; translations: Record<string, string>; source?: { name: string }; case?: string; examples: Example[] };
@@ -100,6 +100,8 @@ export type CaseExample = { baseForm: string; entry?: string };
 export type CaseEndings = { nominative: string; singular: string[]; plural: string[] };
 export type CaseReferenceEntry = {
 	case: CaseName;
+	/** A phrase with the gap `___` for a noun's form. */
+	phrase: string;
 	description?: string;
 	numerals: Record<'masculine' | 'feminine', { singular: string; plural: string }>;
 	nouns: ({ key: string; gender: 'masculine' | 'feminine'; example: CaseExample } & CaseEndings)[];

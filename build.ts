@@ -108,7 +108,8 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 			builderScript: sentences.length ? builderScript(dictionary) : undefined,
 			deckScript: buildScript('html/dictionary/deck/script.ts'),
 			cases: readCases(dictionary),
-			casesScript: buildScript('html/dictionary/cases/tooltip.ts')
+			casesScript: buildScript('html/dictionary/cases/tooltip.ts'),
+			examplesScript: buildScript('html/dictionary/examples/script.ts', dictionary)
 		})
 	);
 

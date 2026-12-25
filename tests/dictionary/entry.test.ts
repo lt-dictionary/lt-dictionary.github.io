@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { toEntry } from '../../html/dictionary/release';
+import { readCases, readSentences, toEntry } from '../../html/dictionary/release';
 import { planSite } from '../../html/dictionary/site';
-import { cleanUp, css, readFixture, realEntries } from './helpers';
+import { cleanUp, css, readFixture, realDictionary, realEntries } from './helpers';
 
 afterAll(cleanUp);
 
@@ -355,5 +355,50 @@ describe('usage sections', () => {
 			expect(sectionOf(pageOf(path), 'Vartojimas'), path).toBeNull();
 			expect(sectionOf(pageOf(path), 'Vartojama su'), path).toBeNull();
 		}
+	});
+});
+
+describe('data of the example window', () => {
+	const cases = readCases(realDictionary());
+	const sentences = readSentences(realDictionary());
+	const files = planSite(realEntries(), { css, cases, sentences, examplesScript: 'export{}' });
+	const dataOf = (path: string, from = files) => {
+		const found = pageIn(from, path).match(/<script type="application\/json" id="form-examples">(.*?)<\/script>/);
+		return found && JSON.parse(found[1]);
+	};
+	const loads = (path: string) => pageIn(files, path).includes('<script type="module" src="../examples.js"></script>');
+
+	test('the page of gãtvė gives its uses by cell, each with the builder page of its verb', () => {
+		expect(files.get('examples.js')).toBe('export{}');
+		expect(loads('noun/gatve.html')).toBe(true);
+		expect(dataOf('noun/gatve.html').uses).toEqual([
+			{ cell: 'declension.singular.instrumental', text: 'eĩti gatvè', role: 'ROUTE', case: 'instrumental', builder: '../sakiniai/eiti.html' },
+			{ cell: 'declension.singular.accusative', text: 'pereĩti gãtvę', role: 'PAT', case: 'accusative', builder: '../sakiniai/pereiti.html' },
+			{ cell: 'declension.singular.instrumental', text: 'važiúoti gatvè', role: 'ROUTE', case: 'instrumental', builder: '../sakiniai/vaziuoti.html' }
+		]);
+	});
+
+	test('a use after a preposition names it, and a noun used only in the plural names its plural cell', () => {
+		expect(dataOf('noun/stalas.html').uses).toMatchObject([{ cell: 'declension.singular.genitive', text: 'sėdė́ti añt stãlo', preposition: 'añt' }]);
+		expect(dataOf('noun/nyderlandai.html').uses).toMatchObject([{ cell: 'declension.plural.locative' }]);
+	});
+
+	test('a noun without links gives the phrase of each case and no uses', () => {
+		const { phrases, uses } = dataOf('noun/draugas.html');
+		expect(uses).toEqual([]);
+		expect(phrases).toEqual(Object.fromEntries(cases.cases.map((entry) => [entry.case, entry.phrase])));
+		expect(Object.keys(phrases)).toHaveLength(7);
+	});
+
+	test('a verb and an adjective neither load the script nor hold its data', () => {
+		for (const path of ['verb/eiti.html', 'adjective/aiskus.html']) {
+			expect(loads(path), path).toBe(false);
+			expect(dataOf(path), path).toBeNull();
+		}
+	});
+
+	test('a use whose verb has no builder page has no link to one', () => {
+		const without = planSite(realEntries(), { css, cases, sentences: [], examplesScript: 'export{}' });
+		for (const use of dataOf('noun/gatve.html', without).uses) expect(use).not.toHaveProperty('builder');
 	});
 });

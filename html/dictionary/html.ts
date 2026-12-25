@@ -126,3 +126,8 @@ ${FOOTER}
 export function absolute(baseUrl: string, path: string): string {
 	return baseUrl.replace(/\/?$/, '/') + path.split('/').map(encodeURIComponent).join('/');
 }
+
+/** JSON that is safe inside a script element: no `<` can close it. */
+export function scriptJson(value: unknown): Html {
+	return new Html(JSON.stringify(value).replace(/</g, '\\u003c'));
+}

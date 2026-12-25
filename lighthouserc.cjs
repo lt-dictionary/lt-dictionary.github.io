@@ -9,7 +9,7 @@ const { join, relative } = require('node:path');
 const { gzipSync } = require('node:zlib');
 
 const PORT = 4174;
-const DICTIONARY = ['index.html', 'cases.html', 'letters/p.html', 'verb/aplankyti.html', 'verb/ryskinti.html', 'adjective/aiskus.html', 'categories/topic/colors.html', 'sakiniai/vaziuoti.html'];
+const DICTIONARY = ['index.html', 'cases.html', 'letters/p.html', 'verb/aplankyti.html', 'verb/ryskinti.html', 'noun/gatve.html', 'adjective/aiskus.html', 'categories/topic/colors.html', 'sakiniai/vaziuoti.html'];
 const FIXED = ['', ...DICTIONARY.map((path) => `zodynas/${path}`), 'practice/', 'practice/#/sentences/v1.1.3-7-10.xhul4y', 'practice/#/decks'];
 
 /** Every HTML file under [dir], as paths relative to [root]. */
