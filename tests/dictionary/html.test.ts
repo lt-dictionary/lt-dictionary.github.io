@@ -60,7 +60,7 @@ describe('page shell', () => {
 
 	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {
 		const footer = shell.slice(shell.indexOf('<footer'));
-		expect(footer).toContain('Duomenys: <a href="https://github.com/lt-dictionary/lt-dictionary">lt-dictionary</a>, licencija CC0 1.0.');
+		expect(footer).toContain('Duomenys: <a href="https://github.com/lt-dictionary/lt-dictionary">lt-dictionary</a>, licencija MIT.');
 		expect(footer).toContain('pagal paties projekto taisykles');
 		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary']);
 	});

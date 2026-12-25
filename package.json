@@ -2,7 +2,7 @@
 	"name": "site",
 	"version": "0.0.1",
 	"private": true,
-	"license": "0BSD",
+	"license": "MIT",
 	"type": "module",
 	"browserslist": [
 		"supports es6-module"

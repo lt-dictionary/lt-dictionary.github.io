@@ -71,6 +71,6 @@ The files are published from a private repository by a bot. Changes made here di
 
 ## Licence
 
-The code is under the [BSD Zero Clause licence (0BSD)](LICENSE): you may use it for any purpose without keeping a notice or giving credit. The data has its own licence, CC0 1.0, stated in each data repository.
+The code is under the [MIT licence](LICENSE): you may use it for any purpose, and a copy keeps the copyright line and the text of the licence. The data is under the same licence, stated in each data repository.
 
-The built site also holds third-party code under the MIT licence: parts of [Bootstrap](https://getbootstrap.com/) in the stylesheets and [Preact](https://preactjs.com/) in the scripts of the practice app. Each such file names them in its first line, and `licenses.txt` at the root of the site holds their licences. This repository holds no copy of them; `npm ci` installs them.
+The built site also holds third-party code, under the MIT licence too: parts of [Bootstrap](https://getbootstrap.com/) in the stylesheets and [Preact](https://preactjs.com/) in the scripts of the practice app. Each such file names them in its first line, and `licenses.txt` at the root of the site holds their licences. This repository holds no copy of them; `npm ci` installs them.

@@ -60,7 +60,7 @@ export const DATA_REPOSITORY = 'https://github.com/lt-dictionary/lt-dictionary';
 
 /** Credits the data on every page. It names no other source: only sources whose licence asks for no credit reach the release. */
 const FOOTER = html`<footer class="site-footer">
-<p>Duomenys: <a href="${DATA_REPOSITORY}">lt-dictionary</a>, licencija CC0 1.0. Formos sugeneruotos pagal paties projekto taisykles.</p>
+<p>Duomenys: <a href="${DATA_REPOSITORY}">lt-dictionary</a>, licencija MIT. Formos sugeneruotos pagal paties projekto taisykles.</p>
 </footer>`;
 
 export type Crumb = { text: string; path: string; lang?: string };

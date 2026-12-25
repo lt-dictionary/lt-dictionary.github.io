@@ -275,11 +275,11 @@ describe('sources', () => {
 });
 
 describe('footer', () => {
-	test('the Lithuanian footer of výras links the data repository and nothing else and names CC0 1.0', () => {
+	test('the Lithuanian footer of výras links the data repository and nothing else and names the MIT licence', () => {
 		const footer = pageOf('noun/vyras.html').split('<footer class="site-footer">')[1].split('</footer>')[0];
 		expect(footer).toContain('<a href="https://github.com/lt-dictionary/lt-dictionary">');
 		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary']);
-		expect(footer).toContain('CC0 1.0');
+		expect(footer).toContain('licencija MIT');
 		expect(footer).toContain('Formos sugeneruotos pagal paties projekto taisykles');
 	});
 
