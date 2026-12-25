@@ -91,6 +91,7 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 			<span class={boxed ? 'letter-field' : undefined}>
 				<input
 					id="answer"
+					class={boxed ? undefined : 'form-control'}
 					type="text"
 					autocomplete="off"
 					autocapitalize="none"
@@ -145,10 +146,10 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 						</span>
 					) : null}
 					<div class="answer-actions">
-						<button type="submit" disabled={answered !== null}>
+						<button type="submit" class="btn btn-primary" disabled={answered !== null}>
 							{texts.check}
 						</button>
-						<button type="button" class="open-letter" disabled={answered !== null} onClick={openLetter}>
+						<button type="button" class="btn btn-outline-primary" disabled={answered !== null} onClick={openLetter}>
 							{opened.places.length ? texts.openAnother : texts.openFirst}
 						</button>
 					</div>

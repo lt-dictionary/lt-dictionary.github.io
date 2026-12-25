@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { href, html, page } from '../../html/dictionary/html';
 import { menuHead } from '../../shared/menu';
+import { HOME_ICON } from '../../shared/trail';
 
 describe('escaping', () => {
 	test('escapes interpolated text', () => {
@@ -47,14 +48,14 @@ describe('page shell', () => {
 	test('starts the body with a skip link, then the slot planSite fills with the menu, then the trail from the home page through Žodynas to the page itself', () => {
 		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>\n<!--menu-->\n<nav aria-label="Naršymo kelias">/);
 		expect(shell).toContain(
-			'<ol class="crumbs"><li><a href="../../">Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>'
+			`<ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>`
 		);
 		expect(shell).not.toContain('Rodyklė');
 	});
 
 	test('on the index, Žodynas is the current page and Pradžia leads one folder up', () => {
 		const index = page({ path: 'index.html', title: 't', description: 'd', here: 'Žodynas', main: html`` });
-		expect(index).toContain('<ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Žodynas</span></li></ol>');
+		expect(index).toContain(`<ol class="crumbs"><li><a href="../">${HOME_ICON}Pradžia</a></li><li><span aria-current="page">Žodynas</span></li></ol>`);
 	});
 
 	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {

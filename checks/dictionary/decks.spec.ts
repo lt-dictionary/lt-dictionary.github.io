@@ -73,20 +73,19 @@ test.describe('the deck controls of an entry page', () => {
 		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
 		for (const name of ['Pridėti į pratybas', 'Pasirinkti formas', 'Pridėti pasirinktas']) {
 			const button = page.locator('.deck button', { hasText: name });
-			await expect(button.locator('svg.deck-icon[aria-hidden="true"]')).toHaveCount(1);
+			await expect(button.locator('svg.icon[aria-hidden="true"]')).toHaveCount(1);
 			await expect(button).toHaveText(name);
 		}
 	});
 
 	test('the first add ever creates the deck Kaladė with today’s date and makes it current', async ({ page }) => {
 		await openWith(page, null);
-		await expect(page.locator('.deck-line')).toHaveText('Kaladžių dar nėra: pirmas pridėjimas sukurs kaladę.');
 		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
 		const name = `Kaladė ${await today(page)}`;
 		const state = await stored(page);
 		expect(state.decks.map((deck) => deck.name)).toEqual([name]);
 		expect(state.current).toBe(state.decks[0].id);
-		await expect(page.locator('.deck-line')).toHaveText(`Kaladė „${name}“: 14 kortelių`);
+		await expect(bar(page).getByRole('status')).toContainText(name);
 	});
 
 	test('two selected forms go to the current deck and the checkboxes disappear', async ({ page }) => {
@@ -177,12 +176,11 @@ test.describe('the deck controls of an entry page', () => {
 		expect((await stored(page)).decks[0].cards).toEqual([]);
 	});
 
-	test('the current deck line names the deck and its cards and links to the practice app’s deck list', async ({ page, baseURL }) => {
-		await openWith(page, oneDeck([genitivePlural, ...Array.from({ length: 15 }, (_, i) => filler(i))]));
-		const link = page.getByRole('link', { name: 'Kaladė „Gatvė ir kt.“: 16 kortelių' });
-		await expect(link).toBeVisible();
-		const target = await link.evaluate((a) => (a as HTMLAnchorElement).href);
-		expect(target).toBe(new URL('/practice/#/decks', baseURL).href);
+	test('the controls do not name the current deck before an add', async ({ page }) => {
+		await openWith(page, oneDeck([genitivePlural]));
+		await expect(page.getByRole('button', { name: 'Pridėti į pratybas' })).toBeVisible();
+		await expect(page.locator('main')).not.toContainText('Gatvė ir kt.');
+		await expect(page.locator('.deck-line')).toBeEmpty();
 	});
 
 	test('a full deck takes no form and says so', async ({ page }) => {
@@ -463,12 +461,12 @@ test.describe('the bar after adding', () => {
 		await expect(bar(page)).toBeHidden();
 	});
 
-	test('another entry page shows no bar, and its deck line names the deck', async ({ page }) => {
+	test('another entry page shows no bar', async ({ page }) => {
 		await openWith(page, oneDeck([]));
 		await addAll(page).click();
 		await expect(bar(page)).toBeVisible();
 		await page.goto('adjective/aiskus.html');
-		await expect(page.locator('.deck-line')).toHaveText('Kaladė „Gatvė ir kt.“: 14 kortelių');
+		await expect(addAll(page)).toBeVisible();
 		await expect(bar(page)).toBeHidden();
 	});
 
@@ -477,7 +475,7 @@ test.describe('the bar after adding', () => {
 		await addAll(page).click();
 		await page.goto('adjective/aiskus.html');
 		await page.goBack();
-		await expect(page.locator('.deck-line')).toHaveText('Kaladė „Gatvė ir kt.“: 14 kortelių');
+		await expect(addAll(page)).toBeVisible();
 		await expect(bar(page)).toBeHidden();
 	});
 

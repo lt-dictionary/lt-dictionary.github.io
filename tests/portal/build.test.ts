@@ -71,6 +71,11 @@ describe('forwarding a former dictionary address', () => {
 		for (const folder of ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb']) expect(forwarded(`/${folder}/a.html`)).toBe(`/zodynas/${folder}/a.html`);
 	});
 
+	test('the former page of the topics goes to their list on the index, from both of its addresses', () => {
+		for (const path of ['/categories/topic.html', '/zodynas/categories/topic.html']) expect(forwarded(path)).toBe('/zodynas/index.html#topic');
+		expect(forwarded('/zodynas/categories/topic/nera.html')).toBeUndefined();
+	});
+
 	test('another missing address, and a missing page under zodynas/, stay', () => {
 		expect(forwarded('/nera.html')).toBeUndefined();
 		expect(forwarded('/nouns/a.html')).toBeUndefined();

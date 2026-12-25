@@ -2,11 +2,13 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { StoredCard } from '../../../shared/decks/cards';
 import type { Deck } from '../../../shared/decks/store';
+import { PLAY } from '../../../shared/icons';
 import { DECK_LABELS as L } from '../../labels';
 import { passed } from '../../practice/result';
 import { cryptoRandom, type Session, startSession } from '../../practice/session';
 import { ankiFile, ankiFileName, saveFile } from '../anki';
 import { openCard } from '../cards';
+import { Button } from '../../ui/button';
 import { CardText } from './card-text';
 
 type Props = { deck: Deck; session: Session; onShow: (session: Session) => void; onBack: () => void };
@@ -33,8 +35,9 @@ export function Summary({ deck, session, onShow, onBack }: Props) {
 				))}
 			</ul>
 			<p class="actions">
-				<button
-					type="button"
+				<Button
+					kind="filled"
+					icon={PLAY}
 					onClick={() =>
 						onShow(
 							startSession(
@@ -49,18 +52,18 @@ export function Summary({ deck, session, onShow, onBack }: Props) {
 					}
 				>
 					{L.startAgain}
-				</button>
+				</Button>
 				{errors.length ? ' ' : null}
 				{errors.length ? (
-					<button type="button" onClick={() => saveFile(ankiFileName(deck.name), ankiFile(deck.name, errors))}>
+					<Button kind="outlined" onClick={() => saveFile(ankiFileName(deck.name), ankiFile(deck.name, errors))}>
 						{L.exportErrors}
-					</button>
+					</Button>
 				) : null}
 			</p>
 			<p class="actions">
-				<button type="button" onClick={onBack}>
+				<Button kind="outlined" onClick={onBack}>
 					{L.backToDeck}
-				</button>
+				</Button>
 			</p>
 		</>
 	);

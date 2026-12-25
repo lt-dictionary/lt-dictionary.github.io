@@ -29,8 +29,8 @@ function bundles(): { script: string; entry: string; external: string[]; alias: 
 // The public repository lt-dictionary/lt-dictionary.github.io has no packages/ folder and no workspace
 // link to lt-sentence: a bundle that reaches packages/ builds here and fails there.
 describe('every esbuild bundle of the site takes lt-sentence from the dictionary release', () => {
-	test('the package scripts bundle build.ts, budgets.ts and releases.ts', () => {
-		expect(bundles().map((b) => b.entry).sort()).toEqual(['app/scripts/releases.ts', 'build.ts', 'checks/budgets.ts']);
+	test('the package scripts bundle build.ts, budgets.ts, the kit page and releases.ts', () => {
+		expect(bundles().map((b) => b.entry).sort()).toEqual(['app/scripts/releases.ts', 'build.ts', 'checks/budgets.ts', 'checks/kit/page.ts']);
 	});
 
 	test.each(bundles())('$script ($entry) reads no file under packages/', ({ entry, external, alias }) => {

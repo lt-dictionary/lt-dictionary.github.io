@@ -84,19 +84,22 @@ const pageAt = (path: string, from = files) => {
 	return content;
 };
 
-describe('scheme page', () => {
-	test('topics lists Spalvos before Mėnesiai, and Šalys with its count', () => {
-		const topics = pageAt('categories/topic.html');
-		expect(topics).toContain('<h1 id="content" tabindex="-1">Temos</h1>');
-		expect(topics.indexOf('>Spalvos</a>')).toBeGreaterThan(0);
-		expect(topics.indexOf('>Spalvos</a>')).toBeLessThan(topics.indexOf('>Mėnesiai</a>'));
-		expect(topics).toContain('href="../categories/topic/colors.html"');
-		expect(topics).toContain('>Šalys</a> <span class="note">40</span>');
-		expect(topics).toContain('<a href="../index.html">Žodynas</a>');
+describe('the topics on the index', () => {
+	test('lists Spalvos before Mėnesiai under Temos, and Šalys with its count', () => {
+		const index = pageAt('index.html');
+		expect(index).toContain('<h2 id="topic">Temos</h2>');
+		expect(index.indexOf('>Spalvos</a>')).toBeGreaterThan(index.indexOf('<ul class="letters">'));
+		expect(index.indexOf('>Spalvos</a>')).toBeLessThan(index.indexOf('>Mėnesiai</a>'));
+		expect(index).toContain('href="categories/topic/colors.html"');
+		expect(index).toContain('>Šalys</a> <span class="note">40</span>');
 	});
 
-	test('topics does not list Šalys when no country has an entry', () => {
-		expect(pageAt('categories/topic.html', partial.files)).not.toContain('>Šalys<');
+	test('does not list Šalys when no country has an entry', () => {
+		expect(pageAt('index.html', partial.files)).not.toContain('>Šalys<');
+	});
+
+	test('the topics have no page of their own', () => {
+		expect(files.has('categories/topic.html')).toBe(false);
 	});
 });
 
@@ -130,7 +133,7 @@ describe('category pages', () => {
 	test('a category page links back to the index and its scheme', () => {
 		const colors = pageAt('categories/topic/colors.html');
 		expect(colors).toContain('<a href="../../index.html">Žodynas</a>');
-		expect(colors).toContain('<a href="../../categories/topic.html">Temos</a>');
+		expect(colors).toContain('<a href="../../index.html#topic">Temos</a>');
 	});
 
 	test('no page exists for an unpublished category', () => {
@@ -147,11 +150,6 @@ describe('category pages', () => {
 });
 
 describe('links to categories', () => {
-	test('the index links Temos to its scheme page', () => {
-		expect(pageAt('index.html')).toContain('<h2>Naršyti pagal</h2>');
-		expect(pageAt('index.html')).toContain('<a href="categories/topic.html">Temos</a>');
-	});
-
 	test('vyras names Žmonės and Šeima under Temos', () => {
 		expect(pageAt('noun/vyras.html')).toContain(
 			'<p class="categories">Temos: <a href="../categories/topic/people.html">Žmonės</a>, <a href="../categories/topic/family.html">Šeima</a></p>'
@@ -184,9 +182,8 @@ describe('links to categories', () => {
 describe('search engine indexing', () => {
 	const BASE = 'https://example.org/repo/';
 
-	test('the sitemap lists the scheme and published category pages and no unpublished one', () => {
+	test('the sitemap lists the published category pages and no unpublished one', () => {
 		const sitemap = planSite(entries, { css, classification: all, baseUrl: BASE }).get('sitemap.xml')!;
-		expect(sitemap).toContain(`<loc>${BASE}categories/topic.html</loc>`);
 		expect(sitemap).toContain(`<loc>${BASE}categories/topic/colors.html</loc>`);
 		expect(sitemap).toContain(`<loc>${BASE}categories/topic/countries.html</loc>`);
 		const partialSitemap = planSite(partial.entries, { css, classification: partial.all, baseUrl: BASE }).get('sitemap.xml')!;
@@ -198,7 +195,7 @@ describe('search engine indexing', () => {
 		expect(new Set(titles).size).toBe(titles.length);
 	});
 
-	test('following links from the index reaches every published scheme and category page', () => {
+	test('following links from the index reaches every published category page', () => {
 		const seen = new Set<string>();
 		const queue = ['index.html'];
 		while (queue.length) {
@@ -216,7 +213,6 @@ describe('search engine indexing', () => {
 			}
 		}
 		const shown = published(all);
-		expect(seen.has('categories/topic.html')).toBe(true);
 		for (const category of shown.categories) expect(seen.has(`categories/${category.scheme}/${category.id}.html`), category.id).toBe(true);
 	});
 });

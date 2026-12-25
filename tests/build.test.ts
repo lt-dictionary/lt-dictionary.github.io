@@ -65,7 +65,7 @@ describe('the whole site', () => {
 function trailOf(page: string): string[] {
 	const nav = /<nav[^>]* aria-label="Naršymo kelias"><ol class="crumbs">(.*?)<\/ol><\/nav>/.exec(page);
 	if (!nav) return [];
-	return [...nav[1].matchAll(/<li>(?:<a href="([^"]*)">([^<]*)<\/a>|<span aria-current="page">([^<]*)<\/span>)<\/li>/g)].map((m) => (m[3] !== undefined ? m[3] : `${m[2]}→${m[1]}`));
+	return [...nav[1].matchAll(/<li>(?:<a href="([^"]*)">(?:<svg.*?<\/svg>)?([^<]*)<\/a>|<span aria-current="page">([^<]*)<\/span>)<\/li>/g)].map((m) => (m[3] !== undefined ? m[3] : `${m[2]}→${m[1]}`));
 }
 
 describe('the breadcrumb trails', () => {
@@ -74,7 +74,7 @@ describe('the breadcrumb trails', () => {
 		expect(trailOf(files.get('zodynas/index.html')!)).toEqual(['Pradžia→../', 'Žodynas']);
 		expect(trailOf(files.get('zodynas/letters/g.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G']);
 		expect(trailOf(files.get('zodynas/noun/gatve.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G→../letters/g.html', 'gatvė']);
-		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Žodynas→../../index.html', 'Temos→../../categories/topic.html', 'Spalvos']);
+		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Žodynas→../../index.html', 'Temos→../../index.html#topic', 'Spalvos']);
 		expect(trailOf(files.get('zodynas/sakiniai/vaziuoti.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'Sakinių konstruktorius→../sakiniai/index.html', 'važiúoti']);
 		expect(trailOf(files.get('zodynas/cases.html')!)).toEqual(['Pradžia→../', 'Žodynas→index.html', 'Linksniai']);
 	});
@@ -138,6 +138,48 @@ describe('the site menu', () => {
 
 	test('the menu script is written once at the root', () => {
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('menu.js'))).toEqual(['menu.js']);
+	});
+});
+
+describe('the parts of Bootstrap in the stylesheets', () => {
+	const css = (path: string) => sites().withAddress.get(path)!;
+
+	test('the dictionary and the practice app hold its buttons and fields, the home page only its text field', () => {
+		for (const path of ['zodynas/site.css', 'practice/site.css']) for (const rule of ['.btn{', '.form-control{', '.form-select{', '.form-check-input{']) expect(css(path), `${path} ${rule}`).toContain(rule);
+		expect(css('site.css')).toContain('.form-control{');
+		expect(css('site.css')).not.toContain('.btn');
+	});
+
+	test('no stylesheet holds a colour of Bootstrap or a function the target browsers lack', () => {
+		for (const path of ['site.css', 'zodynas/site.css', 'practice/site.css']) {
+			expect(css(path), path).not.toContain('#0d6efd');
+			expect(css(path), path).not.toMatch(/light-dark\(|color-mix\(|oklch\(|@layer/);
+		}
+	});
+});
+
+describe('the notices of third-party code', () => {
+	test.each([
+		['practice/decks.js', /^\/\*! preact 10\.\d+\.\d+ \(MIT\), see \/licenses\.txt \*\/\n/],
+		['site.css', /^\/\*! bootstrap 5\.3\.\d+ \(MIT\), see \/licenses\.txt \*\/\n/],
+		['zodynas/site.css', /^\/\*! bootstrap /],
+		['practice/site.css', /^\/\*! bootstrap /],
+		['404.html', /<style>\/\*! bootstrap 5\.3\.\d+ \(MIT\), see \/licenses\.txt \*\//]
+	])('%s names the packages it holds', (path, expected) => {
+		expect(sites().withAddress.get(path)).toMatch(expected);
+	});
+
+	test('scripts of the project alone carry no notice', () => {
+		for (const path of ['menu.js', 'search.js', 'zodynas/decks.js', 'practice/sentences.js']) expect(sites().withAddress.get(path), path).not.toContain('licenses.txt');
+	});
+
+	test('licenses.txt holds the licence of each package once', () => {
+		const text = sites().withAddress.get('licenses.txt')!;
+		expect(text.match(/^bootstrap 5\.3\.\d+ \(MIT\)$/gm)).toHaveLength(1);
+		expect(text.match(/^preact 10\.\d+\.\d+ \(MIT\)$/gm)).toHaveLength(1);
+		expect(text).toContain('The Bootstrap Authors');
+		expect(text).toContain('Jason Miller');
+		expect(text.match(/Permission is hereby granted, free of charge/g)).toHaveLength(2);
 	});
 });
 

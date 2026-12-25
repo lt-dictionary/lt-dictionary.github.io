@@ -1,0 +1,37 @@
+/* The suggestions of a search field: links on the home page, options of a list in the word search. */
+.suggestions {
+	margin-top: 0.25rem;
+	padding: 0.25rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	max-height: 22rem;
+	overflow-y: auto;
+}
+
+ul.suggestions {
+	margin: 0.25rem 0 0;
+	list-style: none;
+}
+
+.suggestions a,
+.suggestions li {
+	display: block;
+	padding: 0.5rem;
+	border-radius: var(--radius);
+	color: var(--text);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.suggestions a:hover,
+.suggestions li:hover,
+.suggestions [aria-selected='true'] {
+	background: var(--band);
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+.suggestions .pos {
+	color: var(--muted);
+}

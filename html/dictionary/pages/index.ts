@@ -1,4 +1,5 @@
 import { CASES_PAGE } from '../case-links';
+import { categoryPath, type Classification, NO_CLASSIFICATION } from '../categories';
 import { CASE_LABELS, partOfSpeech } from '../labels';
 import { type Crumb, href, html, page, SITE_NAME } from '../html';
 import { entryPath } from './entry';
@@ -30,7 +31,7 @@ export function upper(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function indexPage(letters: Letter[], baseUrl?: string, schemes: Crumb[] = [], builder = false, cases = false): string {
+export function indexPage(letters: Letter[], baseUrl?: string, { schemes, categories }: Classification = NO_CLASSIFICATION, builder = false, cases = false): string {
 	const path = 'index.html';
 	return page({
 		path,
@@ -44,13 +45,16 @@ ${cases ? html`<p><a href="${href(path, CASES_PAGE)}">${CASE_LABELS.title}</a></
 ` : ''}<ul class="letters">${letters.map(
 			(letter) => html`<li><a href="${href(path, letter.path)}">${upper(letter.letter)}</a></li>`
 		)}</ul>
-${
-	schemes.length
-		? html`<h2>Naršyti pagal</h2>
-<ul class="categories-list">${schemes.map((scheme) => html`<li><a href="${href(path, scheme.path)}">${scheme.text}</a></li>`)}</ul>
+${schemes.map(
+			(scheme) => html`<h2 id="${scheme.id}">${scheme.name}</h2>
+<ul class="categories-list">${categories
+				.filter((category) => category.scheme === scheme.id)
+				.map(
+					(category) =>
+						html`<li><a href="${href(path, categoryPath(scheme.id, category.id))}">${category.name}</a> <span class="note">${category.members.length}</span></li>`
+				)}</ul>
 `
-		: ''
-}${
+		)}${
 	builder
 		? html`<h2>Sakiniai</h2>
 <p><a href="${href(path, 'sakiniai/index.html')}">Sakinių konstruktorius</a>: sudarykite sakinį su veiksmažodžiu ir įrašykite praleistą žodį.</p>

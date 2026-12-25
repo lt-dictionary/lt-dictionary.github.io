@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { linksOf, readReleases } from '../../app/releases';
 import { planPractice } from '../../app/site';
 import { menu, menuHead } from '../../shared/menu';
+import { HOME_ICON } from '../../shared/trail';
 import { realDictionary, tempDir } from './helpers';
 
 /** Release 1 as the real dictionary release has it; release 2 with the infinitive of važiuoti changed. */
@@ -78,14 +79,14 @@ describe('the page', () => {
 	test('holds both views hidden until the script of one shows it', () => {
 		expect(html).toContain('<div id="sentences" hidden>');
 		expect(html).toContain('<div id="deck-view" hidden>');
-		expect(html).toMatch(/<section id="decks" class="decks" hidden>/);
+		expect(html).toContain('<div id="deck-page"></div>');
 		expect(html).toContain('<p id="intro">Kaladės laikomos tik šioje naršyklėje.');
 	});
 
 	test('the form names the newest release and lists its verbs, all checked, with 10 exercises chosen', () => {
 		expect(html).toContain('data-release="2"');
 		expect(html).toContain('value="4" checked> <span lang="lt">važiuõti</span>');
-		expect(html).toContain('<input type="radio" name="kiekis" value="10" checked>');
+		expect(html).toContain('type="radio" name="kiekis" value="10" checked>');
 		expect(html).not.toMatch(/value="(5|20)" checked/);
 	});
 
@@ -101,7 +102,7 @@ describe('the page', () => {
 
 	test('shows the site menu after the skip link, then the trail Pradžia / Pratybos before main, which the deck script rewrites by its id', () => {
 		expect(html).toContain(
-			`<a class="skip" href="#content">Pereiti prie turinio</a>\n${menu('../', [])}\n<nav id="trail" aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../">Pradžia</a></li><li><span aria-current="page">Pratybos</span></li></ol></nav>\n<main>`
+			`<a class="skip" href="#content">Pereiti prie turinio</a>\n${menu('../', [])}\n<nav id="trail" aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../">${HOME_ICON}Pradžia</a></li><li><span aria-current="page">Pratybos</span></li></ol></nav>\n<main>`
 		);
 		expect([...html.matchAll(/<nav[^>]* aria-label="([^"]+)"/g)].map((m) => m[1])).toEqual(['Svetainės meniu', 'Naršymo kelias']);
 	});

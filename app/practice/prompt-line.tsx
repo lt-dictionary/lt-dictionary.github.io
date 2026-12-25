@@ -105,7 +105,7 @@ function WordChoices({ segment, texts, onChoose, onClose }: { segment: WordSegme
 		<fieldset id="word-choices" class="word-choices" ref={group} onKeyDown={onKeyDown}>
 			<legend>{texts.chooseWord}</legend>
 			{[...segment.options, RANDOM].map((word) => (
-				<button type="button" key={word} aria-pressed={word === pressed} lang={word === RANDOM ? undefined : texts.lang} onClick={() => onChoose(word)}>
+				<button type="button" class="btn btn-outline-primary" key={word} aria-pressed={word === pressed} lang={word === RANDOM ? undefined : texts.lang} onClick={() => onChoose(word)}>
 					{word === RANDOM ? texts.randomWord : word}
 				</button>
 			))}

@@ -174,7 +174,6 @@ export function casesPage(reference: CaseReference, baseUrl?: string): string {
 		here: CASE_LABELS.title,
 		baseUrl,
 		main: html`<h1 id="content" tabindex="-1">${CASE_LABELS.title}</h1>
-<p>${CASE_LABELS.intro}</p>
 ${overviewTable(reference)}${endingsTable(TABLE_IDS.nouns, CASE_LABELS.nouns, reference, nounColumns(path, reference))}${endingsTable(TABLE_IDS.adjectives, CASE_LABELS.adjectives, reference, adjectiveColumns(path, reference))}${numeralsTable(reference)}`
 	});
 }

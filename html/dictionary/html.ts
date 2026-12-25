@@ -47,8 +47,10 @@ export function rootOf(path: string): string {
 }
 
 /** A relative link from the page at `from` to the site path `to`, each segment percent-encoded. */
+/** `to` may end in a fragment, `index.html#topic`. */
 export function href(from: string, to: string): string {
-	return rootOf(from) + to.split('/').map(encodeURIComponent).join('/');
+	const [path, fragment] = to.split('#');
+	return rootOf(from) + path.split('/').map(encodeURIComponent).join('/') + (fragment ? `#${encodeURIComponent(fragment)}` : '');
 }
 
 export const SITE_NAME = 'Lietuvių kalbos žodynas';

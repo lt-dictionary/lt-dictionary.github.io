@@ -1,0 +1,14 @@
+// The text field alone, for the home page, which has no other control; see controls.scss.
+@import 'bootstrap/scss/functions';
+
+$enable-dark-mode: false;
+$enable-transitions: false;
+$focus-ring-width: 0;
+$input-border-color: var(--line);
+$input-focus-border-color: var(--link);
+
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/forms/form-control';

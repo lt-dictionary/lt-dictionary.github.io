@@ -5,17 +5,20 @@ import { DECK_LABELS as L } from '../../labels';
 import { cryptoRandom, type Mode, type Order, type Session, startSession } from '../../practice/session';
 import { openCard } from '../cards';
 import { sessions } from '../page';
-import { Icon, type IconName } from './icon';
+import { DECK, FLASHCARDS, PLAY, SHUFFLED, WRITE } from '../../../shared/icons';
+import { Button } from '../../ui/button';
+import { Choice } from '../../ui/choice';
+import { Icon } from '../../ui/icon';
 
-function Radios<T extends string>({ name, legend, options, icons, chosen, onChoose }: { name: string; legend: string; options: Record<T, string>; icons?: Record<T, IconName>; chosen: T; onChoose: (value: T) => void }) {
+function Radios<T extends string>({ name, legend, options, icons, chosen, onChoose }: { name: string; legend: string; options: Record<T, string>; icons: Record<T, string>; chosen: T; onChoose: (value: T) => void }) {
 	return (
 		<fieldset>
 			<legend>{legend}</legend>
 			{(Object.keys(options) as T[]).map((value) => (
-				<label key={value}>
-					<input type="radio" name={name} value={value} checked={value === chosen} onChange={() => onChoose(value)} /> {icons ? <Icon name={icons[value]} /> : null}
+				<Choice key={value} type="radio" name={name} value={value} checked={value === chosen} onChange={() => onChoose(value)}>
+					<Icon path={icons[value]} />
 					{options[value]}
-				</label>
+				</Choice>
 			))}
 		</fieldset>
 	);
@@ -34,9 +37,9 @@ export function SessionBlock({ deck, onShow }: { deck: Deck; onShow: (session: S
 				<div class="unfinished">
 					<p>{`${L.unfinished} ${L.remaining} ${unfinished.queue.length} ${L.of} ${unfinished.cards.length}.`}</p>
 					<p class="actions">
-						<button type="button" onClick={() => onShow(unfinished)}>
+						<Button kind="outlined" icon={PLAY} onClick={() => onShow(unfinished)}>
 							{L.resume}
-						</button>
+						</Button>
 					</p>
 				</div>
 			) : null}
@@ -49,9 +52,11 @@ export function SessionBlock({ deck, onShow }: { deck: Deck; onShow: (session: S
 					onShow(startSession(deck.id, keys, known, mode, order, cryptoRandom));
 				}}
 			>
-				<Radios name="mode" legend={L.mode} options={L.modes} icons={{ own: 'write', flashcards: 'flashcards' }} chosen={mode} onChoose={setMode} />
-				<Radios name="order" legend={L.order} options={L.orders} icons={{ shuffled: 'shuffled', deck: 'deck' }} chosen={order} onChoose={setOrder} />
-				<button type="submit">{unfinished ? L.startAgain : L.start}</button>
+				<Radios name="mode" legend={L.mode} options={L.modes} icons={{ own: WRITE, flashcards: FLASHCARDS }} chosen={mode} onChoose={setMode} />
+				<Radios name="order" legend={L.order} options={L.orders} icons={{ shuffled: SHUFFLED, deck: DECK }} chosen={order} onChoose={setOrder} />
+				<Button type="submit" icon={PLAY} kind={unfinished ? 'outlined' : 'filled'}>
+					{unfinished ? L.startAgain : L.start}
+				</Button>
 			</form>
 		</>
 	);

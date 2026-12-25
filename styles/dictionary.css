@@ -1,78 +1,23 @@
+@import 'tokens.css';
+@import 'base.css';
+@import 'components/field.css';
+@import 'components/controls.css';
+@import 'components/crumbs.css';
+@import 'components/icon.css';
 @import 'layout.css';
 @import 'menu.css';
 
-/* Sizes in rem follow the reader's browser font size; colours keep text at 4.5:1 or more and borders and focus rings at 3:1 or more in both schemes. */
 :root {
-	--text: light-dark(#111, #eee);
-	--muted: light-dark(#4a4a4a, #c4c4c4);
-	--background: light-dark(#fff, #121212);
-	--line: light-dark(#767676, #8f8f8f);
-	--link: light-dark(#0645ad, #8ab4f8);
-	--focus: light-dark(#0645ad, #8ab4f8);
-	--band: light-dark(#f2f2f2, #1e1e1e);
 	/* Tints of a table cell by grammatical gender: blue for the masculine, pink for the feminine. */
 	--masculine: light-dark(#e8f0fb, #1b2636);
 	--feminine: light-dark(#fbe9f1, #33202a);
 	/* The plural's shade of each gender: a little stronger, as the singular's and the plural's cells sit side by side. */
 	--masculine-plural: light-dark(#d6e4f7, #24344d);
 	--feminine-plural: light-dark(#f5d6e4, #47293a);
-	color-scheme: light dark;
-}
-
-/* The menu's colour scheme choice sets data-theme on the root; without it the page follows the system. */
-:root[data-theme='light'] {
-	color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-	color-scheme: dark;
-}
-
-html {
-	-webkit-text-size-adjust: 100%;
-	text-size-adjust: 100%;
-}
-
-body {
-	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	font-size: 1rem;
-	line-height: 1.5;
-	color: var(--text);
-	background: var(--background);
-	overflow-wrap: break-word;
-}
-
-a {
-	color: var(--link);
-	text-decoration: underline;
-}
-
-a:focus-visible,
-[tabindex]:focus-visible {
-	outline: 3px solid var(--focus);
-	outline-offset: 2px;
-}
-
-.skip {
-	position: absolute;
-	left: -100vw;
-	top: 0;
-	padding: 0.5rem 1rem;
-	background: var(--background);
-}
-
-.skip:focus {
-	left: 1rem;
 }
 
 h1 {
-	font-size: 2rem;
-	line-height: 1.2;
 	margin: 1rem 0 0.25rem;
-}
-
-h1:focus {
-	outline: none;
 }
 
 /* The stressed form belongs to the heading above it, so it sits as close to it as the heading's own margin. */
@@ -84,34 +29,11 @@ h1:focus {
 h2 {
 	font-size: 1.25rem;
 	margin: 2rem 0 0.5rem;
-	border-bottom: 1px solid var(--line);
+	border-bottom: 1px solid var(--divider);
 }
 
-.note,
-.facts {
+.note {
 	color: var(--muted);
-}
-
-.crumbs {
-	list-style: none;
-	margin: 0;
-	padding: 0.75rem 0;
-}
-
-.crumbs li {
-	display: inline;
-}
-
-.crumbs li + li::before {
-	content: ' / ';
-	color: var(--muted);
-}
-
-/* The current page is plain text, padded as the links are, so every step sits on the same line height. */
-.crumbs a,
-.crumbs [aria-current='page'] {
-	display: inline-block;
-	padding: 0.25rem 0;
 }
 
 .letters {
@@ -133,6 +55,19 @@ h2 {
 	text-align: center;
 	font-size: 1.25rem;
 	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.letters a:hover,
+.letters a:active {
+	color: var(--background);
+	background: var(--link);
+	border-color: var(--link);
+}
+
+.letters a:hover,
+.letters a:focus {
+	text-decoration: none;
 }
 
 .entries {
@@ -182,7 +117,7 @@ h2 {
 .examples li {
 	margin: 0.75rem 0;
 	padding-left: 0.75rem;
-	border-left: 3px solid var(--line);
+	border-left: 3px solid var(--divider);
 }
 
 .table-scroll {
@@ -206,7 +141,7 @@ h3 + .table-scroll {
 
 th,
 td {
-	border: 1px solid var(--line);
+	border: 1px solid var(--divider);
 	padding: 0.25rem 0.5rem;
 	text-align: left;
 	vertical-align: top;
@@ -331,7 +266,6 @@ thead th.feminine.plural {
 .case-table .example {
 	display: block;
 	font-size: 0.875rem;
-	color: var(--muted);
 }
 
 .case-tip {
@@ -342,7 +276,8 @@ thead th.feminine.plural {
 	border: 1px solid var(--line);
 	background: var(--background);
 	color: var(--text);
-	box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
 	font-size: 0.875rem;
 }
 
@@ -352,7 +287,6 @@ thead th.feminine.plural {
 
 .categories {
 	margin: 0.25rem 0 0;
-	color: var(--muted);
 }
 
 .attribution {
@@ -364,6 +298,10 @@ thead th.feminine.plural {
 .categories-list,
 .members {
 	padding-left: 1.25rem;
+}
+
+.categories-list {
+	columns: 14rem;
 }
 
 .categories-list li,
@@ -378,9 +316,8 @@ thead th.feminine.plural {
 .site-footer {
 	margin-top: 3rem;
 	padding-top: 0.5rem;
-	border-top: 1px solid var(--line);
+	border-top: 1px solid var(--divider);
 	font-size: 0.875rem;
-	color: var(--muted);
 }
 
 /* A form that opens the window with an example: the cell's text as it was, with a dotted line under it.
@@ -396,7 +333,6 @@ thead th.feminine.plural {
 	color: inherit;
 	background: none;
 	border: 0;
-	border-radius: 0;
 	cursor: pointer;
 }
 
@@ -410,7 +346,8 @@ thead th.feminine.plural {
 	border: 1px solid var(--line);
 	background: var(--background);
 	color: var(--text);
-	box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
 }
 
 .form-example > *,
@@ -442,33 +379,10 @@ thead th.feminine.plural {
 	display: block;
 }
 
-.form-example select,
-.form-example button {
-	max-width: 100%;
-	padding: 0.375rem 0.5rem;
-	font: inherit;
-	color: var(--text);
-	background: var(--background);
-	border: 1px solid var(--line);
-	border-radius: 0;
-}
-
-.form-example button {
-	cursor: pointer;
-}
-
-.form-button:focus-visible,
-.form-example:focus-visible,
-.form-example select:focus-visible,
-.form-example button:focus-visible {
-	outline: 3px solid var(--focus);
-	outline-offset: 2px;
-}
-
 /* The deck controls an entry page's script adds above its stressed tables. One gap parts the buttons
    of a line and a field from its button, rather than a space, whose width depends on the system font. */
 .deck {
-	--deck-button-gap: 0.25rem;
+	--deck-button-gap: 0.5rem;
 }
 
 .deck-actions {
@@ -477,22 +391,8 @@ thead th.feminine.plural {
 	gap: var(--deck-button-gap);
 }
 
-.deck-actions[hidden] {
-	display: none;
-}
-
 .deck p {
 	margin: 0.5rem 0;
-}
-
-.deck button {
-	padding: 0.375rem 1rem;
-	font: inherit;
-	color: var(--background);
-	background: var(--link);
-	border: 2px solid var(--link);
-	border-radius: 0;
-	cursor: pointer;
 }
 
 .deck fieldset {
@@ -522,7 +422,7 @@ thead th.feminine.plural {
 	margin-bottom: 0;
 }
 
-.deck-phrase-word input[type='text'] {
+.deck-phrase-word .form-control {
 	flex: 1 1 12rem;
 }
 
@@ -531,54 +431,13 @@ thead th.feminine.plural {
 	margin: 0 1rem 0.25rem 0;
 }
 
-.deck input[type='radio'] {
-	width: 1.125rem;
-	height: 1.125rem;
-	margin: 0 0.25rem 0 0;
-	vertical-align: -0.15rem;
-}
-
-.deck-phrase input[type='text'] {
-	box-sizing: border-box;
-	width: 100%;
+.deck-phrase .form-control {
 	max-width: 20rem;
-	padding: 0.375rem 0.5rem;
-	font: inherit;
-	color: var(--text);
-	background: var(--background);
-	border: 1px solid var(--line);
-	border-radius: 0;
-}
-
-.deck-icon {
-	width: 1.125em;
-	height: 1.125em;
-	margin-right: 0.375em;
-	vertical-align: -0.2em;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2.5;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-
-.deck button:focus-visible,
-.deck-phrase input:focus-visible,
-.deck-pick input:focus-visible {
-	outline: 3px solid var(--focus);
-	outline-offset: 2px;
 }
 
 .deck-phrase-message:empty,
 .deck-message:empty {
 	display: none;
-}
-
-.deck-pick input {
-	width: 1.125rem;
-	height: 1.125rem;
-	margin: 0 0.25rem 0 0;
-	vertical-align: -0.15rem;
 }
 
 /* The bar an add shows at the bottom of the screen. The script sets --deck-bar-height from the bar's
@@ -595,10 +454,6 @@ thead th.feminine.plural {
 	border-top: 1px solid var(--line);
 }
 
-.deck-bar[hidden] {
-	display: none;
-}
-
 .deck .deck-bar p {
 	max-width: 40rem;
 	margin: 0 auto;
@@ -606,19 +461,6 @@ thead th.feminine.plural {
 
 .deck .deck-bar .deck-bar-actions {
 	margin-top: 0.5rem;
-}
-
-.deck-bar-study {
-	display: inline-block;
-	padding: 0.375rem 1rem;
-	font-weight: 600;
-	color: var(--link);
-	border: 2px solid var(--link);
-}
-
-.deck-bar-study:focus-visible {
-	outline: 3px solid var(--focus);
-	outline-offset: 2px;
 }
 
 html.deck-bar-open {
@@ -631,4 +473,14 @@ html.deck-bar-open body {
 
 .case-tip .questions {
 	color: var(--muted);
+}
+
+/* The sentence builder's choices and its exercise. */
+.controls .form-select,
+.answer .form-control {
+	max-width: 24rem;
+}
+
+.answer .form-control {
+	margin: 0.25rem 0 0.5rem;
 }

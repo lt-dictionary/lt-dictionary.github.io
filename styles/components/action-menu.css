@@ -1,0 +1,50 @@
+/* A list of actions under its three-dot button, at the right edge of what the actions belong to. */
+.action-menu {
+	position: relative;
+	flex: none;
+}
+
+.action-list {
+	position: absolute;
+	z-index: 1;
+	top: 100%;
+	right: 0;
+	min-width: 12rem;
+	margin: 0.25rem 0 0;
+	padding: 0.25rem;
+	list-style: none;
+	background: var(--background);
+	border: 1px solid var(--divider);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+
+.action {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0 0.5rem;
+	font: inherit;
+	color: var(--text);
+	text-align: left;
+	white-space: nowrap;
+	background: none;
+	border: 0;
+	border-radius: var(--radius);
+	cursor: pointer;
+}
+
+.action .icon {
+	margin-right: 0.625rem;
+}
+
+.action:hover,
+.action:focus-visible {
+	background: var(--band);
+}
+
+.action:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}

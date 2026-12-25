@@ -136,7 +136,6 @@ export function abbreviated(key: string): Html {
 /** The words of the case page and of the case tooltip. */
 export const CASE_LABELS = {
 	title: 'Linksniai',
-	intro: 'Linksnių klausimai, daiktavardžių ir būdvardžių galūnės, skaitvardžiai.',
 	overview: 'Linksniai ir jų klausimai',
 	caseColumn: 'Linksnis',
 	questionsColumn: 'Klausimai',

@@ -1,0 +1,28 @@
+/* The site's design values. Links have no underline, so --link keeps 3:1 or more against --text beside it
+   and 4.5:1 or more against --background, --band and the tints: few blues do both. Text keeps 4.5:1 or more, and --line and --focus 3:1 or more, in both
+   schemes: --line draws the borders of controls. --divider only separates content and may be fainter. */
+:root {
+	--text: light-dark(#111, #f5f5f5);
+	--muted: light-dark(#4a4a4a, #c4c4c4);
+	--background: light-dark(#fff, #121212);
+	--line: light-dark(#767676, #8f8f8f);
+	--divider: light-dark(#dee2e6, #3a3a3a);
+	--link: light-dark(#0b5ccd, #498bf5);
+	--link-strong: light-dark(#08429a, #8ab4f8);
+	--focus: light-dark(#0b5ccd, #498bf5);
+	--band: light-dark(#f2f2f2, #262626);
+	/* The one corner radius of the site: menu items, lists, buttons, fields, checkboxes, marks, boxes. */
+	--radius: 0.375rem;
+	--shadow-small: 0 0.125rem 0.375rem light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
+	--shadow: 0 0.5rem 1rem light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.6));
+	color-scheme: light dark;
+}
+
+/* The menu's colour scheme choice sets data-theme on the root; without it the page follows the system. */
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}

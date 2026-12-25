@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { DECK_LABELS as L } from '../../labels';
 import { acceptAdjective, countText, type SearchRecord, suggest } from '../../search/match';
 import { loadIndex } from '../words';
-import { Icon } from './icon';
+import { FIELD } from '../../../shared/controls';
+import { ADD, CLOSE } from '../../../shared/icons';
+import { Button } from '../../ui/button';
+import { Icon } from '../../ui/icon';
+import { IconButton } from '../../ui/icon-button';
 
 /** The pronouns whose pages give forms by gender, with their base forms; aš, tu, mes and jūs do not agree with a noun. */
 export const PRONOUNS = [
@@ -18,24 +22,27 @@ export const PRONOUNS = [
 /** The six pronouns need no search: a list named `Įvardis`, whose choice adds the pronoun at once. */
 export function PronounSelect({ id, onChoose }: { id: string; onChoose: (entry: string) => void }) {
 	return (
-		<select
-			id={id}
-			class="add-pronoun"
-			aria-label={L.pronoun}
-			onChange={(event) => {
-				const select = event.target as HTMLSelectElement;
-				const entry = select.value;
-				select.value = '';
-				if (entry) onChoose(entry);
-			}}
-		>
-			<option value="">{`+ ${L.pronoun}`}</option>
-			{PRONOUNS.map((pronoun) => (
-				<option key={pronoun.entry} value={pronoun.entry} lang="lt">
-					{pronoun.text}
-				</option>
-			))}
-		</select>
+		<span class="pronoun-select">
+			<Icon path={ADD} />
+			<select
+				id={id}
+				class="add-pronoun"
+				aria-label={L.pronoun}
+				onChange={(event) => {
+					const select = event.target as HTMLSelectElement;
+					const entry = select.value;
+					select.value = '';
+					if (entry) onChoose(entry);
+				}}
+			>
+				<option value="">{L.pronoun}</option>
+				{PRONOUNS.map((pronoun) => (
+					<option key={pronoun.entry} value={pronoun.entry} lang="lt">
+						{pronoun.text}
+					</option>
+				))}
+			</select>
+		</span>
 	);
 }
 
@@ -55,10 +62,9 @@ export function AddWord({ held, id, onChoose }: AddWordProps) {
 	}, [open]);
 	if (!open)
 		return (
-			<button type="button" class="add-word" id={id} ref={button} onClick={() => setOpen(true)}>
-				<Icon name="add" />
+			<Button kind="text" icon={ADD} class="add-word" id={id} innerRef={button} onClick={() => setOpen(true)}>
 				{label}
-			</button>
+			</Button>
 		);
 	return (
 		<WordSearch
@@ -142,6 +148,7 @@ function WordSearch({ held, label, id, onChoose, onClose }: SearchProps) {
 			<input
 				ref={input}
 				id={id}
+				class={FIELD}
 				type="text"
 				role="combobox"
 				aria-label={label}
@@ -156,6 +163,7 @@ function WordSearch({ held, label, id, onChoose, onClose }: SearchProps) {
 				onInput={(event) => update((event.target as HTMLInputElement).value)}
 				onKeyDown={onKeyDown}
 			/>
+			<IconButton icon={CLOSE} label={L.closeSearch} onClick={onClose} />
 			<ul id={listId} role="listbox" aria-label={label} class="suggestions" hidden={!found.length}>
 				{found.map((record, i) => (
 					<li

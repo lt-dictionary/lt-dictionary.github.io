@@ -1,0 +1,148 @@
+/* The three kinds of buttons: filled for the main action of a page, outlined for the others, text for
+   an action inside a line of words. */
+.btn-primary {
+	--bs-btn-color: var(--background);
+	--bs-btn-bg: var(--link);
+	--bs-btn-border-color: var(--link);
+	--bs-btn-hover-color: var(--background);
+	--bs-btn-hover-bg: var(--link-strong);
+	--bs-btn-hover-border-color: var(--link-strong);
+	--bs-btn-active-color: var(--background);
+	--bs-btn-active-bg: var(--link-strong);
+	--bs-btn-active-border-color: var(--link-strong);
+	--bs-btn-disabled-color: var(--background);
+	--bs-btn-disabled-bg: var(--link);
+	--bs-btn-disabled-border-color: var(--link);
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--link);
+	--bs-btn-bg: transparent;
+	--bs-btn-border-color: var(--link);
+	--bs-btn-hover-color: var(--background);
+	--bs-btn-hover-bg: var(--link);
+	--bs-btn-hover-border-color: var(--link);
+	--bs-btn-active-color: var(--background);
+	--bs-btn-active-bg: var(--link-strong);
+	--bs-btn-active-border-color: var(--link-strong);
+	--bs-btn-disabled-color: var(--link);
+	--bs-btn-disabled-bg: transparent;
+	--bs-btn-disabled-border-color: var(--link);
+}
+
+.btn-link {
+	--bs-btn-padding-x: 0.5rem;
+	--bs-btn-hover-bg: var(--band);
+	--bs-btn-active-bg: var(--band);
+	--bs-btn-disabled-color: var(--muted);
+	text-decoration: none;
+}
+
+/* Bootstrap shows a focused button as a pointed-at one, so an outlined button would turn filled. */
+.btn:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.btn:focus-visible:not(:hover):not(:active) {
+	color: var(--bs-btn-color);
+	background-color: var(--bs-btn-bg);
+	border-color: var(--bs-btn-border-color);
+}
+
+/* Buttons side by side. */
+.button-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Only an icon: no fill and no border until pointed at. */
+.icon-button {
+	--bs-btn-color: var(--link);
+	--bs-btn-bg: transparent;
+	--bs-btn-border-color: transparent;
+	--bs-btn-hover-color: var(--link-strong);
+	--bs-btn-hover-bg: var(--band);
+	--bs-btn-hover-border-color: var(--line);
+	--bs-btn-active-color: var(--link-strong);
+	--bs-btn-active-bg: var(--band);
+	--bs-btn-active-border-color: var(--line);
+	--bs-btn-disabled-color: var(--muted);
+	--bs-btn-disabled-border-color: transparent;
+	--bs-btn-padding-x: 0;
+	--bs-btn-padding-y: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+}
+
+.icon-button .icon {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+}
+
+/* A label that holds its checkbox or radio button. The tick and the dot are pictures, which light-dark()
+   cannot choose, so each scheme names its own: dark on the light blue of the dark scheme. */
+:root {
+	--tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+	--dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23121212' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+		--dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23121212'/%3e%3c/svg%3e");
+	}
+}
+
+:root[data-theme='dark'] {
+	--tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23121212' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+	--dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23121212'/%3e%3c/svg%3e");
+}
+
+.choice,
+.form-check-input {
+	cursor: pointer;
+}
+
+.form-check-input {
+	box-sizing: border-box;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0 0.25rem 0 0;
+	vertical-align: -0.25rem;
+}
+
+.form-check-input[type='checkbox'] {
+	border-radius: var(--radius);
+}
+
+.form-check-input:checked[type='checkbox'] {
+	--bs-form-check-bg-image: var(--tick);
+}
+
+.form-check-input:checked[type='radio'] {
+	--bs-form-check-bg-image: var(--dot);
+}
+
+/* As for the text field; a browser that knows :focus-visible shows no outline after a click. */
+.form-check-input:focus {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.form-check-input:focus:not(:focus-visible) {
+	outline: 0;
+}
+
+/* With the reader's own colours forced, a drawn tick may not show against them; the system's own does. */
+@media (forced-colors: active) {
+	.form-check-input {
+		-webkit-appearance: auto;
+		appearance: auto;
+	}
+}

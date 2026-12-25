@@ -11,7 +11,6 @@ export const DECK_LABELS = {
 	markingStress: 'Pažymėti kirtį',
 	noOptions: 'Šių formų variantų sudaryti negalima.',
 	oneSyllable: 'Šios formos turi tik vieną skiemenį.',
-	noDeck: 'Kaladžių dar nėra: pirmas pridėjimas sukurs kaladę.',
 	newer: 'Kaladės išsaugotos naujesne pratybų versija. Atnaujinkite puslapį.',
 	unreadable: 'Kaladžių šioje naršyklėje perskaityti nepavyko.',
 	saveFailed: 'Kaladės išsaugoti nepavyko.',
@@ -44,7 +43,6 @@ export function cards(count: number): string {
 }
 
 export const quoted = (name: string) => `„${name}“`;
-export const deckLine = (name: string, count: number) => `Kaladė ${quoted(name)}: ${cards(count)}`;
 export const added = (count: number, name: string) => `Pridėta ${cards(count)} į kaladę ${quoted(name)}`;
 export const allHeld = (name: string) => `Visos šios formos jau yra kaladėje ${quoted(name)}`;
 export const full = (name: string, limit: number) => `Kaladė ${quoted(name)} pilna: joje gali būti ne daugiau kaip ${cards(limit)}. Nieko nepridėta.`;

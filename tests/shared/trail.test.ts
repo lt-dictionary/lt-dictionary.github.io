@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import { trail } from '../../shared/trail';
+import { HOME_ICON, trail } from '../../shared/trail';
 
 describe('the breadcrumb trail', () => {
 	test('links every step but the last, which is the current page', () => {
 		expect(trail([{ text: 'Pradžia', href: '../../' }, { text: 'Žodynas', href: '../index.html' }, { text: 'G' }])).toBe(
-			'<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../../">Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><span aria-current="page">G</span></li></ol></nav>'
+			`<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><span aria-current="page">G</span></li></ol></nav>`
 		);
 	});
 
 	test('escapes the text and the addresses, so a deck name cannot add markup', () => {
-		const html = trail([{ text: 'Kaladės', href: '#/decks?a="b"&c' }, { text: '<b>A & "B"</b>' }]);
+		const html = trail([{ text: 'Pradžia', href: '../' }, { text: 'Kaladės', href: '#/decks?a="b"&c' }, { text: '<b>A & "B"</b>' }]);
 		expect(html).toContain('<a href="#/decks?a=&quot;b&quot;&amp;c">Kaladės</a>');
 		expect(html).toContain('<span aria-current="page">&lt;b&gt;A &amp; &quot;B&quot;&lt;/b&gt;</span>');
 	});

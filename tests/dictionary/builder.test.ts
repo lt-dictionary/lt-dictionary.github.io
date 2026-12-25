@@ -101,7 +101,7 @@ describe('the builder script', () => {
 	test('takes the engine from sentence/ of the dictionary release it is given', () => {
 		const release = tempDir('website-sentence-');
 		cpSync(join(realDictionary(), 'sentence'), join(release, 'sentence'), { recursive: true });
-		expect(builderScript(release).length).toBeGreaterThan(1000);
+		expect(builderScript(release).code.length).toBeGreaterThan(1000);
 		rmSync(join(release, 'sentence'), { recursive: true });
 		expect(() => builderScript(release)).toThrow();
 	});

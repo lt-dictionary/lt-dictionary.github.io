@@ -10,10 +10,11 @@ import { DECK_LABELS as L } from '../labels';
 import { DECKS_ROUTE, deckIdOf, TRAIL_ID } from '../routes';
 import { type Deck, type Decks, STORAGE_KEY } from '../../shared/decks/store';
 import { trail } from '../../shared/trail';
+import { Message } from '../ui/message';
 import type { OpenCard } from '../practice/exercise';
 import { finished, type Session } from '../practice/session';
 import { openCard } from './cards';
-import { change, load, message, sessions, view } from './page';
+import { change, load, sessions } from './page';
 import { recordResults } from './store';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
 import { DeckList } from './views/deck-list';
@@ -28,6 +29,9 @@ type View =
 	| { kind: 'card'; deck: Deck; card: OpenCard; session: Session; step: number }
 	| { kind: 'summary'; deck: Deck; session: Session };
 
+/** A view and the message above it. */
+type Page = { view: View; message: string };
+
 const heading = document.getElementById(DECK_HEADING) as HTMLElement;
 const intro = document.getElementById('intro') as HTMLElement;
 const listTitle = `${L.title} – lt-dictionary`;
@@ -35,36 +39,38 @@ const listTitle = `${L.title} – lt-dictionary`;
 const homeLink = (document.getElementById(TRAIL_ID) as HTMLElement).querySelector('a') as HTMLAnchorElement;
 const HOME = { text: homeLink.textContent || '', href: homeLink.getAttribute('href') || '' };
 
-function routed(): View {
-	const state = load();
-	if (!state) return { kind: 'none' };
+function routed(): Page {
+	const { state, problem } = load();
+	if (!state) return { view: { kind: 'none' }, message: problem };
 	const id = deckIdOf(location.hash);
-	if (!id) return { kind: 'list', state };
+	if (!id) return { view: { kind: 'list', state }, message: '' };
 	const deck = state.decks.filter((d) => d.id === id)[0];
 	if (!deck) {
 		history.replaceState(null, '', location.pathname + DECKS_ROUTE);
-		return { kind: 'list', state };
+		return { view: { kind: 'list', state }, message: '' };
 	}
-	return { kind: 'deck', deck };
+	return { view: { kind: 'deck', deck }, message: '' };
 }
 
 /** Numbers the cards a session shows, so that each one is a new component with a fresh answer field. */
 let step = 0;
 
 function DecksPage() {
-	const [current, setView] = useState<View>(routed);
+	const [{ view: current, message }, setPage] = useState<Page>(routed);
 	const [focusAfter, setFocusAfter] = useState<string | null>(null);
 	const shown = useRef(current.kind);
 	shown.current = current.kind;
+	const say = (text: string) => setPage((page) => ({ ...page, message: text }));
 
 	useEffect(() => {
 		const onHash = () => {
-			message.textContent = '';
-			setView(routed());
+			setPage(routed());
 			setFocusAfter(DECK_HEADING);
 		};
 		const onStorage = (event: StorageEvent) => {
-			if ((event.key === STORAGE_KEY || event.key === null) && (shown.current === 'none' || shown.current === 'list' || shown.current === 'deck')) setView(routed());
+			if ((event.key !== STORAGE_KEY && event.key !== null) || shown.current === 'card' || shown.current === 'summary') return;
+			const next = routed();
+			setPage((page) => ({ view: next.view, message: next.message || page.message }));
 		};
 		window.addEventListener('hashchange', onHash);
 		window.addEventListener('storage', onStorage);
@@ -90,17 +96,19 @@ function DecksPage() {
 	}, [focusAfter]);
 
 	const act: Act = (edit, focus) => {
-		message.textContent = '';
-		if (!change(edit)) return setView({ kind: 'none' });
-		setView(routed());
+		const { state, problem } = change(edit);
+		if (!state) return setPage({ view: { kind: 'none' }, message: problem });
+		const next = routed();
+		setPage({ view: next.view, message: next.message || problem });
 		if (focus) setFocusAfter(focus);
 	};
 
 	const show = (deck: Deck) => (session: Session) => {
+		const setView = (view: View) => setPage((page) => ({ ...page, view }));
 		if (finished(session)) {
 			sessions.clear(deck.id);
-			change((state) => recordResults(state, deck.id, session.first, today()));
-			return setView({ kind: 'summary', deck, session });
+			const { state, problem } = change((decks) => recordResults(decks, deck.id, session.first, today()));
+			return setPage((page) => ({ view: state ? { kind: 'summary', deck, session } : { kind: 'none' }, message: problem || page.message }));
 		}
 		sessions.save(session);
 		const next = deck.cards.filter((card) => card.key === session.queue[0])[0];
@@ -108,34 +116,42 @@ function DecksPage() {
 		if (!card) {
 			sessions.clear(deck.id);
 			setFocusAfter(DECK_HEADING);
-			return setView(routed());
+			return setPage(routed());
 		}
 		setView({ kind: 'card', deck, card, session, step: ++step });
 	};
 
-	switch (current.kind) {
-		case 'none':
-			return null;
-		case 'list':
-			return <DeckList state={current.state} act={act} focus={setFocusAfter} />;
-		case 'deck':
-			return <DeckView deck={current.deck} act={act} onShow={show(current.deck)} />;
-		case 'card':
-			return <SessionCard key={current.step} card={current.card} session={current.session} onShow={show(current.deck)} />;
-		case 'summary':
-			return <Summary deck={current.deck} session={current.session} onShow={show(current.deck)} onBack={() => {
-						setView(routed());
-						setFocusAfter(DECK_HEADING);
-					}} />;
-	}
+	const back = () => {
+		setPage(routed());
+		setFocusAfter(DECK_HEADING);
+	};
+
+	return (
+		<>
+			<Message text={message} />
+			{current.kind === 'none' ? null : (
+				<section id="decks" class="decks">
+					{current.kind === 'list' ? (
+						<DeckList state={current.state} act={act} focus={setFocusAfter} />
+					) : current.kind === 'deck' ? (
+						<DeckView deck={current.deck} act={act} say={say} onShow={show(current.deck)} />
+					) : current.kind === 'card' ? (
+						<SessionCard key={current.step} card={current.card} session={current.session} onShow={show(current.deck)} />
+					) : (
+						<Summary deck={current.deck} session={current.session} onShow={show(current.deck)} onBack={back} />
+					)}
+				</section>
+			)}
+		</>
+	);
 }
 
-function DeckView({ deck, act, onShow }: { deck: Deck; act: Act; onShow: (session: Session) => void }) {
+function DeckView({ deck, act, say, onShow }: { deck: Deck; act: Act; say: (text: string) => void; onShow: (session: Session) => void }) {
 	return (
 		<>
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
 			{deck.cards.some(openCard) ? <SessionBlock key={deck.id} deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
-			<DeckCards deck={deck} act={act} say={(text) => (message.textContent = text)} />
+			<DeckCards deck={deck} act={act} say={say} />
 			<p class="actions">
 				<a href={DECKS_ROUTE}>{L.allDecks}</a>
 			</p>
@@ -145,4 +161,4 @@ function DeckView({ deck, act, onShow }: { deck: Deck; act: Act; onShow: (sessio
 
 (document.getElementById('no-script') as HTMLElement).hidden = true;
 (document.getElementById('deck-view') as HTMLElement).hidden = false;
-render(<DecksPage />, view);
+render(<DecksPage />, document.getElementById('deck-page') as HTMLElement);

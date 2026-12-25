@@ -1,0 +1,9 @@
+.current-mark,
+.mark {
+	border-radius: var(--radius);
+	display: inline-block;
+	padding: 0 0.375rem;
+	font-size: 0.875rem;
+	font-weight: normal;
+	border: 1px solid currentColor;
+}

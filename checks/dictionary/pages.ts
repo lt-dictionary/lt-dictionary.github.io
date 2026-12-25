@@ -10,7 +10,6 @@ export const CHECKED_PAGES = [
 	'participle/uzdarytas.html',
 	'verb/ryskinti.html',
 	'verb/aplankyti.html',
-	'categories/topic.html',
 	'categories/topic/months.html',
 	'sakiniai/vaziuoti.html'
 ];

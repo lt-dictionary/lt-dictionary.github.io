@@ -46,8 +46,9 @@ export function published({ schemes, categories }: Classification): Classificati
 	return { schemes: schemes.filter((scheme) => shown.some((category) => category.scheme === scheme.id)), categories: shown };
 }
 
+/** The place on the index that lists the scheme's categories. */
 export function schemePath(scheme: string): string {
-	return `categories/${scheme}.html`;
+	return `index.html#${scheme}`;
 }
 
 export function categoryPath(scheme: string, id: string): string {

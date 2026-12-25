@@ -20,8 +20,8 @@ const settled = async (page: Page) => {
 	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 };
 
-const violationsOf = async (page: Page) =>
-	(await settled(page), await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+const violationsOf = async (page: Page, covered: string[] = []) =>
+	(await settled(page), await covered.reduce((axe, part) => axe.exclude(part), new AxeBuilder({ page })).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 
 for (const path of PAGES) {
 	test.describe(`the menu on /${path}`, () => {
@@ -97,7 +97,8 @@ for (const path of PAGES) {
 				await page.goto(path);
 				await summary(page, 'Meniu').click();
 				await summary(page, 'Pratybos').click();
-				expect(await violationsOf(page), `${scheme}, narrow panel open`).toEqual([]);
+				// The panel lies over the page: a link half under it would count as a target too small.
+				expect(await violationsOf(page, ['main']), `${scheme}, narrow panel open`).toEqual([]);
 			}
 		});
 	});
@@ -303,4 +304,75 @@ test.describe('the lists’ motion', () => {
 		await summary(page, 'Žodynas').click();
 		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeHidden({ timeout: 50 });
 	});
+});
+
+test('an open list lies above the page with rounded corners and a shadow, and marks the item pointed at', async ({ page }) => {
+	await page.goto('zodynas/noun/gatve.html');
+	await summary(page, 'Žodynas').click();
+	const link = menu(page).getByRole('link', { name: 'Visas žodynas' });
+	const style = (el: Element) => {
+		const { boxShadow, borderTopLeftRadius, backgroundColor, textDecorationLine } = getComputedStyle(el);
+		return { shadow: boxShadow !== 'none', rounded: parseFloat(borderTopLeftRadius) > 0, backgroundColor, textDecorationLine };
+	};
+	expect(await list(page, 'Žodynas').locator('> ul').evaluate(style)).toMatchObject({ shadow: true, rounded: true });
+	const before = await link.evaluate(style);
+	await link.hover();
+	const after = await link.evaluate(style);
+	expect(after.backgroundColor).not.toBe(before.backgroundColor);
+	expect(after.textDecorationLine).toBe('none');
+});
+
+test('the bar casts a shadow on the page', async ({ page }) => {
+	await page.goto('');
+	await expect(header(page)).not.toHaveCSS('box-shadow', 'none');
+});
+
+test('in the narrow panel a list opens in place without a shadow', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.goto('');
+	await summary(page, 'Meniu').click();
+	await summary(page, 'Žodynas').click();
+	const opened = list(page, 'Žodynas').locator('> ul');
+	await expect(opened).toBeVisible();
+	expect(await opened.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, position: getComputedStyle(el).position }))).toEqual({ shadow: 'none', position: 'static' });
+});
+
+test('an item pointed at touches neither the edges of the bar nor those of its list', async ({ page }) => {
+	await page.goto('zodynas/index.html');
+	const item = summary(page, 'Žodynas');
+	await item.hover();
+	const bar = (await header(page).boundingBox())!;
+	const box = (await item.boundingBox())!;
+	expect(box.y - bar.y).toBeGreaterThanOrEqual(5);
+	expect(bar.y + bar.height - box.y - box.height).toBeGreaterThanOrEqual(5);
+	expect(await item.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(0);
+
+	await item.click();
+	const opened = page.locator('.menu-links > li > .menu-list[open] > ul');
+	// The list drops into place.
+	await expect.poll(async () => (await opened.boundingBox())!.y).toBeGreaterThan(bar.y + bar.height);
+	const list = (await opened.boundingBox())!;
+	const link = (await menu(page).getByRole('link', { name: 'Visas žodynas' }).boundingBox())!;
+	expect(link.x - list.x).toBeGreaterThanOrEqual(4);
+	expect(list.x + list.width - link.x - link.width).toBeGreaterThanOrEqual(4);
+});
+
+test('the items of a list keep the same distance to each of its sides, in a nested list too', async ({ page }) => {
+	await page.goto('zodynas/index.html');
+	/** From the outer sides of the first and the last item to the inner sides of the list. */
+	const gaps = (name: string) =>
+		list(page, name)
+			.locator('> ul')
+			.evaluate((ul) => {
+				const items = Array.from(ul.children, (item) => item.getBoundingClientRect());
+				const box = ul.getBoundingClientRect();
+				const { borderTopWidth } = getComputedStyle(ul);
+				const [first, last] = [items[0], items[items.length - 1]];
+				return [first.top - box.top, first.left - box.left, box.right - first.right, box.bottom - last.bottom].map((gap) => Math.round(gap - parseFloat(borderTopWidth)));
+			});
+	await summary(page, 'Pratybos').click();
+	await expect.poll(() => gaps('Pratybos')).toEqual([4, 4, 4, 4]);
+	await summary(page, 'Žodynas').click();
+	await summary(page, 'Temos').click();
+	await expect.poll(() => gaps('Temos')).toEqual([4, 4, 4, 4]);
 });

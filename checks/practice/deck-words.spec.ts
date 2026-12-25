@@ -227,7 +227,7 @@ test.describe('searching for a word', () => {
 		await openDeck(page, [gatve('plural.genitive')]);
 		const requests: string[] = [];
 		page.on('request', (request) => requests.push(request.url()));
-		await expect(page.getByRole('combobox', { name: 'Įvardis' }).locator('option')).toHaveText(['+ Įvardis', 'jìs', 'kìtas', 'kurìs', 'pàts', 'šìs', 'tàs']);
+		await expect(page.getByRole('combobox', { name: 'Įvardis' }).locator('option')).toHaveText(['Įvardis', 'jìs', 'kìtas', 'kurìs', 'pàts', 'šìs', 'tàs']);
 		expect(requests).toEqual([]);
 	});
 
@@ -256,6 +256,17 @@ test.describe('searching for a word', () => {
 		await field.press('Enter');
 		await expect(field).toHaveCount(0);
 		await expect(answers(page)).toHaveText(['naujų̃ gãtvių']);
+	});
+
+	test('the cross closes the field, adds nothing and returns the focus to Būdvardis ar dalyvis', async ({ page }) => {
+		const cards = [gatve('plural.genitive')];
+		await openDeck(page, cards);
+		await page.getByRole('button', { name: 'Būdvardis ar dalyvis' }).click();
+		await page.getByRole('combobox', { name: 'Būdvardis ar dalyvis' }).fill('nam');
+		await page.getByRole('button', { name: 'Uždaryti paiešką' }).click();
+		await expect(page.getByRole('combobox', { name: 'Būdvardis ar dalyvis' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Būdvardis ar dalyvis' })).toBeFocused();
+		expect(await storedCards(page)).toEqual(cards);
 	});
 
 	test('Escape closes the field, adds nothing and returns the focus to Būdvardis ar dalyvis', async ({ page }) => {
@@ -318,6 +329,30 @@ for (const scheme of ['light', 'dark'] as const) {
 		expect(await violations()).toEqual([]);
 	});
 }
+
+for (const width of [320, 360])
+	test(`at ${width} CSS pixels every remove button is whole on the screen without scrolling the table, in a table wide with words too`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 640 });
+		await openDeck(page, [gatve('singular.vocative'), gatve('plural.genitive'), gatve('plural.accusative')]);
+		const box = page.getByRole('region', { name: 'Kortelės: gãtvė' });
+		const look = async () => {
+			const buttons = box.getByRole('button', { name: /^Pašalinti: .*\(/ });
+			await expect(buttons).toHaveCount(3);
+			const edge = (await box.boundingBox())!;
+			for (const remove of await buttons.all()) {
+				const button = (await remove.boundingBox())!;
+				expect(button.x + button.width).toBeLessThanOrEqual(edge.x + edge.width);
+				// Fails when another cell lies over the button.
+				await remove.click({ trial: true });
+			}
+			expect(await box.evaluate((el) => el.scrollLeft)).toBe(0);
+		};
+		await look();
+		await page.getByRole('checkbox', { name: 'Keisti visas korteles kartu' }).uncheck();
+		await expect(box.getByRole('button', { name: 'Būdvardis ar dalyvis' })).toHaveCount(3);
+		expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+		await look();
+	});
 
 test('at a viewport 320 CSS pixels wide, the words and an open search do not make the page scroll sideways', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 568 });

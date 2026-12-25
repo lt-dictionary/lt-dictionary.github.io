@@ -13,8 +13,11 @@ import { type Group, groupsOf, idOf, typedCards } from '../groups';
 import { cardWords, commonWords, isPronoun, isVocative, joinWords, MAX_ADJECTIVES, rebuild, replaceCards, setCards, type Word } from '../phrase';
 import { removeCard } from '../store';
 import { cellsOf, loadWords } from '../words';
+import { TRASH } from '../../../shared/icons';
+import { Button } from '../../ui/button';
+import { Choice } from '../../ui/choice';
+import { IconButton } from '../../ui/icon-button';
 import { Mark } from './card-text';
-import { IconButton } from './icon-button';
 import { AddWord, PronounSelect } from './word-search';
 
 /** Applies a change to the stored decks, redraws the page and, when given, focuses the element with that id. */
@@ -175,9 +178,9 @@ function UnknownCards({ cards, remove }: { cards: StoredCard[]; remove: (card: S
 					return (
 						<li key={card.key}>
 							<code>{card.key}</code>
-							<button type="button" id={removeId(card)} aria-label={`${L.remove}: ${card.key}`} onClick={() => remove(card, next ? removeId(next) : DECK_HEADING)}>
+							<Button kind="outlined" id={removeId(card)} aria-label={`${L.remove}: ${card.key}`} onClick={() => remove(card, next ? removeId(next) : DECK_HEADING)}>
 								{L.remove}
-							</button>
+							</Button>
 						</li>
 					);
 				})}
@@ -225,9 +228,9 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 			</div>
 			{editing ? (
 				<p class="together">
-					<label>
-						<input type="checkbox" id={togetherId(group)} checked={!!together} onChange={(event) => check((event.target as HTMLInputElement).checked)} /> {L.together}
-					</label>
+					<Choice type="checkbox" id={togetherId(group)} checked={!!together} onChange={(event) => check(event.currentTarget.checked)}>
+						{L.together}
+					</Choice>
 				</p>
 			) : null}
 			{editing?.joining ? <JoinConfirm group={group} confirm={confirmJoin} cancel={cancelJoin} /> : null}
@@ -292,7 +295,7 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 									</td>
 									<td>
 										<div class="cell">
-											<IconButton icon="remove" id={removeId(card)} label={`${L.remove}: ${answer.join(', ')} (${note ? `${label}, ${lowerFirst(note)}` : label})`} onClick={() => remove(card, focusAfter)} />
+											<IconButton icon={TRASH} id={removeId(card)} label={`${L.remove}: ${answer.join(', ')} (${note ? `${label}, ${lowerFirst(note)}` : label})`} onClick={() => remove(card, focusAfter)} />
 										</div>
 									</td>
 								</tr>
@@ -325,7 +328,7 @@ function Words({ scope, words, pronounSlot, onChange }: WordsProps) {
 			<span lang="lt">{word.shown}</span>
 			{onChange ? (
 				<IconButton
-					icon="remove"
+					icon={TRASH}
 					id={dropId(scope, word.entry)}
 					label={`${L.removeWord}: ${word.shown}`}
 					onClick={() => onChange(held.filter((entry) => entry !== word.entry), (next) => addId(next, isPronoun(word.entry) ? 'pronoun' : 'adjective'))}
@@ -368,13 +371,13 @@ function JoinConfirm({ group, confirm, cancel }: { group: Group; confirm: () => 
 				{join.lost.length && join.gone ? ' ' : null}
 				{join.gone ? `${L.dropCards} ${join.gone}.` : null}
 			</p>
-			<p class="actions">
-				<button type="button" ref={button} onClick={confirm}>
+			<p class="button-row">
+				<Button kind="filled" innerRef={button} onClick={confirm}>
 					{L.join}
-				</button>{' '}
-				<button type="button" onClick={cancel}>
+				</Button>
+				<Button kind="outlined" onClick={cancel}>
 					{L.cancel}
-				</button>
+				</Button>
 			</p>
 		</div>
 	);

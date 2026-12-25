@@ -1,0 +1,30 @@
+/* The site's tokens for the properties the parts of Bootstrap read, and its text field. */
+:root {
+	--bs-body-color: var(--text);
+	--bs-body-bg: var(--background);
+	--bs-secondary-color: var(--muted);
+	--bs-secondary-bg: var(--band);
+	--bs-tertiary-bg: var(--band);
+	--bs-link-color: var(--link);
+	--bs-link-hover-color: var(--link-strong);
+	--bs-border-width: 1px;
+	--bs-border-radius: var(--radius);
+	--bs-border-radius-sm: var(--radius);
+	--bs-border-radius-lg: var(--radius);
+}
+
+/* Bootstrap leaves this to its reset, which the site does not take. */
+.form-control,
+.form-select {
+	box-sizing: border-box;
+	max-width: 100%;
+	font-family: inherit;
+}
+
+/* On :focus, since Bootstrap takes the outline away there: a browser without :focus-visible would skip
+   a rule that names it and show no focus at all. */
+.form-control:focus,
+.form-select:focus {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}

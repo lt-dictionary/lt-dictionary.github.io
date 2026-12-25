@@ -6,6 +6,7 @@
 import { check, type Exercise, type ExerciseTypeId, exerciseText, parseSessionId, type Session, sessionExercise, sessionId, type SessionVerb, type Token } from 'lt-sentence';
 
 import { LABELS } from '../labels';
+import { button, FIELD } from '../../shared/controls';
 import { rangeSelect } from '../../shared/range-select';
 import { sessionHref, sessionIdOf } from '../routes';
 import { answerTokens, formsOf, type ReleaseIndex, type SentenceFile } from './data';
@@ -137,12 +138,14 @@ function showExercise(loaded: Loaded, progress: Progress): void {
 	}
 	const exercise: Exercise = made.exercise;
 	const heading = element('h2', { tabindex: '-1' }, `${k + 1} ${LABELS.of} ${loaded.session.count}`);
-	const input = element('input', { id: 'atsakymas', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', lang: 'lt' });
-	const button = element('button', { type: 'submit' }, LABELS.check);
-	const answerForm = element('form', { class: 'answer-form' }, element('label', { for: 'atsakymas' }, LABELS.prompts[exercise.type]), input, button);
+	const input = element('input', { id: 'atsakymas', class: FIELD, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', lang: 'lt' });
+	const submit = button('filled', LABELS.check, { type: 'submit' });
+	const answerForm = element('form', { class: 'answer-form' }, element('label', { for: 'atsakymas' }, LABELS.prompts[exercise.type]), input, submit);
 	const result = element('p', { class: 'result', role: 'status', 'aria-live': 'polite' });
 	const last = k + 1 === loaded.session.count;
-	const next = element('button', { type: 'button', class: 'next', hidden: '' }, last ? LABELS.finish : LABELS.next);
+	const next = button('filled', last ? LABELS.finish : LABELS.next);
+	next.classList.add('next');
+	next.hidden = true;
 
 	answerForm.addEventListener('submit', (event) => {
 		event.preventDefault();
@@ -151,7 +154,7 @@ function showExercise(loaded: Loaded, progress: Progress): void {
 		progress.answers.push({ given: input.value, right, answeredAt: today() });
 		store.save(loaded.id, progress);
 		input.readOnly = true;
-		button.disabled = true;
+		submit.disabled = true;
 		result.className = `result ${right ? 'right' : 'wrong'}`;
 		result.textContent = '';
 		result.appendChild(document.createTextNode(right ? `${LABELS.right} ` : `${LABELS.wrong} `));

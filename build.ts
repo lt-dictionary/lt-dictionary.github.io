@@ -10,9 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import browserslist from 'browserslist';
 import { buildSync } from 'esbuild';
-import { browserslistToTargets, bundle } from 'lightningcss';
 
 import { linksOf, readReleases } from './app/releases';
 import { planPractice } from './app/site';
@@ -20,12 +18,11 @@ import { categoryPath, type Classification, published } from './html/dictionary/
 import { readCases, readReleases as readDictionary, readSentences } from './html/dictionary/release';
 import { planSite } from './html/dictionary/site';
 import { planPortal } from './html/portal/site';
+import { type Asset, asset, buildCss, SITE_DIR } from './shared/assets';
+import { LICENSES_PATH, licensesText, type ThirdParty } from './shared/licenses';
 import { LOGO_PATH, type MenuTopic, MENU_SCRIPT_PATH } from './shared/menu';
 import { versionAssets } from './shared/versions';
 import { megabytes, writeSite } from './shared/write';
-
-/** This file runs from site/ under the tests and from site/.tmp/ as the bundle `npm run build` makes. */
-const SITE_DIR = [import.meta.dirname, resolve(import.meta.dirname, '..')].find((dir) => existsSync(join(dir, 'html')))!;
 
 /** Where each part of the site is served, relative to the site's root. */
 export const DICTIONARY_DIR = 'zodynas/';
@@ -41,14 +38,8 @@ export function menuTopics(classification: Classification): MenuTopic[] {
 		.map((category) => ({ name: category.name, path: DICTIONARY_DIR + categoryPath(category.scheme, category.id) }));
 }
 
-/** A stylesheet of `styles/` with its imports inlined, prefixed and lowered for the browsers `package.json` declares, and minified. */
-export function buildCss(name: string): string {
-	const targets = browserslistToTargets(browserslist(undefined, { path: SITE_DIR }));
-	return bundle({ filename: join(SITE_DIR, 'styles', name), minify: true, targets }).code.toString();
-}
-
 /** A browser script in ECMAScript 2017, as a module or as a classic script (`iife`); `dictionaryDir` gives `lt-sentence` from `sentence/` of that release. */
-export function buildScript(entry: string, dictionaryDir?: string, format: 'esm' | 'iife' = 'esm'): string {
+export function buildScript(entry: string, dictionaryDir?: string, format: 'esm' | 'iife' = 'esm'): Asset {
 	const result = buildSync({
 		entryPoints: [join(SITE_DIR, entry)],
 		alias: dictionaryDir ? { 'lt-sentence': join(dictionaryDir, 'sentence/index.ts') } : {},
@@ -59,10 +50,15 @@ export function buildScript(entry: string, dictionaryDir?: string, format: 'esm'
 		jsx: 'automatic',
 		jsxImportSource: 'preact',
 		write: false,
+		metafile: true,
 		logLevel: 'warning'
 	});
 	// write: false always returns the output in memory.
-	return result.outputFiles![0].text;
+	const [output] = Object.values(result.metafile!.outputs);
+	return asset(
+		result.outputFiles![0].text,
+		Object.keys(output.inputs).filter((path) => output.inputs[path].bytesInOutput > 0)
+	);
 }
 
 /**
@@ -82,6 +78,12 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 		for (const [path, content] of part) files.set(prefix + path, content);
 	};
 
+	const packages: ThirdParty[] = [];
+	const codeOf = (built: Asset) => {
+		packages.push(...built.packages);
+		return built.code;
+	};
+
 	const { entries, classification } = readDictionary(dictionary, categories);
 	const topics = menuTopics(classification);
 
@@ -89,9 +91,9 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 		'',
 		planPortal({
 			topics,
-			css: buildCss('portal.css'),
-			script: buildScript('html/portal/search.ts'),
-			sessionsScript: buildScript('html/portal/sessions.ts'),
+			css: codeOf(buildCss('portal.css', 'field.scss')),
+			script: codeOf(buildScript('html/portal/search.ts')),
+			sessionsScript: codeOf(buildScript('html/portal/sessions.ts')),
 			baseUrl: base
 		})
 	);
@@ -100,16 +102,16 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	add(
 		DICTIONARY_DIR,
 		planSite(entries, {
-			css: buildCss('dictionary.css'),
+			css: codeOf(buildCss('dictionary.css', 'controls.scss')),
 			baseUrl: base && base + DICTIONARY_DIR,
 			classification,
 			topics,
 			sentences,
-			builderScript: sentences.length ? builderScript(dictionary) : undefined,
-			deckScript: buildScript('html/dictionary/deck/script.ts'),
+			builderScript: sentences.length ? codeOf(builderScript(dictionary)) : undefined,
+			deckScript: codeOf(buildScript('html/dictionary/deck/script.ts')),
 			cases: readCases(dictionary),
-			casesScript: buildScript('html/dictionary/cases/tooltip.ts'),
-			examplesScript: buildScript('html/dictionary/examples/script.ts', dictionary)
+			casesScript: codeOf(buildScript('html/dictionary/cases/tooltip.ts')),
+			examplesScript: codeOf(buildScript('html/dictionary/examples/script.ts', dictionary))
 		})
 	);
 
@@ -117,10 +119,10 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	add(
 		PRACTICE_DIR,
 		planPractice({
-			css: buildCss('practice.css'),
-			startScript: buildScript('app/start.ts'),
-			script: buildScript('app/sentences/main.ts', dictionary),
-			deckScript: buildScript('app/decks/main.tsx', dictionary),
+			css: codeOf(buildCss('practice.css', 'controls.scss')),
+			startScript: codeOf(buildScript('app/start.ts')),
+			script: codeOf(buildScript('app/sentences/main.ts', dictionary)),
+			deckScript: codeOf(buildScript('app/decks/main.tsx', dictionary)),
 			releases,
 			links: linksOf(releases, dictionary),
 			topics,
@@ -128,7 +130,8 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 		})
 	);
 	files.set(LOGO_PATH, readFileSync(join(SITE_DIR, 'shared/logo.svg'), 'utf8'));
-	files.set(MENU_SCRIPT_PATH, buildScript('shared/menu-script.ts'));
+	files.set(MENU_SCRIPT_PATH, codeOf(buildScript('shared/menu-script.ts')));
+	files.set(LICENSES_PATH, licensesText(packages));
 	return versionAssets(files);
 }
 

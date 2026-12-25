@@ -1,15 +1,18 @@
 import { useState } from 'preact/hooks';
 
+import { FIELD } from '../../../shared/controls';
 import { type Deck, type Decks, defaultDeckName } from '../../../shared/decks/store';
+import { CHECK_MARK, DOWNLOAD, TRASH, WRITE } from '../../../shared/icons';
 import { deckHref } from '../../routes';
 import { today } from '../../sentences/progress';
-import { cardCount, confirmDelete, DECK_LABELS as L, willDelete } from '../../labels';
+import { cardCount, confirmDelete, deckActions, DECK_LABELS as L, willDelete } from '../../labels';
 import { ankiFile, ankiFileName, saveFile } from '../anki';
 import { openCard } from '../cards';
 import { sessions } from '../page';
 import { createDeck, deckDroppedByNew, deleteDeck, randomId, renameDeck, setCurrent } from '../store';
+import { type Action, ActionMenu } from '../../ui/action-menu';
+import { Button } from '../../ui/button';
 import type { Act } from './deck-cards';
-import { Icon } from './icon';
 
 type Editing = { deck: string; kind: 'rename' | 'delete' };
 
@@ -28,8 +31,8 @@ export function DeckList({ state, act, focus }: ListProps) {
 	return (
 		<>
 			<p class="actions">
-				<button
-					type="button"
+				<Button
+					kind="filled"
 					onClick={() => {
 						if (!deckDroppedByNew(state)) return addDeck();
 						setConfirmingNew(true);
@@ -37,18 +40,18 @@ export function DeckList({ state, act, focus }: ListProps) {
 					}}
 				>
 					{L.newDeck}
-				</button>
+				</Button>
 			</p>
 			{dropped ? (
 				<div class="confirm" role="group" aria-labelledby="confirm-new-text">
 					<p id="confirm-new-text">{willDelete(dropped.name)}</p>
-					<p class="actions">
-						<button type="button" id="confirm-new" onClick={addDeck}>
+					<p class="button-row">
+						<Button kind="filled" id="confirm-new" onClick={addDeck}>
 							{L.create}
-						</button>{' '}
-						<button type="button" onClick={() => setConfirmingNew(false)}>
+						</Button>
+						<Button kind="outlined" onClick={() => setConfirmingNew(false)}>
 							{L.cancel}
-						</button>
+						</Button>
 					</p>
 				</div>
 			) : null}
@@ -79,33 +82,25 @@ function DeckItem({ deck, current, editing, setEditing, act, focus }: ItemProps)
 		setEditing(null);
 		focus(headingId);
 	};
+	const actions: Action[] = [
+		...(current ? [] : [{ text: L.makeCurrent, icon: CHECK_MARK, onChoose: () => act((s) => setCurrent(s, deck.id), headingId) }]),
+		{ text: L.rename, icon: WRITE, onChoose: () => edit('rename', `rename-${deck.id}`) },
+		...(deck.cards.some(openCard) ? [{ text: L.export, icon: DOWNLOAD, onChoose: () => saveFile(ankiFileName(deck.name), ankiFile(deck.name, deck.cards)) }] : []),
+		{ text: L.delete, icon: TRASH, onChoose: () => edit('delete', `delete-${deck.id}`) }
+	];
 	return (
 		<article class="deck-item" aria-labelledby={headingId}>
-			<h2 id={headingId} tabIndex={-1}>
-				<a href={deckHref(deck.id)}>{deck.name}</a>
-				{current ? ' ' : null}
-				{current ? <span class="current-mark">{L.current}</span> : null}
-			</h2>
-			<p class="meta">{`${cardCount(deck.cards.length)} · ${L.updated} ${deck.updatedAt}`}</p>
-			<p class="deck-buttons">
-				{current ? null : (
-					<button type="button" onClick={() => act((s) => setCurrent(s, deck.id), headingId)}>
-						{L.makeCurrent}
-					</button>
-				)}
-				<button type="button" onClick={() => edit('rename', `rename-${deck.id}`)}>
-					{L.rename}
-				</button>
-				{deck.cards.some(openCard) ? (
-					<button type="button" onClick={() => saveFile(ankiFileName(deck.name), ankiFile(deck.name, deck.cards))}>
-						{L.export}
-					</button>
-				) : null}
-				<button type="button" onClick={() => edit('delete', `delete-${deck.id}`)}>
-					<Icon name="remove" />
-					{L.delete}
-				</button>
-			</p>
+			<div class="deck-head">
+				<div>
+					<h2 id={headingId} tabIndex={-1}>
+						<a href={deckHref(deck.id)}>{deck.name}</a>
+						{current ? ' ' : null}
+						{current ? <span class="current-mark">{L.current}</span> : null}
+					</h2>
+					<p class="meta">{`${cardCount(deck.cards.length)} · ${L.updated} ${deck.updatedAt}`}</p>
+				</div>
+				<ActionMenu label={deckActions(deck.name)} actions={actions} />
+			</div>
 			{editing === 'rename' ? (
 				<RenameForm
 					deck={deck}
@@ -118,9 +113,10 @@ function DeckItem({ deck, current, editing, setEditing, act, focus }: ItemProps)
 			) : editing === 'delete' ? (
 				<div class="confirm" role="group" aria-labelledby={`delete-text-${deck.id}`}>
 					<p id={`delete-text-${deck.id}`}>{confirmDelete(deck.name)}</p>
-					<p class="actions">
-						<button
-							type="button"
+					<p class="button-row">
+						<Button
+							kind="filled"
+							icon={TRASH}
 							id={`delete-${deck.id}`}
 							onClick={() => {
 								setEditing(null);
@@ -128,12 +124,11 @@ function DeckItem({ deck, current, editing, setEditing, act, focus }: ItemProps)
 								act((s) => deleteDeck(s, deck.id));
 							}}
 						>
-							<Icon name="remove" />
 							{L.delete}
-						</button>{' '}
-						<button type="button" onClick={stopEditing}>
+						</Button>
+						<Button kind="outlined" onClick={stopEditing}>
 							{L.cancel}
-						</button>
+						</Button>
 					</p>
 				</div>
 			) : null}
@@ -153,11 +148,15 @@ function RenameForm({ deck, onSave, onCancel }: { deck: Deck; onSave: (name: str
 			}}
 		>
 			<label for={id}>{L.newName}</label>
-			<input id={id} type="text" value={name} autocomplete="off" onInput={(event) => setName(event.currentTarget.value)} />
-			<button type="submit">{L.save}</button>{' '}
-			<button type="button" onClick={onCancel}>
-				{L.cancel}
-			</button>
+			<input id={id} class={FIELD} type="text" value={name} autocomplete="off" onInput={(event) => setName(event.currentTarget.value)} />
+			<div class="button-row">
+				<Button kind="filled" type="submit">
+					{L.save}
+				</Button>
+				<Button kind="outlined" onClick={onCancel}>
+					{L.cancel}
+				</Button>
+			</div>
 		</form>
 	);
 }

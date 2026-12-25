@@ -59,6 +59,7 @@ Serve `dist/` with any static file server. Set `SITE_BASE_URL` to the published 
 Checks of the built site:
 
 ```sh
+npm run kit                            # .tmp/kit/index.html: every control in its states, both colour schemes
 npm run check:static                   # page weight and script language level, inline scripts included
 npx playwright install chromium
 npm run check:browser                  # pages, search, sessions, decks, accessibility (axe), loading budgets (Lighthouse)
@@ -71,3 +72,5 @@ The files are published from a private repository by a bot. Changes made here di
 ## Licence
 
 The code is under the [BSD Zero Clause licence (0BSD)](LICENSE): you may use it for any purpose without keeping a notice or giving credit. The data has its own licence, CC0 1.0, stated in each data repository.
+
+The built site also holds third-party code under the MIT licence: parts of [Bootstrap](https://getbootstrap.com/) in the stylesheets and [Preact](https://preactjs.com/) in the scripts of the practice app. Each such file names them in its first line, and `licenses.txt` at the root of the site holds their licences. This repository holds no copy of them; `npm ci` installs them.

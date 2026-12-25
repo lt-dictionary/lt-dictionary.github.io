@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { Grade } from '../../../shared/decks/cards';
 import { DECK_LABELS as L } from '../../labels';
+import { Button } from '../../ui/button';
 
 const GRADES: Grade[] = ['again', 'hard', 'good', 'easy'];
 
@@ -13,9 +14,9 @@ export function Grades({ focused, onGrade }: { focused?: Grade; onGrade: (grade:
 		<div class="grades" role="group" aria-labelledby="grades-label">
 			<p id="grades-label">{L.howItWent}</p>
 			{GRADES.map((grade) => (
-				<button type="button" key={grade} ref={grade === focused ? target : undefined} onClick={() => onGrade(grade)}>
+				<Button kind="outlined" key={grade} innerRef={grade === focused ? target : undefined} onClick={() => onGrade(grade)}>
 					{L.grades[grade]}
-				</button>
+				</Button>
 			))}
 		</div>
 	);

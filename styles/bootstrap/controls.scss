@@ -1,0 +1,31 @@
+// Buttons, text fields, selects and checks of Bootstrap, without its colours, dark mode and focus glow:
+// a colour computed here is a literal and cannot follow the scheme, so components/controls.css paints
+// them from the site's tokens. A value Bootstrap only copies can already be a token.
+@import 'bootstrap/scss/functions';
+
+$enable-dark-mode: false;
+$enable-transitions: false;
+$focus-ring-width: 0;
+$input-border-color: var(--line);
+$input-focus-border-color: var(--link);
+$form-check-input-border: 1px solid var(--line);
+$form-check-input-focus-border: var(--link);
+$form-check-input-checked-bg-color: var(--link);
+$form-check-input-checked-border-color: var(--link);
+$form-check-input-indeterminate-bg-color: var(--link);
+$form-check-input-indeterminate-border-color: var(--link);
+$focus-ring-color: transparent;
+// One arrow for both schemes: 3:1 or more on either background.
+$form-select-indicator-color: #767676;
+
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+
+$theme-colors: ();
+
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/forms/form-control';
+@import 'bootstrap/scss/forms/form-select';
+@import 'bootstrap/scss/forms/form-check';

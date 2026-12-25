@@ -1,0 +1,113 @@
+/**
+ * Writes a page with every control of the site in each of its states, for looking over a change of style:
+ * light.html and dark.html, one scheme each, and index.html with both side by side.
+ *
+ * Run with:  make site-kit
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { buildCss } from '../../shared/assets';
+import { type ButtonKind, buttonClass, CHECK, FIELD, SELECT_FIELD } from '../../shared/controls';
+import * as ICONS from '../../shared/icons';
+import { menu } from '../../shared/menu';
+import { trail } from '../../shared/trail';
+
+/** The classes that show a state without a pointer or a key press; `stateRules` gives them the state's rules. */
+const STATES = { usual: '', 'pointed at': 'show-hover', focused: 'show-focus', pressed: 'show-active' } as const;
+
+/** The stylesheet again, with each state's pseudo-class replaced by the class that shows it. */
+const stateRules = (css: string) => css.replace(/:focus-visible|:focus(?![-\w])/g, '.show-focus').replace(/:hover/g, '.show-hover').replace(/:active/g, '.show-active');
+
+const icon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
+const section = (title: string, content: string) => `<section>\n<h2>${title}</h2>\n${content}\n</section>\n`;
+const row = (items: string[]) => `<p class="button-row">${items.join('\n')}</p>`;
+
+const buttons = (kind: ButtonKind) =>
+	row([
+		...Object.entries(STATES).map(([name, state]) => `<button type="button" class="${buttonClass(kind)} ${state}">${name}</button>`),
+		`<button type="button" class="${buttonClass(kind)}" disabled>disabled</button>`,
+		`<button type="button" class="${buttonClass(kind)}">${icon(ICONS.ADD)}with an icon</button>`,
+		`<a class="${buttonClass(kind)}" href="#buttons">link</a>`
+	]);
+
+const iconButtons = row([
+	...Object.entries(STATES).map(([name, state]) => `<button type="button" class="btn icon-button ${state}" aria-label="${name}" title="${name}">${icon(ICONS.TRASH)}</button>`),
+	`<button type="button" class="btn icon-button" aria-label="disabled" title="disabled" disabled>${icon(ICONS.TRASH)}</button>`
+]);
+
+const fields = [
+	...(['usual', 'focused'] as const).map((name) => `<p><label>${name} <input type="text" class="${FIELD} ${STATES[name]}" value="gatvė"></label></p>`),
+	`<p><label>empty <input type="text" class="${FIELD}" placeholder="placeholder"></label></p>`,
+	`<p><label>disabled <input type="text" class="${FIELD}" value="gatvė" disabled></label></p>`,
+	...(['usual', 'focused'] as const).map((name) => `<p><label>select, ${name} <select class="${SELECT_FIELD} ${STATES[name]}"><option>gatvė</option></select></label></p>`),
+	`<p><label>select, disabled <select class="${SELECT_FIELD}" disabled><option>gatvė</option></select></label></p>`
+].join('\n');
+
+const checks = (['checkbox', 'radio'] as const)
+	.map((type) => {
+		const check = (name: string, attributes: string, state = '') => `<label class="choice"><input type="${type}" name="${type}-${name}" class="${CHECK} ${state}" ${attributes}> ${name}</label>`;
+		return row([check('usual', ''), check('checked', 'checked'), check('focused', '', 'show-focus'), check('checked and focused', 'checked', 'show-focus'), check('disabled', 'disabled'), check('checked and disabled', 'checked disabled')]);
+	})
+	.join('\n');
+
+const exercise = `<p class="exercise">gãtvė — <button type="button" class="hint-word">hint word</button> <button type="button" class="number-mark">[2]</button></p>
+<p><span class="letter-boxes" aria-hidden="true"><span class="letter-word"><span class="letter-box">g</span><span class="letter-box opened">a</span><span class="letter-box active"></span></span></span></p>
+<fieldset class="options">
+<legend>Options</legend>
+<button type="button" class="option">usual</button>
+<button type="button" class="option show-hover">pointed at</button>
+<button type="button" class="option right" disabled>right ✓</button>
+<button type="button" class="option wrong" disabled>wrong ✗</button>
+<button type="button" class="option" disabled>disabled</button>
+</fieldset>`;
+
+const lists = `<div class="kit-menu">${menu('#', [{ name: 'Spalvos', path: '' }])
+	.replace(/<a class="menu-logo".*?<\/a>/, '')
+	.replace('<details class="menu-list">', '<details class="menu-list" open>')
+	.replace('<li><a ', '<li><a class="show-hover" ')}</div>
+${trail([{ text: 'usual', href: '#trail' }, { text: 'pointed at', href: '#pointed' }, { text: 'current page' }]).replace('<a href="#pointed"', '<a class="show-hover" href="#pointed"')}
+<ul class="letters"><li><a href="#letters">A</a></li><li><a class="show-hover" href="#letters">B</a></li></ul>
+<div class="kit-actions"><div class="action-menu"><button type="button" class="btn icon-button" aria-label="Actions" aria-expanded="true">${icon(ICONS.MORE)}</button><ul class="action-list"><li><button type="button" class="action">${icon(ICONS.WRITE)}Rename</button></li><li><button type="button" class="action show-hover">${icon(ICONS.TRASH)}pointed at</button></li></ul></div></div>
+<div class="suggestions" role="listbox" aria-label="Suggestions"><a role="option" aria-selected="false" href="#suggestions"><span class="word">gãtvė</span> <span class="pos">daiktavardis</span></a><a role="option" aria-selected="true" href="#suggestions"><span class="word">gãtvės</span> <span class="pos">chosen</span></a></div>`;
+
+const notices = `<p>Deck <span class="current-mark">current</span> <span class="mark mastered">mastered</span> <span class="mark difficult">difficult</span></p>
+<div class="confirm"><p>A question before an action.</p>${row([`<button type="button" class="${buttonClass('filled')}">Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">Cancel</button>`])}</div>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
+
+const css = [buildCss('practice.css', 'controls.scss'), buildCss('dictionary.css', 'controls.scss')].map(({ code }) => code).join('\n');
+
+const document = (title: string, attributes: string, style: string, body: string) => `<!doctype html>
+<html lang="en"${attributes}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>${style}</style>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+
+const kit = (scheme: 'light' | 'dark') =>
+	document(
+		`Controls, ${scheme} scheme`,
+		` data-theme="${scheme}"`,
+		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }`,
+		`<main>
+<h1>Controls, ${scheme} scheme</h1>
+${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}</main>`
+	);
+
+const both = document(
+	'Controls of the site',
+	'',
+	'body { display: flex; height: 100vh; margin: 0; } iframe { flex: 1; min-width: 0; border: 0; }',
+	'<iframe src="light.html" title="Light scheme"></iframe>\n<iframe src="dark.html" title="Dark scheme"></iframe>'
+);
+
+const out = process.argv[2];
+mkdirSync(out, { recursive: true });
+for (const [name, content] of Object.entries({ 'light.html': kit('light'), 'dark.html': kit('dark'), 'index.html': both })) writeFileSync(join(out, name), content);

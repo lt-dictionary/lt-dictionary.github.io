@@ -9,6 +9,7 @@ import { answer, chooseWord, cryptoRandom, finished, type Session } from '../../
 import { chosenWords, type NonEmpty } from '../../practice/task';
 import { today } from '../../sentences/progress';
 import { sessions } from '../page';
+import { Button } from '../../ui/button';
 import { Grades } from './grades';
 
 type Props = { card: OpenCard; session: Session; onShow: (session: Session) => void };
@@ -54,9 +55,9 @@ export function SessionCard({ card, session: started, onShow }: Props) {
 			) : (
 				<>
 					{render({ random: cryptoRandom, onChooseWord, onAnswer })}
-					<button type="button" class="next" hidden={!after} ref={nextButton} onClick={() => onShow(after!)}>
+					<Button kind="filled" class="next" hidden={!after} innerRef={nextButton} onClick={() => onShow(after!)}>
 						{after && finished(after) ? L.finish : L.next}
-					</button>
+					</Button>
 					{result ? <Grades onGrade={(self) => onShow(answer(session, { ...result, self }))} /> : null}
 				</>
 			)}
@@ -70,9 +71,9 @@ function Flashcard({ answers, onGrade }: { answers: NonEmpty<string>; onGrade: (
 	useLayoutEffect(() => reveal.current?.focus(), []);
 	return (
 		<>
-			<button type="button" hidden={revealed} ref={reveal} onClick={() => setRevealed(true)}>
+			<Button kind="filled" hidden={revealed} innerRef={reveal} onClick={() => setRevealed(true)}>
 				{L.reveal}
-			</button>
+			</Button>
 			<p class="result" role="status" aria-live="polite">
 				{revealed ? (
 					<span lang="lt" class="answer">

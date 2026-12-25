@@ -2,6 +2,7 @@ import { absolute, escape, page } from './html';
 import { DECK_LABELS, LABELS } from './labels';
 import { indexOf, type Release } from './releases';
 import { DECKS_ROUTE, TRAIL_ID } from './routes';
+import { buttonClass, CHECK } from '../shared/controls';
 import { type MenuTopic } from '../shared/menu';
 import { trail } from '../shared/trail';
 
@@ -29,9 +30,9 @@ const json = (value: unknown) => `${JSON.stringify(value, null, '\t')}\n`;
  * nothing. The form's verbs are the newest release's.
  */
 function indexPage(newest: Release, baseUrl: string | undefined, topics: MenuTopic[]): string {
-	const types = FORM_TYPES.map((type) => `<label><input type="checkbox" name="tipas" value="${type}" checked> ${escape(LABELS.typeNames[type])}</label>`).join('\n');
-	const verbs = newest.verbs.map((verb, position) => `<label><input type="checkbox" name="veiksmazodis" value="${position}" checked> <span lang="lt">${escape(verb.baseForm)}</span></label>`).join('\n');
-	const counts = COUNTS.map((count) => `<label><input type="radio" name="kiekis" value="${count}"${count === DEFAULT_COUNT ? ' checked' : ''}> ${count}</label>`).join('\n');
+	const types = FORM_TYPES.map((type) => `<label class="choice"><input class="${CHECK}" type="checkbox" name="tipas" value="${type}" checked> ${escape(LABELS.typeNames[type])}</label>`).join('\n');
+	const verbs = newest.verbs.map((verb, position) => `<label class="choice"><input class="${CHECK}" type="checkbox" name="veiksmazodis" value="${position}" checked> <span lang="lt">${escape(verb.baseForm)}</span></label>`).join('\n');
+	const counts = COUNTS.map((count) => `<label class="choice"><input class="${CHECK}" type="radio" name="kiekis" value="${count}"${count === DEFAULT_COUNT ? ' checked' : ''}> ${count}</label>`).join('\n');
 	return page({
 		path: 'index.html',
 		title: `${LABELS.title} – lt-dictionary`,
@@ -62,15 +63,14 @@ ${verbs}
 ${counts}
 </fieldset>
 <p id="nustatymu-klaida" class="error" role="alert"></p>
-<button type="submit">${escape(LABELS.start)}</button>
+<button type="submit" class="${buttonClass('filled')}">${escape(LABELS.start)}</button>
 </form>
 <section id="pratybos" class="session" hidden></section>
 <p class="links"><a href="${DECKS_ROUTE}">${escape(DECK_LABELS.title)}</a></p>
 </div>
 <div id="deck-view" hidden>
 <p id="intro">${escape(DECK_LABELS.intro)}</p>
-<p id="message" class="message" role="status" aria-live="polite"></p>
-<section id="decks" class="decks" hidden></section>
+<div id="deck-page"></div>
 <p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
 </div>
 <p class="links"><a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>`

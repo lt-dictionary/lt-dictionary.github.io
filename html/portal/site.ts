@@ -1,3 +1,4 @@
+import { FIELD } from '../../shared/controls';
 import { type MenuTopic } from '../../shared/menu';
 import { absolute, escape, page, SITE_NAME } from './html';
 
@@ -29,10 +30,9 @@ function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
 		baseUrl,
 		head: '<script type="module" src="search.js"></script>\n<script type="module" src="sessions.js"></script>\n',
 		main: `<h1 id="content" tabindex="-1">Lietuvių kalba</h1>
-<p>Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.</p>
 <div id="search" class="search" hidden>
 <label for="search-input">Ieškoti žodyne</label>
-<input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" autocomplete="off" autocapitalize="none" spellcheck="false">
+<input id="search-input" class="${FIELD}" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" autocomplete="off" autocapitalize="none" spellcheck="false">
 <div id="search-list" class="suggestions" role="listbox" aria-label="Pasiūlymai" hidden></div>
 <p id="search-status" class="status" role="status" aria-live="polite"></p>
 </div>
@@ -47,12 +47,13 @@ function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
 }
 
 /**
- * Sends a former dictionary address to the same path, query and fragment under zodynas/. Plain ES5:
+ * Sends a former dictionary address to the same path, query and fragment under zodynas/, and the page
+ * of the topics, categories/topic.html, published until 2026-12, to their list on the index. Plain ES5:
  * it runs in every browser that runs scripts, and es-check reads only .js files.
  */
 export function forwardingScript(root: string): string {
 	const folders = FORWARDED_FOLDERS.join('|');
-	return `<script>(function(){var r=${JSON.stringify(root)},p=location.pathname;if(p.indexOf(r)===0&&/^(${folders})\\//.test(p.slice(r.length)))location.replace(r+${JSON.stringify(DICTIONARY_PATH)}+p.slice(r.length)+location.search+location.hash);})();</script>\n`;
+	return `<script>(function(){var r=${JSON.stringify(root)},d=r+${JSON.stringify(DICTIONARY_PATH)},p=location.pathname,t='categories/topic.html';if(p===r+t||p===d+t)location.replace(d+'index.html#topic');else if(p.indexOf(r)===0&&/^(${folders})\\//.test(p.slice(r.length)))location.replace(d+p.slice(r.length)+location.search+location.hash);})();</script>\n`;
 }
 
 /**

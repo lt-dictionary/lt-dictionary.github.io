@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { hintOf } from '../../app/exercises/support/hints';
 import { FIRST_WORDS, promptText } from '../../app/practice/task';
@@ -112,6 +112,12 @@ const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.ge
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const deckItem = (page: Page, name: string) => page.locator('article.deck-item').filter({ has: page.getByRole('heading', { name: new RegExp(`^${escapeRegExp(name)}( Dabartinė)?$`) }) });
 
+/** Chooses an action from the menu beside a deck of the list. */
+async function deckAction(item: Locator, action: string): Promise<void> {
+	await item.getByRole('button', { name: /veiksmai$/ }).click();
+	await item.getByRole('button', { name: action, exact: true }).click();
+}
+
 /** Starts a session over every card of the deck shown, with the given mode and order. */
 async function start(page: Page, options: { mode?: string; order?: string } = {}): Promise<void> {
 	if (options.mode) await page.getByRole('radio', { name: options.mode }).check();
@@ -167,21 +173,38 @@ test.describe('the deck list', () => {
 		await expect(page).toHaveTitle('Gatvė ir kt. – lt-dictionary');
 	});
 
-	test('the delete buttons of a deck show an icon before their text, hidden from screen readers', async ({ page }) => {
-		await openWith(page, state('a1', [deck('a1', 'Gatvė ir kt.', '2026-12-01', [GEN_PL])]));
+	test('the menu beside a deck holds its actions, each with an icon hidden from screen readers', async ({ page }) => {
+		await openWith(page, state('a1', [deck('a1', 'Gatvė ir kt.', '2026-12-05', [GEN_PL]), deck('b2', 'B', '2026-12-01', [])]));
 		const item = deckItem(page, 'Gatvė ir kt.');
-		await item.getByRole('button', { name: 'Ištrinti' }).click();
-		const buttons = item.getByRole('button', { name: 'Ištrinti', exact: true });
-		await expect(buttons).toHaveCount(2);
-		for (const button of await buttons.all()) {
-			await expect(button.locator('svg.icon[aria-hidden="true"]')).toHaveCount(1);
-			await expect(button).toHaveText('Ištrinti');
-		}
+		const toggle = item.getByRole('button', { name: 'Kaladės „Gatvė ir kt.“ veiksmai' });
+		await expect(item.getByRole('button')).toHaveCount(1);
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(item.getByRole('listitem')).toHaveText(['Pervadinti', 'Eksportuoti į Anki', 'Ištrinti']);
+		await expect(item.locator('.action svg.icon[aria-hidden="true"]')).toHaveCount(3);
+		await page.locator('h1').click();
+		await expect(item.getByRole('listitem')).toHaveCount(0);
+		await deckItem(page, 'B').getByRole('button', { name: /veiksmai$/ }).click();
+		await expect(deckItem(page, 'B').getByRole('listitem')).toHaveText(['Padaryti dabartine', 'Pervadinti', 'Ištrinti']);
+	});
+
+	test('Escape closes the menu of a deck and returns the focus to its button; the menu keeps to the screen of a phone', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await openWith(page, state('a1', [deck('a1', 'Gatvė ir kt.', '2026-12-05', [GEN_PL])]));
+		const toggle = page.getByRole('button', { name: /veiksmai$/ });
+		await toggle.click();
+		await expect(page.locator('.action-list')).toBeInViewport({ ratio: 1 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Pervadinti' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.action-list')).toHaveCount(0);
+		await expect(toggle).toBeFocused();
 	});
 
 	test('deleting the current deck makes the latest updated deck current', async ({ page }) => {
 		await openWith(page, state('a1', [deck('a1', 'A', '2026-12-07', []), deck('b2', 'B', '2026-12-01', []), deck('c3', 'C', '2026-12-05', [])]));
-		await deckItem(page, 'A').getByRole('button', { name: 'Ištrinti' }).click();
+		await deckAction(deckItem(page, 'A'), 'Ištrinti');
 		await expect(page.getByText('Ištrinti kaladę „A“ su visomis kortelėmis?')).toBeVisible();
 		await page.locator('#delete-a1').click();
 		const after = await stored(page);
@@ -204,10 +227,10 @@ test.describe('the deck list', () => {
 
 	test('a deck is renamed, and another made current', async ({ page }) => {
 		await openWith(page, state('a1', [deck('a1', 'A', '2026-12-07', []), deck('b2', 'B', '2026-12-01', [])]));
-		await deckItem(page, 'B').getByRole('button', { name: 'Pervadinti' }).click();
+		await deckAction(deckItem(page, 'B'), 'Pervadinti');
 		await page.getByRole('textbox', { name: 'Naujas pavadinimas' }).fill('Veiksmažodžiai');
 		await page.getByRole('button', { name: 'Išsaugoti' }).click();
-		await deckItem(page, 'Veiksmažodžiai').getByRole('button', { name: 'Padaryti dabartine' }).click();
+		await deckAction(deckItem(page, 'Veiksmažodžiai'), 'Padaryti dabartine');
 		const after = await stored(page);
 		expect(after.decks[1].name).toBe('Veiksmažodžiai');
 		expect(after.current).toBe('b2');
@@ -223,7 +246,7 @@ test.describe('the deck list', () => {
 	test('exporting a deck saves Gatve-ir-kt.txt with a line per card', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'Gatvė ir kt.', '2026-12-01', [GEN_PL, ACC_PL])]));
 		const download = page.waitForEvent('download');
-		await page.getByRole('button', { name: 'Eksportuoti į Anki' }).click();
+		await deckAction(deckItem(page, 'Gatvė ir kt.'), 'Eksportuoti į Anki');
 		const file = await download;
 		expect(file.suggestedFilename()).toBe('Gatve-ir-kt.txt');
 		const text = readFileSync((await file.path())!, 'utf8');
@@ -348,7 +371,7 @@ test.describe('the deck page', () => {
 		await openDeck(page, state('a1', [deck('a1', 'Gatvė ir kt.', '2026-12-05', [GEN_PL, ACC_PL]), deck('b2', 'Veiksmažodžiai', '2026-12-01', [ABATIJA])]), 'a1');
 		const other = await context.newPage();
 		await other.goto('#/decks');
-		await deckItem(other, 'Veiksmažodžiai').getByRole('button', { name: 'Padaryti dabartine' }).click();
+		await deckAction(deckItem(other, 'Veiksmažodžiai'), 'Padaryti dabartine');
 		expect((await stored(page)).current).toBe('b2');
 		await expect(page.locator('h1')).toHaveText('Gatvė ir kt.');
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText('Kortelės (2)');
@@ -951,6 +974,8 @@ test.describe('a card of an exercise the page does not know', () => {
 		await expect(page.getByRole('button', { name: /^Pradėti/ })).toHaveCount(0);
 		await expect(page.getByText('Kaladėje kortelių nėra.')).toHaveCount(0);
 		await page.getByRole('link', { name: 'Visos kaladės' }).click();
+		await deckItem(page, 'G').getByRole('button', { name: /veiksmai$/ }).click();
+		await expect(page.getByRole('button', { name: 'Pervadinti' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Eksportuoti į Anki' })).toHaveCount(0);
 	});
 

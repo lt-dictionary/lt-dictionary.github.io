@@ -40,6 +40,7 @@ export const DECK_LABELS = {
 	together: 'Keisti visas korteles kartu',
 	pronoun: 'Įvardis',
 	adjective: 'Būdvardis ar dalyvis',
+	closeSearch: 'Uždaryti paiešką',
 	removeWord: 'Pašalinti žodį',
 	noPronoun: 'Šauksmininkas be įvardžio',
 	repeated: 'Tokia kortelė kaladėje jau yra.',
@@ -211,5 +212,6 @@ export function cardCount(count: number): string {
 }
 
 export const quoted = (name: string) => `„${name}“`;
+export const deckActions = (name: string) => `Kaladės ${quoted(name)} veiksmai`;
 export const willDelete = (name: string) => `Kaladžių gali būti ne daugiau kaip 10: nauja kaladė ištrins kaladę ${quoted(name)}.`;
 export const confirmDelete = (name: string) => `Ištrinti kaladę ${quoted(name)} su visomis kortelėmis?`;

@@ -2,13 +2,13 @@ import { menu, type MenuTopic } from '../../shared/menu';
 import type { CaseReference, Entry, SentenceFile } from './data';
 
 import { beginning, compareEntries, compareText, firstLetter } from './alphabet';
-import { categoryPath, type Classification, NO_CLASSIFICATION, published, schemePath } from './categories';
+import { categoryPath, type Classification, NO_CLASSIFICATION, published } from './categories';
 import { MENU_SLOT, rootOf, SITE_HOME } from './html';
 import { missingLabels } from './labels';
 import { BUILDER_INDEX, builderIndexPage, builderPage, builderPath } from './pages/builder';
 import { CASES_PAGE, CASES_SCRIPT } from './case-links';
 import { caseNotes, casesPage } from './pages/cases';
-import { categoryPage, schemePage } from './pages/categories';
+import { categoryPage } from './pages/categories';
 import { type CategoryLine, DECK_SCRIPT, entryPage, entryPath, EXAMPLES_SCRIPT } from './pages/entry';
 import { beginningPage, beginningPath, indexPage, type Letter, LETTER_LIMIT, letterPage, letterPath, upper } from './pages/index';
 import { SEARCH_INDEX_PATH, searchIndex } from './search-index';
@@ -97,7 +97,7 @@ export function planSite(
 	for (const file of builders) files.set(builderPath(file.verb), builderPage(file, byKey.get(file.verb)!.baseForm, baseUrl, builderScript));
 	if (builders.length) files.set(BUILDER_INDEX, builderIndexPage(builders.map((file) => ({ verb: file.verb, baseForm: byKey.get(file.verb)!.baseForm })), baseUrl));
 
-	files.set('index.html', indexPage(letters, baseUrl, shown.schemes.map((scheme) => ({ text: scheme.name, path: schemePath(scheme.id) })), builders.length > 0, cases !== undefined));
+	files.set('index.html', indexPage(letters, baseUrl, shown, builders.length > 0, cases !== undefined));
 	const notes = cases ? caseNotes(cases) : undefined;
 	if (cases) files.set(CASES_PAGE, casesPage(cases, baseUrl));
 	if (cases && casesScript !== undefined) files.set(CASES_SCRIPT, casesScript);
@@ -128,7 +128,6 @@ export function planSite(
 	const displays = new Map(entries.map((entry) => [entry.key, entry.display]));
 	for (const scheme of shown.schemes) {
 		const categories = shown.categories.filter((category) => category.scheme === scheme.id);
-		files.set(schemePath(scheme.id), schemePage(scheme, categories, baseUrl));
 		for (const category of categories) files.set(categoryPath(scheme.id, category.id), categoryPage(category, scheme, displays, baseUrl));
 	}
 

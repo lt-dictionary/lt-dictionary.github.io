@@ -2,12 +2,14 @@
  * The deck controls of an entry page: add every form of the stressed tables, or the forms the reader
  * checks, to the current deck that the practice app at ../practice/ keeps in local storage.
  */
-import { added, allHeld, DECK_LABELS as L, deckLine, full } from './labels';
+import { added, allHeld, DECK_LABELS as L, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
 import { headerText } from '../header-text';
+import { button, buttonClass, CHECK, FIELD } from '../../../shared/controls';
 import type { NewCard } from '../../../shared/decks/cards';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
 import { choiceCard, choiceKey, formKey, type Forms, hasStressCard, lettersCard, lettersKey, stressCard, stressKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
+import { ADD, ADD_SELECTED, CLOSE, SELECT } from '../../../shared/icons';
 import { rangeSelect } from '../../../shared/range-select';
 
 type Cell = { td: HTMLTableCellElement; form: WordFormParams; text: string };
@@ -17,25 +19,6 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Reco
 	for (const name of Object.keys(attributes)) node.setAttribute(name, attributes[name]);
 	for (const child of children) node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
 	return node;
-}
-
-const ICONS = {
-	add: 'M12 5v14M5 12h14',
-	select: 'M4 6l2 2 4-4M4 16l2 2 4-4M13 7h7M13 17h7',
-	addSelected: 'M4 7l2 2 4-4M13 7h7M13 17h7M7 13v8M3 17h8',
-	remove: 'M6 6l12 12M18 6L6 18'
-};
-
-/** A button with an icon before its text. The icon is hidden from screen readers, the text names the button. */
-function iconButton(icon: keyof typeof ICONS, text: string): HTMLButtonElement {
-	const svgNs = 'http://www.w3.org/2000/svg';
-	const svg = document.createElementNS(svgNs, 'svg');
-	const attributes: Record<string, string> = { class: 'deck-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
-	for (const name of Object.keys(attributes)) svg.setAttribute(name, attributes[name]);
-	const path = document.createElementNS(svgNs, 'path');
-	path.setAttribute('d', ICONS[icon]);
-	svg.appendChild(path);
-	return element('button', { type: 'button' }, svg, text);
 }
 
 /** Reading `window.localStorage` throws where storage is blocked, and some browsers refuse only the write. */
@@ -111,33 +94,34 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	const cells = cellsOf(section);
 	if (!cells.length) return;
 
+	/** Why the decks cannot be used; empty when they can. */
 	const line = element('p', { class: 'deck-line' });
-	const addAll = iconButton('add', L.add);
-	const select = iconButton('select', L.select);
+	const addAll = button('filled', L.add, { icon: ADD });
+	const select = button('outlined', L.select, { icon: SELECT });
 	const actions = element('p', { class: 'deck-actions' }, addAll, ' ', select);
-	const addPicked = iconButton('addSelected', L.addSelected);
-	const cancel = element('button', { type: 'button' }, L.cancel);
+	const addPicked = button('filled', L.addSelected, { icon: ADD_SELECTED });
+	const cancel = button('outlined', L.cancel);
 	const picking = element('p', { class: 'deck-actions', hidden: '' }, addPicked, ' ', cancel);
 	const message = element('p', { class: 'deck-message', role: 'status', 'aria-live': 'polite' });
 	const barText = element('p', { class: 'deck-bar-text', role: 'status', 'aria-live': 'polite' });
-	const study = element('a', { class: 'deck-bar-study' }, L.study);
-	const close = element('button', { type: 'button' }, L.close);
-	const bar = element('div', { class: 'deck-bar', hidden: '' }, barText, element('p', { class: 'deck-bar-actions' }, study, ' ', close));
+	const study = element('a', { class: `${buttonClass('filled')} deck-bar-study` }, L.study);
+	const close = button('outlined', L.close);
+	const bar = element('div', { class: 'deck-bar', hidden: '' }, barText, element('p', { class: 'button-row deck-bar-actions' }, study, close));
 	let barDeck: string | null = null;
-	const wayOption = () => element('input', { type: 'radio', name: 'deck-answer', autocomplete: 'off' });
+	const wayOption = () => element('input', { class: CHECK, type: 'radio', name: 'deck-answer', autocomplete: 'off' });
 	const [typing, inBoxes, choosing, markingStress] = [wayOption(), wayOption(), wayOption(), wayOption()];
 	typing.checked = true;
 	const way = element(
 		'fieldset',
 		{ class: 'deck-answer' },
 		element('legend', {}, L.way),
-		element('label', {}, typing, ' ', L.typing),
+		element('label', { class: 'choice' }, typing, ' ', L.typing),
 		' ',
-		element('label', {}, inBoxes, ' ', L.inBoxes),
+		element('label', { class: 'choice' }, inBoxes, ' ', L.inBoxes),
 		' ',
-		element('label', {}, choosing, ' ', L.choosing),
+		element('label', { class: 'choice' }, choosing, ' ', L.choosing),
 		' ',
-		element('label', {}, markingStress, ' ', L.markingStress)
+		element('label', { class: 'choice' }, markingStress, ' ', L.markingStress)
 	);
 	/** `content`: what the cell held before its box, such as the button of the example script. */
 	const boxes: { cell: Cell; box: HTMLInputElement; content: Node[] }[] = [];
@@ -156,13 +140,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		line.textContent = '';
 		actions.hidden = typeof state === 'string' || !picking.hidden || !phraseForm.hidden;
 		way.hidden = typeof state === 'string' || !phraseForm.hidden;
-		if (typeof state === 'string') {
-			line.textContent = state === 'newer' ? L.newer : L.unreadable;
-			return;
-		}
-		const deck = currentDeck(state);
-		if (deck) line.appendChild(element('a', { href: deckList }, deckLine(deck.name, deck.cards.length)));
-		else line.textContent = L.noDeck;
+		if (typeof state === 'string') line.textContent = state === 'newer' ? L.newer : L.unreadable;
 	}
 
 	/** The bar's height, so that the page leaves room for it below its content and below a focused element. */
@@ -254,7 +232,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	function startPicking(): void {
 		if (typeof read() === 'string') return showLine();
 		for (const cell of cells) {
-			const box = element('input', { type: 'checkbox', 'aria-label': `${cell.text}: ${cell.form.label}` });
+			const box = element('input', { class: CHECK, type: 'checkbox', 'aria-label': `${cell.text}: ${cell.form.label}` });
 			const content = Array.from(cell.td.childNodes);
 			cell.td.textContent = '';
 			cell.td.appendChild(element('label', { class: 'deck-pick' }, box, ' ', cell.text));
@@ -269,19 +247,19 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	}
 
 	const gender = section.dataset.gender;
-	const phraseOpen = element('button', { type: 'button' }, L.phrase);
+	const phraseOpen = button('outlined', L.phrase);
 	const pronouns = [{ entry: '', text: L.noPronoun }, ...PHRASE_PRONOUNS].map((pronoun, i) => {
-		const input = element('input', { type: 'radio', name: 'deck-phrase-pronoun', value: pronoun.entry });
+		const input = element('input', { class: CHECK, type: 'radio', name: 'deck-phrase-pronoun', value: pronoun.entry });
 		input.checked = i === 0;
 		return input;
 	});
 	const pronounChoice = element('fieldset', { class: 'deck-phrase-pronoun' }, element('legend', {}, L.pronoun));
-	pronouns.forEach((input, i) => pronounChoice.append(element('label', {}, input, ' ', i ? PHRASE_PRONOUNS[i - 1].text : L.noPronoun), ' '));
+	pronouns.forEach((input, i) => pronounChoice.append(element('label', { class: 'choice' }, input, ' ', i ? PHRASE_PRONOUNS[i - 1].text : L.noPronoun), ' '));
 	const suggestions = element('datalist', { id: 'deck-phrase-words' });
 	const phraseMessage = element('p', { id: 'deck-phrase-message', class: 'deck-phrase-message', role: 'status', 'aria-live': 'polite' });
-	const addWord = iconButton('add', L.addWord);
-	const addPhrases = element('button', { type: 'button' }, L.addPhrases);
-	const cancelPhrase = element('button', { type: 'button' }, L.cancel);
+	const addWord = button('text', L.addWord, { icon: ADD });
+	const addPhrases = button('filled', L.addPhrases);
+	const cancelPhrase = button('outlined', L.cancel);
 	const wordList = element('div', { class: 'deck-phrase-words' }, suggestions);
 	const addWordLine = element('p', { class: 'deck-actions' }, addWord);
 	const phraseForm = element(
@@ -310,9 +288,9 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	}
 
 	function addWordRow(): WordRow {
-		const input = element('input', { type: 'text', list: 'deck-phrase-words', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'deck-phrase-message' });
+		const input = element('input', { class: FIELD, type: 'text', list: 'deck-phrase-words', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'deck-phrase-message' });
 		const label = element('label');
-		const remove = wordRows.length ? iconButton('remove', L.removeWord) : null;
+		const remove = wordRows.length ? button('text', L.removeWord, { icon: CLOSE }) : null;
 		const row = element('p', { class: 'deck-phrase-word' }, label, ' ', input);
 		if (remove) row.append(' ', remove);
 		const word: WordRow = { row, label, input, remove };

@@ -8,6 +8,7 @@ import { formsOf } from '../builder/forms';
 import { headerText } from '../header-text';
 import type { BuilderData } from '../pages/builder';
 import { placeUnder } from '../place-under';
+import { button, SELECT_FIELD } from '../../../shared/controls';
 import { withoutStress } from '../../../shared/spelling';
 import { EXAMPLES_ID, type ExampleData, type ExampleUse } from './data';
 
@@ -67,7 +68,7 @@ function start(section: HTMLElement, data: ExampleData): void {
 	const place = el('span', { class: 'note' });
 	const example = el('p', { class: 'form-example-text', id: 'form-example-text', 'aria-live': 'polite' });
 	const controls = el('div', { class: 'form-example-controls' });
-	const close = el('button', { type: 'button' }, CLOSE);
+	const close = button('outlined', CLOSE);
 	const dialog = el(
 		'div',
 		{ class: 'form-example', role: 'dialog', 'aria-labelledby': 'form-example-name', 'aria-describedby': 'form-example-text', tabindex: '-1' },
@@ -89,9 +90,9 @@ function start(section: HTMLElement, data: ExampleData): void {
 	};
 
 	const hideToForm = () => {
-		const button = opened;
+		const form = opened;
 		hide();
-		if (button) button.focus();
+		if (form) form.focus();
 	};
 
 	/** The controls of the sentences and the first of them: `jìs` and the present tense. */
@@ -101,7 +102,7 @@ function start(section: HTMLElement, data: ExampleData): void {
 		const forms = formsOf(first.file);
 		const { subjects } = first.file.parts;
 		const field = (label: string, options: string[], chosen: number) => {
-			const select = el('select', {}, ...options.map((option) => el('option', {}, option)));
+			const select = el('select', { class: SELECT_FIELD }, ...options.map((option) => el('option', {}, option)));
 			select.selectedIndex = chosen;
 			select.addEventListener('change', update);
 			return { select, line: el('label', {}, `${label} `, select) };

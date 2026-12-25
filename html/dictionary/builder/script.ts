@@ -22,6 +22,7 @@ import {
 	type Token
 } from 'lt-sentence';
 
+import { button, FIELD, SELECT_FIELD } from '../../../shared/controls';
 import type { BuilderData } from '../pages/builder';
 import { formsOf } from './forms';
 
@@ -62,6 +63,7 @@ function start(data: BuilderData, root: HTMLElement): void {
 	const field = (labelText: string, select: HTMLSelectElement) => {
 		const id = `pasirinkimas-${++count}`;
 		select.id = id;
+		select.className = SELECT_FIELD;
 		return el('p', { class: 'field' }, [el('label', { for: id }, [labelText]), ' ', select]);
 	};
 	const subject = el('select');
@@ -113,16 +115,16 @@ function start(data: BuilderData, root: HTMLElement): void {
 		fields.push(field(data.slots[index], controls.filler), controls.modifierFields[0], controls.modifierFields[1]);
 	});
 
-	const another = el('button', { type: 'button' }, [labels.another]);
+	const another = button('outlined', labels.another);
 	const output = el('p', { class: 'sentence', 'aria-live': 'polite' });
 
 	// The exercise area.
-	const verbButton = el('button', { type: 'button' }, [labels.fillVerb]);
-	const groupButton = el('button', { type: 'button' }, [labels.fillGroup]);
+	const verbButton = button('outlined', labels.fillVerb);
+	const groupButton = button('outlined', labels.fillGroup);
 	const task = el('p', { class: 'exercise' });
-	const answer = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'lt', id: 'atsakymas' });
+	const answer = el('input', { class: FIELD, type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'lt', id: 'atsakymas' });
 	const result = el('p', { class: 'result', 'aria-live': 'polite' });
-	const answerForm = el('form', { class: 'answer' }, [el('label', { for: 'atsakymas' }, [labels.answer]), ' ', answer, ' ', el('button', { type: 'submit' }, [labels.check])]);
+	const answerForm = el('form', { class: 'answer' }, [el('label', { for: 'atsakymas' }, [labels.answer]), ' ', answer, ' ', button('filled', labels.check, { type: 'submit' })]);
 	answerForm.hidden = true;
 	let current: Exercise | undefined;
 
@@ -133,7 +135,7 @@ function start(data: BuilderData, root: HTMLElement): void {
 			el('p', {}, [another]),
 			output,
 			el('h2', {}, [labels.exercise]),
-			el('p', { class: 'exercise-types' }, [verbButton, ' ', groupButton]),
+			el('p', { class: 'button-row' }, [verbButton, groupButton]),
 			task,
 			answerForm,
 			result
