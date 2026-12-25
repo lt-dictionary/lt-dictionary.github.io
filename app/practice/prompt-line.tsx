@@ -10,7 +10,7 @@ export type PromptTexts = { lang: string; chooseWord: string; randomWord: string
 type Props = { prompt: Prompt; texts: PromptTexts; onChooseWord: (set: string, word: string) => void; /** Stands in the blank, or after the subject of a prompt without segments. */ field?: ComponentChildren };
 
 /** The subject and the line that calls for the answer; a word of a set opens its choices, and a mark shows its detail. */
-export function PromptLine({ prompt: { subject, segments }, texts, onChooseWord, field }: Props) {
+export function PromptLine({ prompt: { subject, segments, given }, texts, onChooseWord, field }: Props) {
 	const [openMark, setOpenMark] = useState<number | null>(null);
 	const [openWord, setOpenWord] = useState<number | null>(null);
 	const [announced, setAnnounced] = useState('');
@@ -54,12 +54,12 @@ export function PromptLine({ prompt: { subject, segments }, texts, onChooseWord,
 										</button>
 									);
 								case 'blank':
-									return field ?? BLANK;
+									return field ?? given ?? BLANK;
 							}
 						})}
 					</span>
 				) : (
-					field
+					(field ?? (given ? <span lang={texts.lang}>{given}</span> : null))
 				)}
 			</p>
 			{word?.kind === 'word' ? (

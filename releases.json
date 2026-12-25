@@ -12,6 +12,12 @@
 			"commit": "1bc310faf297df33394d65707a813ee519b734c3",
 			"sentences": "7df92de8a3268b040b9fc6c83df1ff96d6255e30",
 			"sentence": "c45c0f197149fd23b015a8635f00ba59f72d4b0f"
+		},
+		{
+			"name": "3",
+			"commit": "c0bddd4aaf84399d2b1593bc23c72fd8d2f2aa25",
+			"sentences": "619a10af4858e35c1a07fdb804e425b628758f3b",
+			"sentence": "19e1c6df76f760bf15be9fd80a82f29fbe76854e"
 		}
 	]
 }

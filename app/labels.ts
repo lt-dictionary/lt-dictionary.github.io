@@ -112,10 +112,13 @@ export const DECK_LABELS = {
 	randomWord: 'Atsitiktinai',
 	/** The exercises and the ways of answering, as the deck page names them. */
 	wordForm: 'Forma',
+	stress: 'Kirtis',
 	enterAnswer: 'Įrašyti',
 	enterLetters: 'Įrašyti į langelius',
 	selectOption: 'Pasirinkti iš variantų',
 	chooseOption: 'Pasirinkite formą',
+	selectSyllable: 'Pažymėti kirtį',
+	chooseSyllable: 'Paspauskite kirčiuotą skiemenį',
 	unknownCards: 'Nežinomos kortelės'
 };
 

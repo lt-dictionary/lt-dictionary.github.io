@@ -20,14 +20,16 @@ export function ankiFileName(deckName: string): string {
 	return `${folded || 'deck'}.txt`;
 }
 
-/** A form that the deck asks for in two ways of answering is one line: Anki takes lines with the same front for one note. */
+/** A form that the deck asks for in several ways of answering is one line, since Anki takes lines with the same front for one note; its stress is another. */
 export function ankiFile(deckName: string, cards: StoredCard[]): string {
 	const lines = ['#separator:tab', '#html:false', `#deck:${field(`${ANKI_PARENT_DECK}::${deckName}`)}`, '#tags column:3'];
 	const written = new Set<string>();
 	for (const card of cards) {
 		const open = openCard(card);
-		if (!open || written.has(open.subject)) continue;
-		written.add(open.subject);
+		if (!open) continue;
+		const question = `${card.exercise} ${open.subject}`;
+		if (written.has(question)) continue;
+		written.add(question);
 		const { prompt, right } = taskOf(open);
 		lines.push([`${prompt.subject} — ${promptText(prompt)}`, right.join(', '), open.subject.replace('#', '::')].map(field).join('\t'));
 	}

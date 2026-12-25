@@ -4,11 +4,12 @@ import { check, compare, type Exercise as Sentence } from 'lt-sentence';
 import { describe, expect, test } from 'vitest';
 
 import * as exercises from '../../app/exercises';
+import { stress } from '../../app/exercises/stress';
 import { wordForm } from '../../app/exercises/word-form';
 import type { AnyExercise } from '../../app/practice/exercise';
 import { FIRST_WORDS, promptText, type SelectOptionTask } from '../../app/practice/task';
 import type { NewCard } from '../../shared/decks/cards';
-import { choiceCard, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, type Forms, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const FOLDER = resolve(__dirname, '../../app/exercises');
 
@@ -104,5 +105,70 @@ describe('a form of a word', () => {
 			expect(compare(whole, given)).toEqual(compare(byWord, given));
 		}
 		expect(check(whole, 'tų naujos gatvių')).toBe(false);
+	});
+});
+
+describe('the stress of a form', () => {
+	const formOf = (entry: string, cell: string, baseForm: string, ...forms: Forms): WordFormParams => ({ entry, cell, baseForm, label: 'Linksniavimas', forms, gender: 'feminine' });
+	const openStress = (form: WordFormParams) => stress.open({ ...stressCard(form), addedAt: '2026-12-25', results: [] });
+	const taskOf = (form: WordFormParams) => openStress(form)!.show(FIRST_WORDS).task as SelectOptionTask;
+	const line = ({ prompt }: SelectOptionTask) => `${prompt.subject} — ${promptText(prompt)}`;
+	const GATVIU = formOf('noun/gatve', 'declension.plural.genitive', 'gãtvė', 'gãtvių');
+
+	test('has the card the entry pages make', () => {
+		expect(stress.inputs.press.card(GATVIU)).toEqual(stressCard(GATVIU));
+	});
+
+	test('shows the form without its mark, whole in the hint and by syllables, with the mark for after the answer', () => {
+		const task = taskOf(GATVIU);
+		expect(line(task)).toBe('gatvė — be gatvių [2-9]');
+		expect(task.options).toEqual([
+			{ text: 'ga', right: true, solved: 'gã' },
+			{ text: 'tvių', right: false }
+		]);
+		expect(task.right).toEqual(['gãtvių']);
+		expect(task.layout).toBe('inline');
+	});
+
+	test('differs for two cells spelled the same', () => {
+		const rightOf = (form: WordFormParams) => taskOf(form).options.map(({ text, right }) => (right ? text.toUpperCase() : text));
+		const genitive = formOf('noun/galva', 'declension.singular.genitive', 'galvà', 'galvõs');
+		const nominative = formOf('noun/galva', 'declension.plural.nominative', 'galvà', 'gálvos');
+		expect([rightOf(genitive), rightOf(nominative)]).toEqual([['gal', 'VOS'], ['GAL', 'vos']]);
+		expect([line(taskOf(genitive)), line(taskOf(nominative))]).toEqual(['galva — be galvos [1]', 'galva — čia yra galvos [2-9]']);
+	});
+
+	test('of the base form itself is not given away', () => {
+		const task = taskOf(formOf('noun/galva', 'declension.singular.nominative', 'galvà', 'galvà'));
+		expect(line(task)).toBe('galva — čia yra galva [1]');
+		expect(line(task).normalize('NFD')).not.toMatch(/[\u0300\u0301\u0303]/);
+	});
+
+	test('with two accepted stresses is right on either syllable', () => {
+		const form = formOf('noun/abatija', 'declension.singular.nominative', 'abatijà', 'abatijà', 'abãtija');
+		expect(taskOf(form).options).toEqual([
+			{ text: 'a', right: false },
+			{ text: 'ba', right: true, solved: 'bã' },
+			{ text: 'ti', right: false },
+			{ text: 'ja', right: true, solved: 'jà' }
+		]);
+		expect(taskOf(form).right).toEqual(['abatijà', 'abãtija']);
+	});
+
+	test('leaves out a form of the cell spelled otherwise, in the task and on the deck page', () => {
+		const form = formOf('verb/vaziuoti', 'conjugation.future.firstPlural', 'važiúoti', 'važiúosime', 'važiúosim');
+		expect(taskOf(form).options.map(({ text }) => text)).toEqual(['va', 'žiuo', 'si', 'me']);
+		expect(taskOf(form).right).toEqual(['važiúosime']);
+		expect(openStress(form)!.row.answer).toEqual(['važiúosime']);
+	});
+
+	test('of a cell without a hint shows the form after the base form', () => {
+		const task = taskOf(formOf('adjective/naujas', 'pronominal.feminine.singular.genitive', 'naũjas', 'naujõsios'));
+		expect(task.prompt).toEqual({ subject: 'naujas', segments: [], label: 'Linksniavimas', given: 'naujosios' });
+	});
+
+	test('of one syllable or of a phrase is not asked', () => {
+		expect(openStress(formOf('verb/eiti', 'imperative.imperative.secondSingular', 'eĩti', 'eĩk', 'eĩki'))).toBeNull();
+		expect(stress.open({ ...stress.inputs.press.card(PHRASE), addedAt: '2026-12-25', results: [] })).toBeNull();
 	});
 });

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { ankiFile, ankiFileName } from '../../app/decks/anki';
 import type { StoredCard } from '../../shared/decks/cards';
-import { choiceCard, type Forms, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, type Forms, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const form = (cell: string, label: string, forms: Forms, entry = 'noun/gatve', baseForm = 'gãtvė'): WordFormParams => ({ entry, cell, baseForm, label, forms });
 const stored = (card: Pick<StoredCard, 'key' | 'exercise' | 'input' | 'params'>): StoredCard => ({ ...card, addedAt: '2026-12-08', results: [] });
@@ -55,8 +55,24 @@ describe('the file Anki imports', () => {
 		expect(lines([inBoxes])).toEqual([line]);
 	});
 
+	test('the stress of a form is a line of its own beside the form, without marks on the front', () => {
+		const genitive = form('declension.plural.genitive', 'Linksniavimas: Kilmininkas, Daugiskaita', ['gãtvių']);
+		expect(ankiFile('G', [stored(typedCard(genitive)), stored(stressCard(genitive)), stored(lettersCard(genitive))]).split('\n').slice(4, -1)).toEqual([
+			'gãtvė — be ___ [2-9]\tgãtvių\tnoun/gatve::declension.plural.genitive',
+			'gatvė — be gatvių [2-9]\tgãtvių\tnoun/gatve::declension.plural.genitive'
+		]);
+	});
+
+	test('the stress of a cell with two stresses has both on the back, and that of a cell without a hint its label on the front', () => {
+		const abatija = form('declension.singular.nominative', 'Linksniavimas: Vardininkas, Vienaskaita', ['abatijà', 'abãtija'], 'noun/abatija', 'abatijà');
+		const pronominal = form('pronominal.feminine.singular.genitive', 'Įvardžiuotinės formos: Kilmininkas', ['naujõsios'], 'adjective/naujas', 'naũjas');
+		const lines = ankiFile('A', [abatija, pronominal].map((params) => stored(stressCard(params)))).split('\n');
+		expect(lines[4].split('\t').slice(0, 2)).toEqual(['abatija — čia yra abatija [1]', 'abatijà, abãtija']);
+		expect(lines[5].split('\t').slice(0, 2)).toEqual(['naujas — naujosios (Įvardžiuotinės formos: Kilmininkas)', 'naujõsios']);
+	});
+
 	test('a card of an exercise the page does not know is left out', () => {
-		const unknown = stored({ key: 'x', exercise: 'stress', input: 'select-option', params: {} });
+		const unknown = stored({ key: 'x', exercise: 'translation', input: 'select-option', params: {} });
 		expect(ankiFile('G', [unknown, GENITIVE_PLURAL]).split('\n')).toHaveLength(6);
 	});
 

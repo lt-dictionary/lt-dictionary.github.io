@@ -7,18 +7,17 @@ import { ResultLine, type ResultTexts } from '../result-line';
 import { shuffled } from '../shuffled';
 import type { SelectOptionTask } from '../task';
 
-export type SelectOptionOptions = { texts: PromptTexts & ResultTexts & { title: string; choose: string } };
+/** `choose`: the name of the group of options. */
+export type SelectOptionOptions = { id: string; title: string; texts: PromptTexts & ResultTexts & { choose: string } };
 
 /** The learner presses one of the options; the press is the answer. */
-export function createSelectOption({ texts }: SelectOptionOptions): AnswerInput<SelectOptionTask> {
+export function createSelectOption({ id, title, texts }: SelectOptionOptions): AnswerInput<SelectOptionTask> {
 	function SelectOption({ task, random, onChooseWord, onAnswer }: AnswerEvents & { task: SelectOptionTask }) {
 		// Places and not options: a changed word of the prompt brings a new task, and the options must stay where they are.
-		const [order] = useState(() =>
-			shuffled(
-				task.options.map((_, i) => i),
-				random
-			)
-		);
+		const [order] = useState(() => {
+			const places = task.options.map((_, i) => i);
+			return task.layout === 'inline' ? places : shuffled(places, random);
+		});
 		const [chosen, setChosen] = useState<number | null>(null);
 		const group = useRef<HTMLFieldSetElement>(null);
 		const line = useRef<HTMLDivElement>(null);
@@ -38,7 +37,7 @@ export function createSelectOption({ texts }: SelectOptionOptions): AnswerInput<
 				<fieldset class={`options ${task.layout}`} tabIndex={-1} ref={group} onKeyDown={(event) => moveWithArrows(event, group.current!)}>
 					<legend>{texts.choose}</legend>
 					{order.map((i) => {
-						const { text, right } = task.options[i];
+						const { text, right, solved = text } = task.options[i];
 						const mark = !answered ? null : right ? 'right' : i === chosen ? 'wrong' : null;
 						return (
 							<button
@@ -53,8 +52,8 @@ export function createSelectOption({ texts }: SelectOptionOptions): AnswerInput<
 									onAnswer({ right, revealed: 0 });
 								}}
 							>
-								{text}
-								{mark ? <span aria-hidden="true">{mark === 'right' ? ' ✓' : ' ✗'}</span> : null}
+								{answered ? solved : text}
+								{mark ? <span class="sign" aria-hidden="true">{mark === 'right' ? ' ✓' : ' ✗'}</span> : null}
 							</button>
 						);
 					})}
@@ -64,5 +63,5 @@ export function createSelectOption({ texts }: SelectOptionOptions): AnswerInput<
 		);
 	}
 
-	return defineInput({ id: 'select-option', title: texts.title, View: SelectOption });
+	return defineInput({ id, title, View: SelectOption });
 }

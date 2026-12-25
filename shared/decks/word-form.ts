@@ -1,9 +1,10 @@
 /**
- * The cards that ask for a form of a word. The entry pages add them and may not load the practice
- * app's exercise (app/exercises/word-form.ts), so what both need is here; a test holds the cards made
- * here equal to the exercise's.
+ * The cards that ask for a form of a word or for its stress. The entry pages add them and may not load
+ * the practice app's exercises (app/exercises/), so what both need is here; a test holds the cards made
+ * here equal to the exercises'.
  */
 import { plainSpelling } from '../spelling';
+import { syllablesOf } from '../syllables';
 import type { NewCard, StoredCard } from './cards';
 
 export type Gender = 'masculine' | 'feminine';
@@ -19,9 +20,11 @@ export type WordFormParams = { entry: string; cell: string; baseForm: string; la
 export type ChooseFormParams = Omit<WordFormParams, 'parts'> & { wrong: Forms };
 
 export const WORD_FORM = 'word-form';
+export const STRESS = 'stress';
 const TYPED = 'enter-answer';
 const IN_BOXES = 'enter-letters';
 const CHOSEN = 'select-option';
+const PRESSED = 'select-syllable';
 
 export const WRONG_OPTIONS = 3;
 
@@ -56,16 +59,27 @@ export function readChooseForm(stored: unknown): ChooseFormParams | null {
 	return { ...params, wrong };
 }
 
+/** Whether the stress of the first form can be asked: it is one word of two syllables or more. */
+export const hasStressCard = ({ forms, parts }: Pick<WordFormParams, 'forms' | 'parts'>) => !parts && (syllablesOf(forms[0])?.plain.length ?? 0) > 1;
+
+/** A form whose stress can be asked. */
+export function readStressForm(stored: unknown): WordFormParams | null {
+	const params = readWordForm(stored);
+	return params && hasStressCard(params) ? params : null;
+}
+
 export const cardKey = (entry: string, cell: string) => `${entry}#${cell}`;
 
 /** What a card asks for, whatever the way of answering: a phrase names its noun cell and then the entries of its other words. */
 export const formKey = (form: Pick<WordFormParams, 'entry' | 'cell' | 'parts'>) => cardKey(form.entry, form.cell) + (form.parts ?? []).slice(0, -1).map((part) => `+${part.entry}`).join('');
 
-const keyOfWay = (input: string) => (form: Pick<WordFormParams, 'entry' | 'cell'>) => `${cardKey(form.entry, form.cell)}~${WORD_FORM}~${input}`;
+const keyOfWay = (exercise: string, input: string) => (form: Pick<WordFormParams, 'entry' | 'cell'>) => `${cardKey(form.entry, form.cell)}~${exercise}~${input}`;
 /** The key of the card that asks for the form in boxes, one per letter. */
-export const lettersKey = keyOfWay(IN_BOXES);
+export const lettersKey = keyOfWay(WORD_FORM, IN_BOXES);
 /** The key of the card that asks for the form with options. */
-export const choiceKey = keyOfWay(CHOSEN);
+export const choiceKey = keyOfWay(WORD_FORM, CHOSEN);
+/** The key of the card that asks for the stress of the form. */
+export const stressKey = keyOfWay(STRESS, PRESSED);
 
 /** A typed card's key has no ending: it is the key cards had before they could be answered in another way. */
 export const typedCard = (params: WordFormParams): NewCard & { params: WordFormParams } => ({ key: formKey(params), exercise: WORD_FORM, input: TYPED, params });
@@ -78,6 +92,8 @@ export const choiceCard = ({ parts: _, ...form }: WordFormParams, wrong: Forms):
 	input: CHOSEN,
 	params: { ...form, wrong }
 });
+
+export const stressCard = ({ parts: _, ...form }: WordFormParams): NewCard & { params: WordFormParams } => ({ key: stressKey(form), exercise: STRESS, input: PRESSED, params: form });
 
 export type TypedCard = StoredCard & { params: WordFormParams };
 

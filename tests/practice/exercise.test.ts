@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defineExercise, defineInput } from '../../app/practice/exercise';
 import { enterAnswer, selectOption } from '../../app/exercises/support/inputs';
 import { wordForm } from '../../app/exercises/word-form';
-import { FIRST_WORDS, type Prompt, type SelectOptionTask, type Task } from '../../app/practice/task';
+import { FIRST_WORDS, promptText, type Prompt, type SelectOptionTask, type Task } from '../../app/practice/task';
 import type { NewCard, StoredCard } from '../../shared/decks/cards';
 
 const stored = (card: NewCard): StoredCard => ({ ...card, addedAt: '2026-12-24', results: [] });
@@ -42,6 +42,17 @@ describe('an exercise', () => {
 
 	test('may ask through an input once only, since the cards of both would have one key', () => {
 		expect(() => defineExercise({ id: 'stress', title: 'Kirtis', inputs: { a: speak.ask(rules), b: speak.ask(rules) } })).toThrow('stress asks through speak twice');
+	});
+});
+
+describe('a prompt as text', () => {
+	const segments = [{ kind: 'text', text: 'be ' }, { kind: 'blank' }] as const;
+
+	test('has the given word in its blank, or before the label when it has no segments', () => {
+		expect(promptText({ subject: 'mama', segments, label: 'Kirtis' })).toBe('be ___');
+		expect(promptText({ subject: 'mama', segments, label: 'Kirtis', given: 'mamos' })).toBe('be mamos');
+		expect(promptText({ subject: 'mama', segments: [], label: 'Kirtis' })).toBe('Kirtis');
+		expect(promptText({ subject: 'mama', segments: [], label: 'Kirtis', given: 'mamos' })).toBe('mamos (Kirtis)');
 	});
 });
 

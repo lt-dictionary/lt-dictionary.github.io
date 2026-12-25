@@ -161,8 +161,9 @@ export function caseQuestionLine(key: string): string {
 export const ROLE_LABELS: Record<string, string> = {
 	PAT: 'Objektas',
 	MEANS: 'Priemonė',
-	ROUTE: 'Vieta',
-	DIR3: 'Kryptis'
+	ROUTE: 'Kelias',
+	DIR3: 'Kryptis',
+	LOC: 'Vieta'
 };
 
 /**

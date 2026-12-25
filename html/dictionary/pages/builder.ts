@@ -23,7 +23,7 @@ export type BuilderData = { file: SentenceFile; labels: BuilderLabels; slots: st
 /** Each slot as the verb page's usage section shows it: `Kryptis (į ką?)`. */
 export function slotLabels(file: SentenceFile): string[] {
 	return file.parts.frame.slots.map((slot) => {
-		const question = slot.preposition ? `${(file.lemmas[slot.preposition.id]?.cells.baseForm ?? [slot.preposition.label])[0]} ${caseQuestion(slot.case)}` : caseQuestion(slot.case);
+		const question = slot.preposition ? `${slot.preposition.label} ${caseQuestion(slot.case)}` : caseQuestion(slot.case);
 		return `${roleLabel(slot.role)} (${question})`;
 	});
 }

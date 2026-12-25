@@ -216,6 +216,7 @@ test.describe('choosing the way of answering', () => {
 	const way = (page: Page) => page.getByRole('group', { name: 'Kaip atsakyti' });
 	const choosing = (page: Page) => way(page).getByRole('radio', { name: 'Pasirinkti iš variantų' });
 	const inBoxes = (page: Page) => way(page).getByRole('radio', { name: 'Įrašyti į langelius' });
+	const markingStress = (page: Page) => way(page).getByRole('radio', { name: 'Pažymėti kirtį' });
 	const typing = (page: Page) => way(page).getByRole('radio', { name: 'Įrašyti', exact: true });
 	const plain = (form: string) => form.normalize('NFD').replace(/[\u0300\u0301\u0303]/g, '').normalize('NFC');
 
@@ -259,6 +260,47 @@ test.describe('choosing the way of answering', () => {
 		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([genitivePlural.key, `${genitivePlural.key}~word-form~enter-letters`]);
 	});
 
+	test('the whole word by its stress adds 14 cards beside the typed ones', async ({ page }) => {
+		await openWith(page, oneDeck([]));
+		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await markingStress(page).check();
+		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
+		const { cards } = (await stored(page)).decks[0];
+		expect(cards.map((card) => card.exercise)).toEqual([...Array(14).fill('word-form'), ...Array(14).fill('stress')]);
+		cards.slice(14).forEach(({ key, params }, i) => {
+			expect(key).toBe(`noun/gatve#${params.cell}~stress~select-syllable`);
+			expect(params).toEqual(cards[i].params);
+		});
+	});
+
+	test('a form held only as a typed card can be selected for its stress', async ({ page }) => {
+		await openWith(page, oneDeck([genitivePlural]));
+		await markingStress(page).check();
+		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		const genitive = box(page, 'declension.plural.genitive');
+		await expect(genitive).not.toBeChecked();
+		await genitive.check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([genitivePlural.key, `${genitivePlural.key}~stress~select-syllable`]);
+	});
+
+	test('a form of one syllable gets no stress card, which is said when nothing else was selected', async ({ page }) => {
+		await openWith(page, oneDeck([]));
+		await page.goto('verb/eiti.html');
+		await markingStress(page).check();
+		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await box(page, 'imperative.imperative.secondSingular').check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		await expect(page.locator('.deck > .deck-message')).toHaveText('Šios formos turi tik vieną skiemenį.');
+		await expect(bar(page)).toBeHidden();
+		expect((await stored(page)).decks[0].cards).toEqual([]);
+		await box(page, 'imperative.imperative.firstPlural').check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 1 kortelė į kaladę „Gatvė ir kt.“');
+		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual(['verb/eiti#imperative.imperative.firstPlural~stress~select-syllable']);
+	});
+
 	test('is typing again when the page is opened anew', async ({ page }) => {
 		await openWith(page, oneDeck([]));
 		await choosing(page).check();
@@ -283,7 +325,7 @@ test.describe('choosing the way of answering', () => {
 		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([genitivePlural.key, `${genitivePlural.key}~word-form~select-option`]);
 	});
 
-	for (const chosenWay of ['Įrašyti į langelius', 'Pasirinkti iš variantų']) test(`${chosenWay} does not change phrases, which are typed`, async ({ page }) => {
+	for (const chosenWay of ['Įrašyti į langelius', 'Pasirinkti iš variantų', 'Pažymėti kirtį']) test(`${chosenWay} does not change phrases, which are typed`, async ({ page }) => {
 		const chosen = way(page).getByRole('radio', { name: chosenWay });
 		await openWith(page, oneDeck([]));
 		await chosen.check();
@@ -304,6 +346,8 @@ test.describe('choosing the way of answering', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(choosing(page)).toBeChecked();
 		await expect(choosing(page)).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(markingStress(page)).toBeChecked();
 	});
 
 	test('a word whose forms are all spelled alike has no options, which is said above the tables', async ({ page }) => {

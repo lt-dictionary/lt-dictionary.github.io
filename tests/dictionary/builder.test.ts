@@ -60,13 +60,15 @@ describe('a builder page for every verb with sentence parts', () => {
 });
 
 describe('index of the builder pages', () => {
-	test('lists eĩti, pereĩti and važiúoti in that order, each linking to its page', () => {
+	test('lists the verbs with a frame in alphabetical order, each linking to its page', () => {
 		const page = pageOf('sakiniai/index.html');
 		expect(page).toContain('>Sakinių konstruktorius</h1>');
 		const list = page.match(/<ul class="entries">(.*?)<\/ul>/s)![1];
 		expect([...list.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)].map((m) => [m[1], m[2]])).toEqual([
 			['../sakiniai/eiti.html', 'eĩti'],
+			['../sakiniai/gyventi.html', 'gyvénti'],
 			['../sakiniai/pereiti.html', 'pereĩti'],
+			['../sakiniai/sedeti.html', 'sėdė́ti'],
 			['../sakiniai/vaziuoti.html', 'važiúoti']
 		]);
 	});

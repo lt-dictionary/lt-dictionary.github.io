@@ -37,4 +37,6 @@ export const enterAnswer = createEnterAnswer({ ...typing, id: 'enter-answer', ti
 
 export const enterLetters = createEnterAnswer({ ...typing, id: 'enter-letters', title: L.enterLetters, boxes: 'always' });
 
-export const selectOption = createSelectOption({ texts: { ...texts, title: L.selectOption, choose: L.chooseOption } });
+export const selectOption = createSelectOption({ id: 'select-option', title: L.selectOption, texts: { ...texts, choose: L.chooseOption } });
+
+export const selectSyllable = createSelectOption({ id: 'select-syllable', title: L.selectSyllable, texts: { ...texts, choose: L.chooseSyllable } });

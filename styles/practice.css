@@ -299,10 +299,26 @@ input:focus-visible {
 	margin-top: var(--option-gap);
 }
 
+/* The options' own bottom margin is part of the space below them. */
+.options.inline {
+	padding-bottom: calc(0.75rem - var(--option-gap));
+}
+
 .options.inline .option {
+	position: relative;
 	display: inline-block;
 	min-width: 0;
+	min-height: 2.75rem;
 	margin: 0 var(--option-gap) var(--option-gap) 0;
+	/* Room for the sign on the right, so that the answer moves no option. */
+	padding-left: 1.5rem;
+	padding-right: 1.5rem;
+	font-weight: normal;
+}
+
+.options.inline .sign {
+	position: absolute;
+	right: 0.25rem;
 }
 
 .option:hover:enabled {

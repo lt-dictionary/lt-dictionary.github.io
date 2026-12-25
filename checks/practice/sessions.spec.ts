@@ -1,9 +1,13 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 
-// Release 1 is published for good and lists eiti, pereiti, važiuoti in that order.
 const SESSION = 'v1.1.3-7-10.xhul4y';
 const SHORT = 'v1.1.3-7-5.k9z2';
-const VAZIUOTI_ONLY = 'v1.1.3-4-5.1';
+
+/** A session over važiuoti alone. The site published from the repository and a local build list different verbs in release 1. */
+async function vaziuotiOnly(page: Page): Promise<string> {
+	const { verbs } = (await (await page.request.get('data/1/index.json')).json()) as { verbs: { slug: string }[] };
+	return `v1.1.3-${(1 << verbs.findIndex((verb) => verb.slug === 'vaziuoti')).toString(16)}-5.1`;
+}
 
 const exerciseText = (page: Page) => page.locator('p.exercise').innerText();
 
@@ -48,12 +52,12 @@ test.describe('the breadcrumb trail', () => {
 test.describe('the setup form', () => {
 	test('submitted unchanged, it opens a session of 10 exercises over all verbs and both types', async ({ page }) => {
 		await page.goto('./');
-		await expect(page.getByRole('checkbox')).toHaveCount(5);
+		await expect(page.getByRole('checkbox')).toHaveCount(7);
 		for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked();
 		await expect(page.getByRole('radio', { name: '10' })).toBeChecked();
 		await expect(page.getByText('važiúoti', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Pradėti' }).click();
-		await expect(page).toHaveURL(/#\/sentences\/v1\.[1-9][0-9]*\.3-7-10\.[0-9a-z]{1,7}$/);
+		await expect(page).toHaveURL(/#\/sentences\/v1\.[1-9][0-9]*\.3-1f-10\.[0-9a-z]{1,7}$/);
 		await expect(page.locator('.session h2')).toHaveText('1 iš 10');
 		expect(new URL(page.url()).hash.length - '#/sentences/'.length).toBeLessThanOrEqual(30);
 	});
@@ -79,8 +83,8 @@ test.describe('the setup form', () => {
 		await page.goto('./');
 		const verbs = page.locator('input[name="veiksmazodis"]');
 		await verbs.nth(0).click();
-		await verbs.nth(2).click({ modifiers: ['Shift'] });
-		expect(await checkedOf(page, 'veiksmazodis')).toEqual([false, false, false]);
+		await verbs.last().click({ modifiers: ['Shift'] });
+		expect(await checkedOf(page, 'veiksmazodis')).toEqual([false, false, false, false, false]);
 		await page.getByRole('button', { name: 'Pradėti' }).click();
 		await expect(page.getByRole('alert')).toHaveText('Pasirinkite bent vieną veiksmažodį.');
 	});
@@ -88,8 +92,8 @@ test.describe('the setup form', () => {
 	test('a Shift-click among the verbs does not reach the exercise types', async ({ page }) => {
 		await page.goto('./');
 		await page.locator('input[name="tipas"]').nth(1).click();
-		await page.locator('input[name="veiksmazodis"]').nth(2).click({ modifiers: ['Shift'] });
-		expect(await checkedOf(page, 'veiksmazodis')).toEqual([true, true, false]);
+		await page.locator('input[name="veiksmazodis"]').last().click({ modifiers: ['Shift'] });
+		expect(await checkedOf(page, 'veiksmazodis')).toEqual([true, true, true, true, false]);
 		expect(await checkedOf(page, 'tipas')).toEqual([true, false]);
 	});
 });
@@ -182,12 +186,13 @@ test.describe('a session', () => {
 	});
 
 	test('a session over one verb fetches its release index, its sentence file and the links file only', async ({ page }) => {
+		const session = await vaziuotiOnly(page);
 		const data: string[] = [];
 		page.on('request', (request) => {
 			const path = new URL(request.url()).pathname;
 			if (path.includes('/data/')) data.push(path.slice(path.indexOf('/data/') + 1));
 		});
-		await page.goto(`#/sentences/${VAZIUOTI_ONLY}`);
+		await page.goto(`#/sentences/${session}`);
 		await expect(page.locator('p.exercise')).toBeVisible();
 		await answer(page, 'x');
 		await next(page);

@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { hintOf } from '../../app/exercises/support/hints';
 import { FIRST_WORDS, promptText } from '../../app/practice/task';
 import { type AnswerResult, type StoredCard } from '../../shared/decks/cards';
-import { choiceCard, type Forms, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, type Forms, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const KEY = 'practice-decks';
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -929,7 +929,7 @@ test.describe('a choice card on the deck page', () => {
 });
 
 test.describe('a card of an exercise the page does not know', () => {
-	const UNKNOWN: StoredCard = { key: 'noun/gatve~stress~select-option', exercise: 'stress', input: 'select-option', params: { later: true }, addedAt: '2026-12-01', results: [RIGHT] };
+	const UNKNOWN: StoredCard = { key: 'noun/gatve~translation~select-option', exercise: 'translation', input: 'select-option', params: { later: true }, addedAt: '2026-12-01', results: [RIGHT] };
 	const removeUnknown = (page: Page) => page.getByRole('button', { name: `Pašalinti: ${UNKNOWN.key}` });
 
 	test('is listed last and counted, while a session takes only the known card', async ({ page }) => {
@@ -1562,6 +1562,162 @@ test.describe('a card answered in boxes', () => {
 	});
 });
 
+const stressOf = (form: WordFormParams, results: AnswerResult[] = []): StoredCard => ({ ...stressCard(form), addedAt: '2026-12-01', results });
+const STRESS_GEN_PL = stressOf({ ...GEN_PL.params, gender: 'feminine' });
+const galva = (cell: string, label: string, form: string): StoredCard =>
+	stressOf({ entry: 'noun/galva', cell: `declension.${cell}`, baseForm: 'galvà', label: `Linksniavimas: ${label}`, forms: [form], gender: 'feminine' });
+const syllables = (page: Page) => page.getByRole('group', { name: 'Paspauskite kirčiuotą skiemenį' });
+const syllable = (page: Page, text: string) => syllables(page).getByRole('button', { name: text, exact: true });
+
+test.describe('a card on the stress of a form', () => {
+	const begin = async (page: Page, ...cards: StoredCard[]) => {
+		await openDeck(page, oneCard(...cards), 'g1');
+		await start(page, { order: 'Kaip kaladėje' });
+	};
+
+	test('shows the form without its mark in the hint, the label under it and the syllables in order', async ({ page }) => {
+		await begin(page, STRESS_GEN_PL);
+		expect(await prompt(page)).toBe('gatvė — be gatvių [2-9]');
+		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
+		await expect(syllables(page).getByRole('button')).toHaveText(['ga', 'tvių']);
+		await expect(page.getByRole('textbox')).toHaveCount(0);
+		await chooseWord(page, 'be', 'nėra');
+		expect(await prompt(page)).toBe('gatvė — nėra gatvių [2-9]');
+	});
+
+	test('shows no stress mark before the answer when it asks for the base form itself', async ({ page }) => {
+		await begin(page, galva('singular.nominative', 'Vardininkas, Vienaskaita', 'galvà'));
+		await expect(syllables(page)).toBeVisible();
+		expect((await page.locator('main').innerText()).normalize('NFD')).not.toMatch(/[\u0300\u0301\u0303]/);
+	});
+
+	test('a cell without a hint shows its form after the base form', async ({ page }) => {
+		await begin(page, stressOf({ entry: 'adjective/naujas', cell: 'pronominal.feminine.singular.genitive', baseForm: 'naũjas', label: 'Įvardžiuotinės formos: Kilmininkas', forms: ['naujõsios'] }));
+		expect(await prompt(page)).toBe('naujas — naujosios');
+		await expect(syllables(page).getByRole('button')).toHaveText(['nau', 'jo', 'sios']);
+	});
+
+	test('two cells spelled the same have different right syllables', async ({ page }) => {
+		await begin(page, galva('singular.genitive', 'Kilmininkas, Vienaskaita', 'galvõs'), galva('plural.nominative', 'Vardininkas, Daugiskaita', 'gálvos'));
+		expect(await prompt(page)).toBe('galva — be galvos [1]');
+		await syllable(page, 'vos').click();
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+		await page.locator('button.next').click();
+		expect(await prompt(page)).toBe('galva — čia yra galvos [2-9]');
+		await syllable(page, 'gal').click();
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+	});
+
+	test('pressed right shows the mark on the syllable and offers the grades', async ({ page }) => {
+		await begin(page, STRESS_GEN_PL);
+		await syllable(page, 'ga').click();
+		await expect(page.locator('.result')).toHaveText('Teisingai!');
+		await expect(syllables(page).getByRole('button')).toHaveText(['gã ✓', 'tvių']);
+		await expect(page.locator('.option.wrong')).toHaveCount(0);
+		for (const button of await syllables(page).getByRole('button').all()) await expect(button).toBeDisabled();
+		await expect(page.locator('button.next')).toBeFocused();
+		await expect(grades(page).getByRole('button')).toHaveCount(4);
+	});
+
+	test('pressed wrong marks both syllables, gives the form and comes back 3 cards later', async ({ page }) => {
+		await begin(page, STRESS_GEN_PL, gatve('singular', 0), gatve('singular', 1), gatve('singular', 2), gatve('singular', 4));
+		await syllable(page, 'tvių').click();
+		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: gãtvių');
+		await expect(syllables(page).getByRole('button')).toHaveText(['gã ✓', 'tvių ✗']);
+		await page.locator('button.next').click();
+		for (let i = 0; i < 3; i++) {
+			await expect(syllables(page)).toHaveCount(0);
+			await write(page, plain(formOf(await prompt(page)).forms[0]));
+			await page.locator('button.next').click();
+		}
+		await expect(syllables(page).getByRole('button')).toHaveText(['ga', 'tvių']);
+	});
+
+	test('with two accepted stresses takes either and shows both', async ({ page }) => {
+		for (const pressed of ['ba', 'ja', 'ti']) {
+			await begin(page, stressOf(ABATIJA.params));
+			await syllable(page, pressed).click();
+			await expect(page.locator('.result')).toHaveText(pressed === 'ti' ? 'Neteisingai. Teisingas atsakymas: abatijà, abãtija' : 'Teisingai!');
+			await expect(syllables(page).getByRole('button')).toHaveText(['a', 'bã ✓', pressed === 'ti' ? 'ti ✗' : 'ti', 'jà ✓']);
+		}
+	});
+
+	test('is answered by keyboard: the focus starts on the group, the right arrow twice and Enter press the second syllable', async ({ page }) => {
+		await begin(page, STRESS_GEN_PL);
+		await expect(syllables(page)).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await expect(syllable(page, 'tvių')).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('status').filter({ hasText: 'Neteisingai.' })).toBeVisible();
+		await expect(page.locator('button.next')).toBeFocused();
+	});
+
+	test('is not answered by an Enter pressed twice on the card before', async ({ page }) => {
+		await begin(page, GEN_PL, STRESS_GEN_PL);
+		await write(page, 'gatvių');
+		await expect(page.locator('button.next')).toBeFocused();
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Enter');
+		await expect(syllable(page, 'ga')).toBeEnabled();
+		await expect(page.locator('.result')).toHaveText('');
+	});
+
+	test('in Kortelės shows the form without its mark and no syllables, then the stressed form', async ({ page }) => {
+		await openDeck(page, oneCard(STRESS_GEN_PL), 'g1');
+		await start(page, { mode: 'Kortelės' });
+		expect(await prompt(page)).toBe('gatvė — be gatvių [2-9]');
+		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
+		await expect(syllables(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Rodyti atsakymą' }).click();
+		await expect(page.locator('.result')).toHaveText('gãtvių');
+		await expect(grades(page).getByRole('button')).toHaveCount(4);
+	});
+
+	test('the deck page names it in its row and in its button', async ({ page }) => {
+		await openDeck(page, oneCard(GEN_PL, STRESS_GEN_PL), 'g1');
+		await expect(page.getByRole('heading', { level: 3 })).toHaveText(['gãtvė']);
+		const row = page.getByRole('table').locator('tbody tr').nth(1);
+		await expect(row.locator('td').first()).toHaveText('Linksniavimas: Kilmininkas, DaugiskaitaPažymėti kirtį');
+		await expect(row.locator('td.forms')).toHaveText('gãtvių');
+		await page.getByRole('button', { name: 'Pašalinti: gãtvių (Linksniavimas: Kilmininkas, Daugiskaita, pažymėti kirtį)' }).click();
+		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual([GEN_PL.key]);
+	});
+
+	const LONG_LABEL = 'Aukščiausiasis laipsnis: Įnagininkas, Moteriškoji giminė, Daugiskaita';
+	for (const [name, form, count] of [
+		['the form with most syllables, 9', { entry: 'adjective/internacionalinis', baseForm: 'internacionãlinis', forms: ['internacionaliniáusiomis'] }, 9],
+		['the longest word, of 26 letters', { entry: 'adjective/liuksemburgietiskas', baseForm: 'liuksemburgiẽtiškas', forms: ['liuksemburgietiškiáusiomis'] }, 8],
+		['gãtvių', { entry: 'noun/gatve', baseForm: 'gãtvė', forms: ['gãtvių'] }, 2]
+	] as const) {
+		test(`at 320 CSS pixels the syllables of ${name} stand evenly on the screen, and the answer moves none`, async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 640 });
+			await begin(page, stressOf({ ...form, cell: 'superlative.feminine.plural.instrumental', label: LONG_LABEL }));
+			const buttons = syllables(page).getByRole('button');
+			await expect(buttons).toHaveCount(count);
+			const rects = () => buttons.evaluateAll((all) => all.map((button) => button.getBoundingClientRect().toJSON() as DOMRect));
+			// The page scrolls to the next button after the answer, so places are compared with the group's.
+			const places = () => buttons.evaluateAll((all) => all.map((button) => [(button as HTMLElement).offsetLeft, (button as HTMLElement).offsetTop, (button as HTMLElement).offsetWidth]));
+			const before = await rects();
+			const placesBefore = await places();
+			expect(await overflow(page)).toBeLessThanOrEqual(0);
+			before.forEach((box, i) => {
+				expect(box.height).toBeGreaterThanOrEqual(44);
+				expect(box.width).toBeGreaterThanOrEqual(44);
+				expect(box.left).toBeGreaterThanOrEqual(0);
+				expect(box.right).toBeLessThanOrEqual(320);
+				if (!i) return;
+				const last = before[i - 1];
+				expect(Math.round(box.top > last.top ? box.top - last.bottom : box.left - last.right)).toBe(8);
+			});
+			await buttons.first().click();
+			await expect(page.locator('.option.right')).toHaveCount(1);
+			expect(await places()).toEqual(placesBefore);
+			expect(await overflow(page)).toBeLessThanOrEqual(0);
+		});
+	}
+});
+
 test('without scripts a deck address says that the exercises and decks need JavaScript, with no control', async ({ browser }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
@@ -1625,12 +1781,22 @@ for (const scheme of ['light', 'dark'] as const) {
 		});
 
 		test('on a choice card before and after a wrong answer, and on the deck page with it and an unknown card', async ({ page }) => {
-			const unknown: StoredCard = { key: 'x', exercise: 'stress', input: 'tap', params: {}, addedAt: '2026-12-01', results: [] };
+			const unknown: StoredCard = { key: 'x', exercise: 'translation', input: 'tap', params: {}, addedAt: '2026-12-01', results: [] };
 			await openDeck(page, state('g1', [deck('g1', 'G', '2026-12-01', [CHOSEN_GEN_PL, unknown])]), 'g1');
 			expect(await violations(page)).toEqual([]);
 			await start(page);
 			expect(await violations(page)).toEqual([]);
 			await option(page, 'gãtvėms').click();
+			expect(await violations(page)).toEqual([]);
+		});
+
+		test('on a stress card before and after a wrong answer, and on the deck page with it', async ({ page }) => {
+			await openDeck(page, oneCard(STRESS_GEN_PL), 'g1');
+			expect(await violations(page)).toEqual([]);
+			await start(page);
+			expect(await violations(page)).toEqual([]);
+			await syllable(page, 'tvių').click();
+			await expect(page.locator('.option.right')).toBeVisible();
 			expect(await violations(page)).toEqual([]);
 		});
 
@@ -1794,7 +1960,7 @@ test('where the browser blocks local storage, the deck list says decks cannot be
 test('at a viewport 320 CSS pixels wide, a choice card and the deck page with an unknown card do not scroll sideways, and the options stand evenly', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 568 });
 	const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-	const long: StoredCard = { key: `noun/${'gatve'.repeat(12)}~stress~select-option`, exercise: 'stress', input: 'tap', params: {}, addedAt: '2026-12-01', results: [] };
+	const long: StoredCard = { key: `noun/${'gatve'.repeat(12)}~stress~select-option`, exercise: 'translation', input: 'tap', params: {}, addedAt: '2026-12-01', results: [] };
 	await openDeck(page, state('g1', [deck('g1', 'G', '2026-12-01', [CHOSEN_GEN_PL, long])]), 'g1');
 	expect(await overflow()).toBeLessThanOrEqual(0);
 	await start(page);

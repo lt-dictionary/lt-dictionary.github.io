@@ -6,7 +6,7 @@ import { added, allHeld, DECK_LABELS as L, deckLine, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
 import type { NewCard } from '../../../shared/decks/cards';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
-import { choiceCard, choiceKey, formKey, type Forms, lettersCard, lettersKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
+import { choiceCard, choiceKey, formKey, type Forms, hasStressCard, lettersCard, lettersKey, stressCard, stressKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
 import { rangeSelect } from '../../../shared/range-select';
 
 type Cell = { td: HTMLTableCellElement; form: WordFormParams; text: string };
@@ -143,7 +143,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	const bar = element('div', { class: 'deck-bar', hidden: '' }, barText, element('p', { class: 'deck-bar-actions' }, study, ' ', close));
 	let barDeck: string | null = null;
 	const wayOption = () => element('input', { type: 'radio', name: 'deck-answer', autocomplete: 'off' });
-	const [typing, inBoxes, choosing] = [wayOption(), wayOption(), wayOption()];
+	const [typing, inBoxes, choosing, markingStress] = [wayOption(), wayOption(), wayOption(), wayOption()];
 	typing.checked = true;
 	const way = element(
 		'fieldset',
@@ -153,7 +153,9 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		' ',
 		element('label', {}, inBoxes, ' ', L.inBoxes),
 		' ',
-		element('label', {}, choosing, ' ', L.choosing)
+		element('label', {}, choosing, ' ', L.choosing),
+		' ',
+		element('label', {}, markingStress, ' ', L.markingStress)
 	);
 	const boxes: { cell: Cell; box: HTMLInputElement }[] = [];
 	rangeSelect(section, () => boxes.map(({ box }) => box));
@@ -210,10 +212,11 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		if (hadFocus) addAll.focus();
 	}
 
-	const keyOf = (form: WordFormParams) => (choosing.checked ? choiceKey(form) : inBoxes.checked ? lettersKey(form) : formKey(form));
+	const keyOf = (form: WordFormParams) => (markingStress.checked ? stressKey(form) : choosing.checked ? choiceKey(form) : inBoxes.checked ? lettersKey(form) : formKey(form));
 
-	/** The cards of these cells in the way of answering chosen, without those that have no wrong option to offer. */
+	/** The cards of these cells in the way of answering chosen, without those that have no wrong option to offer or no second syllable. */
 	function cardsOf(picked: Cell[]): NewCard[] {
+		if (markingStress.checked) return picked.map(({ form }) => form).filter(hasStressCard).map(stressCard);
 		if (!choosing.checked) return picked.map(({ form }) => (inBoxes.checked ? lettersCard(form) : typedCard(form)));
 		const forms = cells.map(({ form }) => form);
 		const cards: NewCard[] = [];
@@ -223,6 +226,8 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		}
 		return cards;
 	}
+
+	const noCards = () => (markingStress.checked ? L.oneSyllable : L.noOptions);
 
 	function add(cards: NewCard[]): void {
 		const state = read();
@@ -248,7 +253,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		showLine();
 	}
 
-	/** Checks and disables the boxes of the forms the deck holds in the way of answering chosen, and frees those it held only in the other. */
+	/** Checks and disables the boxes of the forms the deck holds in the way of answering chosen, and frees those it holds only in another. */
 	function markHeld(): void {
 		const state = read();
 		const deck = typeof state === 'string' ? undefined : currentDeck(state);
@@ -438,7 +443,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		const cards = cardsOf(cells);
 		if (cards.length) return add(cards);
 		hideBar();
-		message.textContent = L.noOptions;
+		message.textContent = noCards();
 	});
 	way.addEventListener('change', () => {
 		message.textContent = '';
@@ -454,7 +459,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		const cards = cardsOf(picked);
 		if (!cards.length) {
 			hideBar();
-			message.textContent = picked.length ? L.noOptions : L.noneSelected;
+			message.textContent = picked.length ? noCards() : L.noneSelected;
 			return;
 		}
 		stopPicking();

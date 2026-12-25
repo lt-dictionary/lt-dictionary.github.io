@@ -30,7 +30,7 @@ describe('every listed release is published unchanged', () => {
 		const two = plan(releaseFolder(true));
 		const dataOf = (files: Map<string, string>, release: string) => [...files].filter(([path]) => path.startsWith(`data/${release}/`));
 		expect(dataOf(two, '1')).toEqual(dataOf(one, '1'));
-		expect(dataOf(two, '2').map(([path]) => path)).toEqual(['data/2/index.json', 'data/2/verb/eiti.json', 'data/2/verb/pereiti.json', 'data/2/verb/vaziuoti.json']);
+		expect(dataOf(two, '2').map(([path]) => path)).toEqual(['data/2/index.json', 'data/2/verb/eiti.json', 'data/2/verb/gyventi.json', 'data/2/verb/pereiti.json', 'data/2/verb/sedeti.json', 'data/2/verb/vaziuoti.json']);
 		expect(two.get('data/2/verb/vaziuoti.json')).toContain('važiuõti');
 	});
 
@@ -39,7 +39,9 @@ describe('every listed release is published unchanged', () => {
 			release: '1',
 			verbs: [
 				{ slug: 'eiti', baseForm: 'eĩti' },
+				{ slug: 'gyventi', baseForm: 'gyvénti' },
 				{ slug: 'pereiti', baseForm: 'pereĩti' },
+				{ slug: 'sedeti', baseForm: 'sėdė́ti' },
 				{ slug: 'vaziuoti', baseForm: 'važiúoti' }
 			]
 		});
@@ -82,7 +84,7 @@ describe('the page', () => {
 
 	test('the form names the newest release and lists its verbs, all checked, with 10 exercises chosen', () => {
 		expect(html).toContain('data-release="2"');
-		expect(html).toContain('value="2" checked> <span lang="lt">važiuõti</span>');
+		expect(html).toContain('value="4" checked> <span lang="lt">važiuõti</span>');
 		expect(html).toContain('<input type="radio" name="kiekis" value="10" checked>');
 		expect(html).not.toMatch(/value="(5|20)" checked/);
 	});

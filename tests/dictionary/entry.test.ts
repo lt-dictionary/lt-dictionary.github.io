@@ -333,6 +333,23 @@ describe('usage sections', () => {
 		]);
 	});
 
+	const slotsOf = (path: string) => [...sectionOf(pageOf(path), 'Vartojimas')!.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+
+	test('the page of gyvénti lists the cities and countries under Vieta (kur?), Vìlniuje first', () => {
+		const [place] = slotsOf('verb/gyventi.html');
+		expect(place).toMatch(/^Vieta <span class="note">\(kur\?\)<\/span>: <a href="\.\.\/noun\/vilnius\.html">Vìlniuje<\/a>, /);
+	});
+
+	test('the page of sėdė́ti asks ant ko? and leaves griñdų, which has no page, without a link', () => {
+		const [place] = slotsOf('verb/sedeti.html');
+		expect(place).toMatch(/^Vieta <span class="note">\(ant ko\?\)<\/span>: añt <a /);
+		expect(place).toMatch(/añt <a href="\.\.\/noun\/stalas\.html">stãlo<\/a>, añt griñdų$/);
+	});
+
+	test('the way of eĩti is labelled Kelias', () => {
+		expect(slotsOf('verb/eiti.html')[0]).toMatch(/^Kelias <span class="note">\(kuo\?\)<\/span>: <a href="\.\.\/noun\/gatve\.html">gatvè<\/a>/);
+	});
+
 	test('the pages of sakýti and výras have neither usage section', () => {
 		for (const path of ['verb/sakyti.html', 'noun/vyras.html']) {
 			expect(sectionOf(pageOf(path), 'Vartojimas'), path).toBeNull();

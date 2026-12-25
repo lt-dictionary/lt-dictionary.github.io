@@ -5,8 +5,8 @@ const PAGE = 'sakiniai/vaziuoti.html';
 
 // The slots of važiúoti as the builder labels them, in frame order.
 const MEANS = 'Priemonė (kuo?)';
-const ROUTE = 'Vieta (kuo?)';
-const ROUTE_PER = 'Vieta (per ką?)';
+const ROUTE = 'Kelias (kuo?)';
+const ROUTE_PER = 'Kelias (per ką?)';
 const DIR3 = 'Kryptis (į ką?)';
 
 const choose = (page: Page, label: string, option: string) => page.getByLabel(label, { exact: true }).selectOption({ label: option });

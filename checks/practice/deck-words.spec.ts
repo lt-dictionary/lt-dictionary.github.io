@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import type { StoredCard } from '../../shared/decks/cards';
-import { choiceCard, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 // The deck page's word editing, over the built dictionary's search index and the entry pages of šìs,
 // tàs, naũjas, brangùs, báltas and platùs.
@@ -343,8 +343,8 @@ test.describe('choice cards beside typed cards', () => {
 		await expect(page.locator('tbody tr').nth(1).getByRole('button')).toHaveCount(1);
 	});
 
-	test('a pronoun for all the cards leaves a card in boxes as it is', async ({ page }) => {
-		await openDeck(page, [gatve('plural.accusative'), { ...lettersCard(gatve('plural.genitive').params), addedAt: '2026-12-01', results: [] }]);
+	for (const [name, card] of [['a card in boxes', lettersCard], ['a stress card', stressCard]] as const) test(`a pronoun for all the cards leaves ${name} as it is`, async ({ page }) => {
+		await openDeck(page, [gatve('plural.accusative'), { ...card(gatve('plural.genitive').params), addedAt: '2026-12-01', results: [] }]);
 		await choose(page, 'Įvardis', 'sis', 'šìs');
 		await expect(answers(page)).toHaveText(['šiàs gatvès', 'gãtvių']);
 	});

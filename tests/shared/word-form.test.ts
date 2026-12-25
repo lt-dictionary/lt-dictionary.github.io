@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { asTypedCard, choiceCard, choiceKey, lettersCard, lettersKey, readChooseForm, readSingleForm, readWordForm, typedCard, type WordFormParams, wrongForms } from '../../shared/decks/word-form';
+import { asTypedCard, choiceCard, choiceKey, hasStressCard, lettersCard, lettersKey, readChooseForm, readSingleForm, readStressForm, readWordForm, stressCard, stressKey, typedCard, type WordFormParams, wrongForms } from '../../shared/decks/word-form';
 
 const FORM: WordFormParams = { entry: 'noun/gatve', cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas: Kilmininkas, Daugiskaita', forms: ['gãtvių'], gender: 'feminine' };
 const PHRASE: WordFormParams = {
@@ -46,6 +46,15 @@ describe('the parameters of a stored form card', () => {
 	});
 });
 
+test('the stress of one word of two syllables or more can be asked, by its first form', () => {
+	expect(hasStressCard(FORM)).toBe(true);
+	expect(readStressForm(FORM)).toEqual(FORM);
+	for (const params of [PHRASE, { ...FORM, forms: ['eĩk', 'eĩki'] as const }, { ...FORM, forms: ['gatvių'] as const }]) {
+		expect(hasStressCard(params)).toBe(false);
+		expect(readStressForm(params)).toBeNull();
+	}
+});
+
 describe('the key of a form card', () => {
 	test('names the entry and the cell when typed, a phrase also its other words', () => {
 		expect(typedCard(FORM).key).toBe('noun/gatve#declension.plural.genitive');
@@ -57,6 +66,8 @@ describe('the key of a form card', () => {
 		expect(lettersKey(FORM)).toBe(lettersCard(FORM).key);
 		expect(choiceCard(FORM, ['gãtvės']).key).toBe('noun/gatve#declension.plural.genitive~word-form~select-option');
 		expect(choiceKey(FORM)).toBe(choiceCard(FORM, ['gãtvės']).key);
+		expect(stressCard(FORM).key).toBe('noun/gatve#declension.plural.genitive~stress~select-syllable');
+		expect(stressKey(FORM)).toBe(stressCard(FORM).key);
 	});
 });
 

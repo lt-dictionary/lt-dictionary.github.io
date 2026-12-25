@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
 import type { AnswerResult, NewCard } from '../../shared/decks/cards';
 import { addCards, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
-import { type ChooseFormParams, choiceCard, lettersCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { type ChooseFormParams, choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
 
@@ -18,7 +18,7 @@ function stateOf(before: unknown): Decks {
 }
 
 type Choice = { form: WordFormParams; wrong: ChooseFormParams['wrong'] };
-const cardsOf = ({ forms = [], boxes = [], choices = [] }: { forms?: WordFormParams[]; boxes?: WordFormParams[]; choices?: Choice[] }): NewCard[] => [...forms.map(typedCard), ...boxes.map(lettersCard), ...choices.map(({ form, wrong }) => choiceCard(form, wrong))];
+const cardsOf = ({ forms = [], boxes = [], choices = [], stresses = [] }: { forms?: WordFormParams[]; boxes?: WordFormParams[]; choices?: Choice[]; stresses?: WordFormParams[] }): NewCard[] => [...forms.map(typedCard), ...boxes.map(lettersCard), ...choices.map(({ form, wrong }) => choiceCard(form, wrong)), ...stresses.map(stressCard)];
 
 function run(example: Example): { after: unknown; result?: { added: number; full: boolean } } {
 	const { action } = example;

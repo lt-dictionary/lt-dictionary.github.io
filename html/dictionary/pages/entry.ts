@@ -3,6 +3,7 @@ import type { CaseName, Display, Example, FrameSlot, FrameUse, Linked, Related, 
 import { CASES_PAGE, CASES_SCRIPT, type CaseNote, isCase } from '../case-links';
 import { abbreviated, BUILDER_LABELS, caseQuestion, label, languageName, partOfSpeech, roleLabel, tableTitleText } from '../labels';
 import { type Crumb, href, html, Html, join, page } from '../html';
+import { withoutStress } from '../../../shared/spelling';
 
 /** One scheme's published categories the entry belongs to, as links. */
 export type CategoryLine = { scheme: string; name: string; links: Crumb[] };
@@ -309,7 +310,7 @@ function afterPreposition(preposition: Linked | undefined, word: Html, link: Lin
 function frameSection(slots: FrameSlot[], link: LinkTo, builder: string | undefined): Html | null {
 	if (!slots.length) return null;
 	const lines = slots.map((slot) => {
-		const question = slot.preposition ? `${slot.preposition.text} ${caseQuestion(slot.case)}` : caseQuestion(slot.case);
+		const question = slot.preposition ? `${withoutStress(slot.preposition.text)} ${caseQuestion(slot.case)}` : caseQuestion(slot.case);
 		const fillers = slot.fillers.map((filler) => afterPreposition(slot.preposition, link(filler.text, filler.entry), link));
 		return html`${roleLabel(slot.role)} <span class="note">(${question})</span>: ${join(fillers, ', ')}`;
 	});
