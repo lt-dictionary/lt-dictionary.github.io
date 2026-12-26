@@ -28,6 +28,9 @@ const FIELDS = '.form-control, .form-select, .form-check-input';
 
 for (const scheme of ['light', 'dark'] as const) {
 	test.describe(`the kit page in the ${scheme} scheme`, () => {
+		// The page's popup fades in on load, and axe would measure its text while it is still pale.
+		test.use({ reducedMotion: 'reduce' });
+
 		test.beforeEach(({ page }) => page.goto(kit(scheme)));
 
 		test('has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
