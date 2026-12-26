@@ -75,6 +75,10 @@ const notices = `<p>Deck <span class="current-mark">current</span> <span class="
 <div class="confirm"><p>A question before an action.</p>${row([`<button type="button" class="${buttonClass('filled')}">Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">Cancel</button>`])}</div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
 
+/** Placed in the page instead of at the top of the window, and stopped where a load of a second has brought it. */
+const loading = `<div class="kit-loading"><div class="loading-bar" role="progressbar" aria-label="Loading"></div></div>
+<div class="kit-failed"><div class="load-failed"><p>The text for a view that could not be loaded.</p>${row([`<button type="button" class="${buttonClass('filled')}">Try again</button>`])}</div></div>`;
+
 const css = [buildCss('practice.css', 'controls.scss'), buildCss('dictionary.css', 'controls.scss')].map(({ code }) => code).join('\n');
 
 const document = (title: string, attributes: string, style: string, body: string) => `<!doctype html>
@@ -95,10 +99,10 @@ const kit = (scheme: 'light' | 'dark') =>
 	document(
 		`Controls, ${scheme} scheme`,
 		` data-theme="${scheme}"`,
-		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }`,
+		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
 		`<main>
 <h1>Controls, ${scheme} scheme</h1>
-${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}</main>`
+${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Loading bar, failed load', loading)}</main>`
 	);
 
 const both = document(

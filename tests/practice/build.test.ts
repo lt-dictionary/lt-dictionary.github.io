@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
+import { LOADING_SCRIPT } from '../../app/loading';
 import { linksOf, readReleases } from '../../app/releases';
 import { planPractice } from '../../app/site';
 import { menu, menuHead } from '../../shared/menu';
@@ -91,13 +92,23 @@ describe('the page', () => {
 	});
 
 	test('loads start.js, which names the script of each view, besides the menu’s scheme script and module, and declares Lithuanian', () => {
-		expect(html).toContain('<script type="module" src="start.js" data-view-sentences="sentences.js" data-view-decks="decks.js"></script>');
+		expect(html).toContain('<script type="module" src="start.js" blocking="render" data-view-sentences="sentences.js" data-view-decks="decks.js"></script>');
 		expect(html).toContain(menuHead('../'));
-		expect(html.match(/<script/g)).toHaveLength(3);
+		expect(html.match(/<script/g)).toHaveLength(4);
 		expect(files.get('start.js')).toBe('export{start}');
 		expect(files.get('sentences.js')).toBe('export{sentences}');
 		expect(files.get('decks.js')).toBe('export{decks}');
 		expect(html).toContain('<html lang="lt">');
+	});
+
+	test('starts loading the view right after start.js and before the stylesheet, which an inline script would wait for', () => {
+		expect(html).toContain(`data-view-decks="decks.js"></script>\n<script>${LOADING_SCRIPT}</script>\n<link rel="stylesheet" href="site.css">`);
+	});
+
+	test('holds the bar, the line for screen readers and the text for a failure, which its stylesheet hides', () => {
+		expect(html).toContain('<div id="loading-bar" class="loading-bar" role="progressbar" aria-label="Įkeliama…"></div>');
+		expect(html).toContain('<p id="loading-status" class="visually-hidden" role="status"></p>');
+		expect(html).toMatch(/<div id="load-failed" class="load-failed" role="alert">\n<p>Puslapio įkelti nepavyko\.<\/p>\n<button type="button" id="retry"[^>]*>Bandyti dar kartą<\/button>/);
 	});
 
 	test('shows the site menu after the skip link, then the trail Pradžia / Pratybos before main, which the deck script rewrites by its id', () => {

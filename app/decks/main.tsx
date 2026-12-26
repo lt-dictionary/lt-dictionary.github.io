@@ -3,11 +3,12 @@
  * `#/decks/<deck id>` of the practice page.
  */
 import { render } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { today } from '../sentences/progress';
 import { DECK_LABELS as L } from '../labels';
-import { DECKS_ROUTE, deckIdOf, TRAIL_ID } from '../routes';
+import { DECKS_ROUTE, deckIdOf, TRAIL_ID, viewOf } from '../routes';
+import { registerView } from '../view';
 import { type Deck, type Decks, STORAGE_KEY } from '../../shared/decks/store';
 import { trail } from '../../shared/trail';
 import { Message } from '../ui/message';
@@ -39,14 +40,18 @@ const listTitle = `${L.title} – lt-dictionary`;
 const homeLink = (document.getElementById(TRAIL_ID) as HTMLElement).querySelector('a') as HTMLAnchorElement;
 const HOME = { text: homeLink.textContent || '', href: homeLink.getAttribute('href') || '' };
 
+/** The fragment of the deck view shown. The page's own may already name the sentence view, which is still loading. */
+let address = DECKS_ROUTE;
+
 function routed(): Page {
 	const { state, problem } = load();
 	if (!state) return { view: { kind: 'none' }, message: problem };
-	const id = deckIdOf(location.hash);
+	const id = deckIdOf(address);
 	if (!id) return { view: { kind: 'list', state }, message: '' };
 	const deck = state.decks.filter((d) => d.id === id)[0];
 	if (!deck) {
-		history.replaceState(null, '', location.pathname + DECKS_ROUTE);
+		if (location.hash === address) history.replaceState(null, '', location.pathname + DECKS_ROUTE);
+		address = DECKS_ROUTE;
 		return { view: { kind: 'list', state }, message: '' };
 	}
 	return { view: { kind: 'deck', deck }, message: '' };
@@ -62,8 +67,11 @@ function DecksPage() {
 	shown.current = current.kind;
 	const say = (text: string) => setPage((page) => ({ ...page, message: text }));
 
-	useEffect(() => {
+	// A layout effect, which runs with the first drawing: the address may change before the page is painted.
+	useLayoutEffect(() => {
 		const onHash = () => {
+			if (viewOf(location.hash) !== 'decks') return;
+			address = location.hash;
 			setPage(routed());
 			setFocusAfter(DECK_HEADING);
 		};
@@ -159,6 +167,20 @@ function DeckView({ deck, act, say, onShow }: { deck: Deck; act: Act; say: (text
 	);
 }
 
-(document.getElementById('no-script') as HTMLElement).hidden = true;
-(document.getElementById('deck-view') as HTMLElement).hidden = false;
-render(<DecksPage />, document.getElementById('deck-page') as HTMLElement);
+const container = document.getElementById('deck-page') as HTMLElement;
+let mounted = false;
+
+registerView('decks', {
+	prepare: (hash) =>
+		Promise.resolve(() => {
+			// Between the addresses of the decks the mounted page finds its way itself.
+			if (mounted) return;
+			mounted = true;
+			address = hash;
+			render(<DecksPage />, container);
+		}),
+	leave: () => {
+		mounted = false;
+		render(null, container);
+	}
+});

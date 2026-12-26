@@ -9,6 +9,7 @@ import { LABELS } from '../labels';
 import { button, FIELD } from '../../shared/controls';
 import { rangeSelect } from '../../shared/range-select';
 import { sessionHref, sessionIdOf } from '../routes';
+import { registerView } from '../view';
 import { answerTokens, formsOf, type ReleaseIndex, type SentenceFile } from './data';
 import { type Progress, progressStore, today } from './progress';
 
@@ -173,24 +174,21 @@ function showExercise(loaded: Loaded, progress: Progress): void {
 	input.focus();
 }
 
-let routing = 0;
-
-async function route(): Promise<void> {
-	const turn = ++routing;
-	const id = sessionIdOf(location.hash);
-	if (!id) return showForm();
-	form.hidden = true;
-	section.hidden = true;
-	say(LABELS.loading);
-	const loaded = await load(id);
-	if (turn !== routing) return;
-	if (typeof loaded === 'string') return showForm(loaded);
-	say('');
-	section.hidden = false;
-	showExercise(loaded, store.load(id));
-}
-
-byId('no-script').hidden = true;
-byId('sentences').hidden = false;
-window.addEventListener('hashchange', () => void route());
-void route();
+registerView('sentences', {
+	prepare: async (hash) => {
+		const id = sessionIdOf(hash);
+		if (!id) return () => showForm();
+		const loaded = await load(id);
+		if (typeof loaded === 'string') return () => showForm(loaded);
+		return () => {
+			form.hidden = true;
+			say('');
+			section.hidden = false;
+			showExercise(loaded, store.load(id));
+		};
+	},
+	leave: () => {
+		form.reset();
+		showForm();
+	}
+});

@@ -1,0 +1,72 @@
+/* What the practice page shows while a view loads. The attributes of the root element are set by
+   app/loading.ts and app/start.ts; without scripts there are none, and the page shows its text for that case. */
+
+/* Until the first view is shown: the menu alone, or with the heading and the trail where they are already
+   right. They keep their place, so that nothing shifts when they appear. */
+:root[data-first] #no-script,
+:root[data-first] main > .links {
+	display: none;
+}
+
+:root[data-first][data-loading='decks'] #trail,
+:root[data-first][data-loading='decks'] #content {
+	visibility: hidden;
+}
+
+/* A border rather than a background, which forced colours would take away. */
+.loading-bar {
+	display: none;
+	position: fixed;
+	z-index: 4;
+	top: 0;
+	left: 0;
+	width: 100%;
+	border-top: 3px solid var(--link);
+	transform: scaleX(0);
+	transform-origin: left;
+	pointer-events: none;
+}
+
+/* How long a load takes is not known: the bar slows down and never arrives. The delay keeps it away from
+   fast loads, and is the same as the announcement's in app/start.ts. */
+:root[data-loading] .loading-bar {
+	display: block;
+	animation: loading 10s cubic-bezier(0.05, 0.7, 0.2, 1) 150ms forwards;
+}
+
+@keyframes loading {
+	from {
+		transform: scaleX(0.05);
+	}
+
+	to {
+		transform: scaleX(0.9);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root[data-loading] .loading-bar {
+		animation: loading-still 1ms 150ms forwards;
+	}
+}
+
+@keyframes loading-still {
+	from,
+	to {
+		transform: none;
+	}
+}
+
+.load-failed {
+	display: none;
+	margin: 1.5rem 0;
+}
+
+:root[data-failed] .load-failed {
+	display: block;
+}
+
+:root[data-failed] #trail,
+:root[data-failed] main > :not(.load-failed) {
+	display: none;
+}

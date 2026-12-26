@@ -23,7 +23,7 @@ export type PageOptions = {
 	baseUrl?: string;
 	/** Inline stylesheet instead of the shared file; for the not-found page, see notFoundPage. */
 	inlineCss?: string;
-	/** Extra elements at the end of `head`, already HTML. */
+	/** Extra elements of `head`, already HTML, before the stylesheet: an inline script after it would wait for it. */
 	head?: string;
 	/** The breadcrumb trail, already HTML, between the skip link and `main`. */
 	trail?: string;
@@ -47,8 +47,8 @@ ${menuHead(SITE_ROOT)}
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${iconLinks(SITE_ROOT)}
-${style}
-${head}</head>
+${head}${style}
+</head>
 <body>
 <a class="skip" href="#content">Pereiti prie turinio</a>
 ${menu(SITE_ROOT, topics)}

@@ -1,5 +1,6 @@
 import { absolute, escape, page } from './html';
 import { DECK_LABELS, LABELS } from './labels';
+import { LOAD_FAILED_ID, LOADING_BAR_ID, LOADING_SCRIPT, LOADING_STATUS_ID, RETRY_ID } from './loading';
 import { indexOf, type Release } from './releases';
 import { DECKS_ROUTE, TRAIL_ID } from './routes';
 import { buttonClass, CHECK } from '../shared/controls';
@@ -25,7 +26,7 @@ export type PracticeOptions = { css: string; startScript: string; script: string
 const json = (value: unknown) => `${JSON.stringify(value, null, '\t')}\n`;
 
 /**
- * The one page, holding the markup of both views, each hidden until its script shows it. Without
+ * The one page, holding the markup of both views, each hidden until `start.js` shows it. Without
  * scripts it says that the exercises and the decks need JavaScript, so no control is there that does
  * nothing. The form's verbs are the newest release's.
  */
@@ -40,7 +41,7 @@ function indexPage(newest: Release, baseUrl: string | undefined, topics: MenuTop
 		baseUrl,
 		topics,
 		trail: trail([{ text: LABELS.home, href: PORTAL_PATH }, { text: LABELS.title }], TRAIL_ID),
-		head: `<script type="module" src="${START_SCRIPT}" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n`,
+		head: `<script type="module" src="${START_SCRIPT}" blocking="render" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n<script>${LOADING_SCRIPT}</script>\n`,
 		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
 <div id="no-script">
 <p>${escape(LABELS.noScript)}</p>
@@ -73,7 +74,13 @@ ${counts}
 <div id="deck-page"></div>
 <p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
 </div>
-<p class="links"><a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>`
+<p class="links"><a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>
+<div id="${LOAD_FAILED_ID}" class="load-failed" role="alert">
+<p>${escape(LABELS.loadFailed)}</p>
+<button type="button" id="${RETRY_ID}" class="${buttonClass('filled')}">${escape(LABELS.retry)}</button>
+</div>
+<div id="${LOADING_BAR_ID}" class="loading-bar" role="progressbar" aria-label="${escape(LABELS.loading)}"></div>
+<p id="${LOADING_STATUS_ID}" class="visually-hidden" role="status"></p>`
 	});
 }
 

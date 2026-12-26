@@ -101,6 +101,14 @@ const makeDeck = async (page: Page) => {
 	return `practice/#/decks/${id}`;
 };
 
+/** Opens a page of the site. The practice app keeps the view before on screen until the next one is ready, so its own is waited for. */
+const open = async (page: Page, path: string) => {
+	await page.goto(path);
+	if (!path.startsWith('practice/')) return;
+	const own = path === 'practice/' ? '#nustatymai' : path === 'practice/#/decks' ? '.deck-item' : '.cards';
+	await expect(page.locator(own).first()).toBeVisible();
+};
+
 test('no page of the site shows a control outside the kit', async ({ page }) => {
 	const bare: string[] = [];
 	const look = async () => void bare.push(...(await bareControls(page)));
@@ -238,9 +246,7 @@ for (const scheme of ['light', 'dark'] as const)
 		await page.mouse.move(0, 0);
 		const problems = await unclearLinks(page);
 		for (const path of ['', 'zodynas/index.html', 'zodynas/cases.html', 'zodynas/letters/g.html', 'zodynas/verb/ryskinti.html', 'zodynas/participle/uzdarytas.html', 'zodynas/categories/topic/colors.html', 'zodynas/sakiniai/vaziuoti.html', 'nera/', 'practice/', 'practice/#/decks', deck]) {
-			await page.goto(path);
-			// The app draws its links; every other page has the ones it will have.
-			if (path.includes('practice/')) await expect(page.locator('main a').filter({ visible: true }).first()).toBeVisible();
+			await open(page, path);
 			problems.push(...(await unclearLinks(page)));
 		}
 		expect(problems).toEqual([]);
@@ -272,8 +278,7 @@ test('a line without text takes no room', async ({ page }) => {
 				))
 		);
 	for (const path of ['', 'practice/', 'practice/#/decks', deck]) {
-		await page.goto(path);
-		await expect(page.locator('main a').filter({ visible: true }).first()).toBeVisible();
+		await open(page, path);
 		await look();
 	}
 	await button(page, 'Pradėti').click();

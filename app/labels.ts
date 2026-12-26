@@ -16,6 +16,8 @@ export const LABELS = {
 	cannotOpen: 'Šios pratybų nuorodos atidaryti negalima. Pasirinkite naujas pratybas.',
 	unavailable: 'Pratybų duomenų įkelti nepavyko. Bandykite vėliau.',
 	loading: 'Įkeliama…',
+	loadFailed: 'Puslapio įkelti nepavyko.',
+	retry: 'Bandyti dar kartą',
 	of: 'iš',
 	prompts: { 'fill-verb': 'Įrašykite veiksmažodį', 'fill-group': 'Įrašykite žodžių junginį' },
 	check: 'Tikrinti',

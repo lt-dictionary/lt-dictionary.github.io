@@ -1939,7 +1939,7 @@ test.describe('moving between the views', () => {
 		await expect(page.locator('article.deck-item')).toHaveCount(1);
 	});
 
-	test('Sakinių pratybos leads from the deck list to the sentence form, which loads the sentence script and not the deck script', async ({ page }) => {
+	test('Sakinių pratybos leads from the deck list to the sentence form, which loads the sentence script alone', async ({ page }) => {
 		await openWith(page, GATVE_DECK);
 		const scripts: string[] = [];
 		page.on('request', (request) => {
@@ -1948,7 +1948,7 @@ test.describe('moving between the views', () => {
 		});
 		await page.getByRole('link', { name: 'Sakinių pratybos' }).click();
 		await expect(page.locator('#nustatymai')).toBeVisible();
-		expect(scripts).toEqual(['/practice/start.js', '/practice/sentences.js']);
+		expect(scripts).toEqual(['/practice/sentences.js']);
 	});
 
 	test('the deck list loads start.js and the deck script, and not the sentence script', async ({ page }) => {
