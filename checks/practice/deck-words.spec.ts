@@ -269,6 +269,29 @@ test.describe('searching for a word', () => {
 		expect(await storedCards(page)).toEqual(cards);
 	});
 
+	test('the empty field shows the whole of Būdvardis ar dalyvis and, inside its frame, the cross', async ({ page }) => {
+		await openDeck(page, [gatve('plural.genitive')]);
+		await page.getByRole('button', { name: 'Būdvardis ar dalyvis' }).click();
+		const field = page.getByRole('combobox', { name: 'Būdvardis ar dalyvis' });
+		await expect(field).toHaveAttribute('placeholder', 'Būdvardis ar dalyvis');
+		const room = await field.evaluate((el: HTMLInputElement) => {
+			const { fontFamily, fontSize, paddingLeft, paddingRight } = getComputedStyle(el);
+			const text = document.body.appendChild(document.createElement('span'));
+			Object.assign(text.style, { position: 'absolute', whiteSpace: 'nowrap', fontFamily, fontSize });
+			text.textContent = el.placeholder;
+			const width = text.getBoundingClientRect().width;
+			text.remove();
+			return el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - width;
+		});
+		expect(room).toBeGreaterThanOrEqual(0);
+		const cross = (await page.getByRole('button', { name: 'Uždaryti paiešką' }).boundingBox())!;
+		const frame = (await page.locator('.search-field').boundingBox())!;
+		expect(cross.x).toBeGreaterThan(frame.x);
+		expect(cross.x + cross.width).toBeLessThanOrEqual(frame.x + frame.width);
+		expect(cross.y).toBeGreaterThanOrEqual(frame.y);
+		expect(cross.y + cross.height).toBeLessThanOrEqual(frame.y + frame.height);
+	});
+
 	test('Escape closes the field, adds nothing and returns the focus to Būdvardis ar dalyvis', async ({ page }) => {
 		const cards = [gatve('plural.genitive')];
 		await openDeck(page, cards);

@@ -93,8 +93,8 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, f
 		'',
 		planPortal({
 			topics,
-			css: codeOf(buildCss('portal.css', 'field.scss', servedFaces(fonts, ''))),
-			notFoundCss: codeOf(buildCss('portal.css', 'field.scss', servedFaces(fonts, rootPath(base)))),
+			css: codeOf(buildCss('portal.css', 'controls.scss', servedFaces(fonts, ''))),
+			notFoundCss: codeOf(buildCss('portal.css', 'controls.scss', servedFaces(fonts, rootPath(base)))),
 			script: codeOf(buildScript('html/portal/search.ts')),
 			sessionsScript: codeOf(buildScript('html/portal/sessions.ts')),
 			baseUrl: base

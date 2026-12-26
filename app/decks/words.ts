@@ -3,7 +3,7 @@
  * search opens, an entry page when its word is first put on a card.
  */
 import { stressedText } from '../../shared/stress';
-import { readIndex, type SearchIndex } from '../search/match';
+import { readIndex, type SearchIndex } from '../../shared/search/match';
 
 const DICTIONARY_PATH = '../zodynas/';
 

@@ -1,6 +1,5 @@
-/* The suggestions of a search field: links on the home page, options of a list in the word search. */
+/* The suggestions of a search field. */
 .suggestions {
-	margin-top: 0.25rem;
 	padding: 0.25rem;
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
@@ -9,13 +8,7 @@
 	overflow-y: auto;
 }
 
-ul.suggestions {
-	margin: 0.25rem 0 0;
-	list-style: none;
-}
-
-.suggestions a,
-.suggestions li {
+.suggestions [role='option'] {
 	display: block;
 	padding: 0.5rem;
 	border-radius: var(--radius);
@@ -24,8 +17,7 @@ ul.suggestions {
 	cursor: pointer;
 }
 
-.suggestions a:hover,
-.suggestions li:hover,
+/* The one highlight, moved by the mouse and by the arrow keys. */
 .suggestions [aria-selected='true'] {
 	background: var(--band);
 	outline: 2px solid var(--focus);

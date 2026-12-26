@@ -12,14 +12,15 @@ describe('portal files', () => {
 		expect(withAddress.get('.nojekyll')).toBe('');
 	});
 
-	test('the home page is Lithuanian, links Žodynas to zodynas/, and holds the search field hidden until the script shows it', () => {
+	test('the home page is Lithuanian, links Žodynas to zodynas/, and holds an empty hidden place for the search field, which the script fills', () => {
 		const home = withAddress.get('index.html')!;
 		expect(home).toContain('<html lang="lt">');
-		expect(home).toMatch(/<h1[^>]*>Lietuvių kalba<\/h1>/);
+		expect(home).toMatch(/<h1[^>]*>Lietuvių kalbos žodynas ir pratybos<\/h1>/);
+		expect(home).toContain('<title>Lietuvių kalbos žodynas ir pratybos – lt-dictionary</title>');
 		expect(home).toContain('<a href="zodynas/">Žodynas</a>');
 		expect(home).toContain('<a href="practice/">Pratybos</a>');
 		expect(home).toContain('<a href="practice/#/decks">Kaladės</a>');
-		expect(home).toContain('<div id="search" class="search" hidden>');
+		expect(home).toContain('<div id="search" class="search" hidden></div>');
 		expect(home).toContain('<script type="module" src="search.js"></script>');
 		expect(home).toContain(`<link rel="canonical" href="${BASE}">`);
 	});

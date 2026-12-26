@@ -62,6 +62,15 @@ h1:focus {
 	display: none !important;
 }
 
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 /* A line for a message that has not come takes no room. It stays rendered: a screen reader may miss text
    written into a live region that was hidden until then. */
 p:empty {

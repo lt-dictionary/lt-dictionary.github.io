@@ -10,6 +10,7 @@ export const FLASHCARDS = 'M8 8V4h12v12h-4M4 8h12v12H4z';
 export const MORE = 'M12 4a1 1 0 1 0 .01 0zM12 11a1 1 0 1 0 .01 0zM12 18a1 1 0 1 0 .01 0z';
 /** The small triangle inside fills the large one, since icons are drawn by their line alone. */
 export const PLAY = 'M7 5v14l11-7zM9.5 9.5v5l4-2.5z';
+export const SEARCH = 'M11 4a7 7 0 1 0 .01 0zM16 16l5 5';
 export const SELECT = 'M4 6l2 2 4-4M4 16l2 2 4-4M13 7h7M13 17h7';
 export const SHUFFLED = 'M3 7h4l10 10h4M3 17h4L17 7h4M18 4l3 3-3 3M18 14l3 3-3 3';
 export const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';

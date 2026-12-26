@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { countText, readIndex, suggest } from '../../html/portal/match';
+import { countText, readIndex, suggest } from '../../shared/search/match';
 
 const index = readIndex(JSON.parse(readFileSync(resolve(__dirname, 'fixtures/paieska.json'), 'utf8')));
 const forms = (query: string) => suggest(index, query).map((record) => record.f);

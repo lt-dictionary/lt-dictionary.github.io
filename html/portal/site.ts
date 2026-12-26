@@ -1,4 +1,3 @@
-import { FIELD } from '../../shared/controls';
 import { type MenuTopic } from '../../shared/menu';
 import { absolute, escape, page, SITE_NAME } from './html';
 
@@ -22,21 +21,18 @@ export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 
 /** `notFoundCss` is `css` with addresses from the site's root, since the not-found page holds it inline at any address. */
 export type PortalOptions = { css: string; notFoundCss: string; script: string; sessionsScript: string; baseUrl?: string; topics?: MenuTopic[] };
 
+const HOME_HEADING = 'Lietuvių kalbos žodynas ir pratybos';
+
 function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
 	return page({
 		path: 'index.html',
 		topics,
-		title: `Lietuvių kalba – ${SITE_NAME}`,
+		title: `${HOME_HEADING} – ${SITE_NAME}`,
 		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.',
 		baseUrl,
 		head: '<script type="module" src="search.js"></script>\n<script type="module" src="sessions.js"></script>\n',
-		main: `<h1 id="content" tabindex="-1">Lietuvių kalba</h1>
-<div id="search" class="search" hidden>
-<label for="search-input">Ieškoti žodyne</label>
-<input id="search-input" class="${FIELD}" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" autocomplete="off" autocapitalize="none" spellcheck="false">
-<div id="search-list" class="suggestions" role="listbox" aria-label="Pasiūlymai" hidden></div>
-<p id="search-status" class="status" role="status" aria-live="polite"></p>
-</div>
+		main: `<h1 id="content" tabindex="-1">${HOME_HEADING}</h1>
+<div id="search" class="search" hidden></div>
 <section id="sessions" class="sessions" aria-labelledby="sessions-heading" hidden>
 <h2 id="sessions-heading">Nebaigtos pratybos</h2>
 <ul id="sessions-list"></ul>

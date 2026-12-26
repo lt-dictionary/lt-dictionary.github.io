@@ -19,7 +19,7 @@ import { trail } from '../../shared/trail';
 const STATES = { usual: '', 'pointed at': 'show-hover', focused: 'show-focus', pressed: 'show-active' } as const;
 
 /** The stylesheet again, with each state's pseudo-class replaced by the class that shows it. */
-const stateRules = (css: string) => css.replace(/:focus-visible|:focus(?![-\w])/g, '.show-focus').replace(/:hover/g, '.show-hover').replace(/:active/g, '.show-active');
+const stateRules = (css: string) => css.replace(/:focus-visible|:focus-within|:focus(?![-\w])/g, '.show-focus').replace(/:hover/g, '.show-hover').replace(/:active/g, '.show-active');
 
 const icon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const section = (title: string, content: string) => `<section>\n<h2>${title}</h2>\n${content}\n</section>\n`;
@@ -44,6 +44,19 @@ const fields = [
 	`<p><label>disabled <input type="text" class="${FIELD}" value="gatvė" disabled></label></p>`,
 	...(['usual', 'focused'] as const).map((name) => `<p><label>select, ${name} <select class="${SELECT_FIELD} ${STATES[name]}"><option>gatvė</option></select></label></p>`),
 	`<p><label>select, disabled <select class="${SELECT_FIELD}" disabled><option>gatvė</option></select></label></p>`
+].join('\n');
+
+/** As `searchField` of shared/search-field.ts builds it, which needs a document. */
+const search = (name: string, { value = '', frame = '', cross }: { value?: string; frame?: string; cross?: string }) =>
+	`<div class="search-box kit-search"><div class="${FIELD} search-field ${frame}">${icon(ICONS.SEARCH)}<input type="text" aria-label="${name}" placeholder="${name}" value="${value}">${cross === undefined ? '' : `<button type="button" class="btn icon-button search-cross ${cross}" aria-label="Clear: ${name}" title="Clear: ${name}">${icon(ICONS.CLOSE)}</button>`}</div></div>`;
+
+const searches = [
+	search('empty', {}),
+	search('empty, with a cross', { cross: '' }),
+	search('with text', { value: 'gatvė', cross: '' }),
+	search('focused', { value: 'gatvė', frame: 'show-focus', cross: '' }),
+	search('cross pointed at', { value: 'gatvė', cross: 'show-hover' }),
+	search('cross focused', { value: 'gatvė', frame: 'show-focus', cross: 'show-focus' })
 ].join('\n');
 
 const checks = (['checkbox', 'radio'] as const)
@@ -106,10 +119,10 @@ const kit = (scheme: 'light' | 'dark') =>
 	document(
 		`Controls, ${scheme} scheme`,
 		` data-theme="${scheme}"`,
-		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-popup .popup { position: relative; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
+		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-search { max-width: 20rem; margin: 1rem 0; }\n.kit-popup .popup { position: relative; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
 		`<main>
 <h1>Controls, ${scheme} scheme</h1>
-${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Loading bar, failed load', loading)}</main>`
+${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Search field', searches)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Loading bar, failed load', loading)}</main>`
 	);
 
 const both = document(

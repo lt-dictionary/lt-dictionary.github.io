@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 test.describe('at a viewport 320 CSS pixels wide', () => {
 	test.use({ viewport: { width: 320, height: 568 } });
@@ -25,7 +25,7 @@ test.describe('with JavaScript turned off', () => {
 
 	test('the home page shows its heading and the links Žodynas, Pratybos and Kaladės, and no search field', async ({ page }) => {
 		await page.goto('/');
-		await expect(page.locator('h1')).toHaveText('Lietuvių kalba');
+		await expect(page.locator('h1')).toHaveText('Lietuvių kalbos žodynas ir pratybos');
 		await expect(page.locator('main')).not.toContainText('Įrankiai lietuvių kalbai mokytis');
 		await expect(page.getByRole('link', { name: 'Žodynas', exact: true })).toHaveAttribute('href', 'zodynas/');
 		await expect(page.getByRole('link', { name: 'Pratybos', exact: true })).toHaveAttribute('href', 'practice/');
@@ -40,6 +40,74 @@ test.describe('with JavaScript turned off', () => {
 		await expect(page.locator('main').getByRole('link', { name: 'Žodynas' })).toBeVisible();
 		await expect(page.locator('main').getByRole('link', { name: 'Pradžia' })).toBeVisible();
 	});
+});
+
+test('the tab is named by the heading, and the field comes right after the heading with no label between them', async ({ page }) => {
+	await page.goto('/');
+	await expect(page).toHaveTitle('Lietuvių kalbos žodynas ir pratybos – lt-dictionary');
+	const field = page.getByRole('combobox', { name: 'Ieškoti žodyne' });
+	await expect(field).toHaveAttribute('placeholder', 'Ieškoti žodyne');
+	expect(await page.locator('main').evaluate((main) => [...main.children].slice(0, 2).map((el) => el.id))).toEqual(['content', 'search']);
+	expect(await page.locator('#search').innerText()).toBe('');
+});
+
+test('at 320 CSS pixels the whole heading is shown and the page does not scroll sideways', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await page.goto('/');
+	expect(await page.locator('h1').evaluate((h1) => h1.scrollWidth - h1.clientWidth)).toBeLessThanOrEqual(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test.describe('clearing the search', () => {
+	const cross = (page: Page) => page.getByRole('button', { name: 'Išvalyti paiešką' });
+
+	test('an empty field shows no cross; the cross removes the text and the suggestions, keeps the focus and goes', async ({ page }) => {
+		await page.goto('/');
+		const field = page.getByRole('combobox');
+		await expect(field).toBeVisible();
+		await expect(cross(page)).toBeHidden();
+		await field.fill('aišk');
+		await expect(page.getByRole('option').first()).toBeVisible();
+		await cross(page).click();
+		await expect(field).toHaveValue('');
+		await expect(field).toBeFocused();
+		await expect(page.getByRole('option')).toHaveCount(0);
+		await expect(cross(page)).toBeHidden();
+	});
+
+	test('the Tab key reaches the cross, and Enter on it clears a message too', async ({ page }) => {
+		await page.goto('/');
+		const field = page.getByRole('combobox');
+		await field.fill('qqq');
+		await expect(page.getByRole('status')).toHaveText('Nieko nerasta');
+		await page.keyboard.press('Tab');
+		await expect(cross(page)).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue('');
+		await expect(page.getByRole('status')).toHaveText('');
+	});
+
+	test('Escape closes the suggestions first and clears the field next', async ({ page }) => {
+		await page.goto('/');
+		const field = page.getByRole('combobox');
+		await field.fill('aišk');
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await expect(field).toHaveValue('aišk');
+		await page.keyboard.press('Escape');
+		await expect(field).toHaveValue('');
+		await expect(field).toBeFocused();
+	});
+});
+
+test('Nieko nerasta covers no link', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('combobox').fill('qqq');
+	await expect(page.getByRole('status')).toBeVisible();
+	// Fails when another element lies over the link.
+	for (const name of ['Žodynas', 'Pratybos', 'Kaladės']) await page.locator('main').getByRole('link', { name, exact: true }).click({ trial: true });
 });
 
 test.describe('the search index', () => {

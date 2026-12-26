@@ -1,4 +1,3 @@
-/** The dictionary website's names, copied because this repository is built alone; a test where both are developed holds them equal. */
 export const PARTS_OF_SPEECH: Record<string, string> = {
 	noun: 'daiktavardis',
 	verb: 'veiksmažodis',

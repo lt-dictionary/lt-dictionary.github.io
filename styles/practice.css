@@ -9,6 +9,7 @@
 @import 'components/mark.css';
 @import 'components/notice.css';
 @import 'components/suggestions.css';
+@import 'components/search-field.css';
 @import 'layout.css';
 @import 'menu.css';
 
@@ -512,15 +513,6 @@
 	transition: max-height var(--collapse-time);
 }
 
-.visually-hidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
 .base,
 .forms {
 	font-weight: bold;
@@ -585,48 +577,26 @@ summary {
 }
 
 .word-search {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
+	width: 17rem;
+	max-width: 100%;
 }
 
-.word-search .form-control {
-	width: 14rem;
-}
-
-.word-search .suggestions {
-	position: absolute;
-	z-index: 1;
-	top: 100%;
-	left: 0;
-	min-width: 100%;
-	background: var(--background);
-}
-
-.word-search .suggestions li {
+.word-search .suggestions [role='option'] {
 	white-space: nowrap;
 }
 
-.search-status {
-	color: var(--muted);
-}
-
-.search-status:not(.visually-hidden) {
+/* The message lies over the page, so that the cards below do not move. */
+.word-search .search-status:not(.visually-hidden) {
 	position: absolute;
 	z-index: 1;
 	top: 100%;
 	left: 0;
 	padding: 0.25rem 0.5rem;
 	white-space: nowrap;
-	margin-top: 0.25rem;
+	margin-top: var(--under-frame);
 	background: var(--background);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-}
-
-.search-status:empty {
-	display: none;
 }
 
 /* Like the button that adds a word: a text control, without a border until pointed at. A select holds no

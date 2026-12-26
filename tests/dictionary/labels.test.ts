@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { heading, label, LANGUAGES, missingLabels, PARTS_OF_SPEECH, tableTitleText } from '../../html/dictionary/labels';
+import { heading, label, LANGUAGES, missingLabels, tableTitleText } from '../../html/dictionary/labels';
+import { PARTS_OF_SPEECH } from '../../shared/parts-of-speech';
 import { planSite } from '../../html/dictionary/site';
 import { css, realEntries } from './helpers';
 

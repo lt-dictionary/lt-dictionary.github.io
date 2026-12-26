@@ -1,5 +1,6 @@
 import type { Entry } from './data';
 
+import { asciiKey, lithuanianKey } from '../../shared/search/keys';
 import { compareEntries } from './alphabet';
 import { entryPath } from './pages/entry';
 
@@ -12,20 +13,6 @@ export const SEARCH_INDEX_PATH = 'paieska.json';
 export type SearchRecord = { f: string; p: string; u: string; k: string[] };
 
 export type SearchIndex = { version: number; entries: SearchRecord[] };
-
-// The portal computes its query keys with these same two rules, written again there because its
-// public repository cannot import this one; tools/tests/search-keys.test.ts holds both equal to
-// removeStress and foldToAscii of packages/lt-dictionary/src/orthography.ts.
-
-/** Lower case, stress marks (grave, acute, tilde) removed, `ą č ę ė į š ų ū ž` kept. */
-export function lithuanianKey(text: string): string {
-	return text.normalize('NFD').replace(/[̀́̃]/g, '').normalize('NFC').toLowerCase();
-}
-
-/** Lower case with every combining mark removed, so `ž` becomes `z`. */
-export function asciiKey(text: string): string {
-	return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
 
 export function searchKeys(baseForm: string): string[] {
 	return [...new Set([lithuanianKey(baseForm), asciiKey(baseForm)])];

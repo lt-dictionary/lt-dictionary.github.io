@@ -57,7 +57,7 @@ jobs:
 
       - run: npm run check:static
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
 
       - run: npm run check:browser
 

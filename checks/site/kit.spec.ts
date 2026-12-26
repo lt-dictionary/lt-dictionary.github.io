@@ -41,6 +41,13 @@ for (const scheme of ['light', 'dark'] as const) {
 			expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3);
 		});
 
+		test('keeps the parts of every search field in one line, and shows no box around a cross pointed at', async ({ page }) => {
+			const heights = await page.locator('.search-field').evaluateAll((frames) => frames.map((frame) => Math.round(frame.getBoundingClientRect().height)));
+			expect(heights.length).toBeGreaterThan(4);
+			expect(new Set(heights).size).toBe(1);
+			await expect(page.locator('.search-cross.show-hover')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		});
+
 		test('outlines every control that has the keyboard focus', async ({ page }) => {
 			const controls = page.locator('button:enabled, a[href], input:enabled, select:enabled, summary').filter({ visible: true });
 			const count = await controls.count();
@@ -49,7 +56,9 @@ for (const scheme of ['light', 'dark'] as const) {
 			for (let i = 0; i < count; i++) {
 				await page.keyboard.press('Tab');
 				const missing = await page.evaluate(() => {
-					const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement!);
+					// The input of a search field has no look: its frame is outlined.
+					const control = document.activeElement!;
+					const { outlineStyle, outlineWidth } = getComputedStyle(control.matches('input') ? (control.closest('.search-field') ?? control) : control);
 					return outlineStyle === 'solid' && parseFloat(outlineWidth) >= 2 ? null : document.activeElement!.outerHTML.slice(0, 120);
 				});
 				if (missing) without.push(missing);
@@ -61,13 +70,13 @@ for (const scheme of ['light', 'dark'] as const) {
 	test(`the search field's border keeps 3:1 in the ${scheme} scheme`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.goto('');
-		const [contrast] = await borderContrasts(page, '#search-input');
+		const [contrast] = await borderContrasts(page, '.search-field');
 		expect(contrast).toBeGreaterThanOrEqual(3);
 	});
 }
 
-/** Looks a control may have besides the kit's: the items of the menu bar and of a menu of actions, a form in a table cell and the parts of an exercise. */
-const OWN_LOOK = '.menu *, .action, .form-button, .hint-word, .number-mark, .option, .letter-field input, .add-pronoun';
+/** Looks a control may have besides the kit's: the items of the menu bar and of a menu of actions, a form in a table cell, the parts of an exercise and the input inside the frame of a search field. */
+const OWN_LOOK = '.menu *, .action, .form-button, .hint-word, .number-mark, .option, .letter-field input, .add-pronoun, .search-field input';
 
 /** The visible controls of the page without a look of the kit. */
 const bareControls = async (page: Page) => {
@@ -217,7 +226,7 @@ test('buttons and fields of the parts of the site have one height, radius and fo
 		});
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('');
-	const search = await field('#search-input');
+	const search = await field('.search-field');
 	await makeDeck(page);
 	await wordAction(page, 'Pasirinkti formas');
 	await page.mouse.move(0, 0);
@@ -360,7 +369,7 @@ test('every rounded corner of the site has the one radius, a radio button apart'
 	await look();
 	await page.goto('');
 	await page.locator('#search-input').fill('gat');
-	const suggestion = page.locator('#search-list a').first();
+	const suggestion = page.getByRole('option').first();
 	await expect(suggestion).toBeVisible();
 	await expect(suggestion).not.toHaveCSS('border-top-left-radius', '0px');
 	await look();

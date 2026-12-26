@@ -15,7 +15,8 @@ export const CHECK = 'form-check-input';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-function iconImage(path: string): SVGSVGElement {
+/** An icon of `icons.ts`, which screen readers skip. */
+export function iconImage(path: string): SVGSVGElement {
 	const svg = document.createElementNS(SVG, 'svg');
 	const attributes: Record<string, string> = { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
 	for (const name of Object.keys(attributes)) svg.setAttribute(name, attributes[name]);

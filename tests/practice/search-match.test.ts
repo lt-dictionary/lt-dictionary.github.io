@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { planSite } from '../../html/dictionary/site';
-import { acceptAdjective, readIndex, suggest } from '../../app/search/match';
+import { acceptAdjective } from '../../app/decks/word-kinds';
+import { readIndex, suggest } from '../../shared/search/match';
 import { cleanUp, css, realEntries } from '../dictionary/helpers';
 
 afterAll(cleanUp);

@@ -1,5 +1,3 @@
-// Copied from the portal's src/match.ts, since this repository is built alone, with a filter on the
-// records so that a field asks only for its kind of word.
 import { asciiKey, lithuanianKey } from './keys';
 
 /** The format version of `zodynas/paieska.json` this script reads. */
@@ -51,11 +49,3 @@ export function countText(count: number): string {
 	const word = last === 1 && !teen ? 'pasiūlymas' : last >= 2 && !teen ? 'pasiūlymai' : 'pasiūlymų';
 	return `${count} ${word}`;
 }
-
-/** The entry key of a record: its page address without `.html`. */
-export const entryOf = (record: SearchRecord) => record.u.replace(/\.html$/, '');
-
-export type WordKind = 'pronoun' | 'adjective';
-
-/** Takes the adjectives and participles, minus the entries a card already holds. */
-export const acceptAdjective = (held: string[]) => (record: SearchRecord) => held.indexOf(entryOf(record)) < 0 && (record.p === 'adjective' || record.p === 'participle');

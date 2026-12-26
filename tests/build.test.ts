@@ -193,10 +193,8 @@ describe('the site menu', () => {
 describe('the parts of Bootstrap in the stylesheets', () => {
 	const css = (path: string) => sites().withAddress.get(path)!;
 
-	test('the dictionary and the practice app hold its buttons and fields, the home page only its text field', () => {
-		for (const path of ['zodynas/site.css', 'practice/site.css']) for (const rule of ['.btn{', '.form-control{', '.form-select{', '.form-check-input{']) expect(css(path), `${path} ${rule}`).toContain(rule);
-		expect(css('site.css')).toContain('.form-control{');
-		expect(css('site.css')).not.toContain('.btn');
+	test('the stylesheet of every part of the site holds its buttons and fields', () => {
+		for (const path of ['site.css', 'zodynas/site.css', 'practice/site.css']) for (const rule of ['.btn{', '.form-control{', '.form-select{', '.form-check-input{']) expect(css(path), `${path} ${rule}`).toContain(rule);
 	});
 
 	test('no stylesheet holds a colour of Bootstrap or a function the target browsers lack', () => {

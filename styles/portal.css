@@ -1,7 +1,10 @@
 @import 'tokens.css';
 @import 'base.css';
 @import 'components/field.css';
+@import 'components/controls.css';
+@import 'components/icon.css';
 @import 'components/suggestions.css';
+@import 'components/search-field.css';
 @import 'layout.css';
 @import 'menu.css';
 
@@ -9,14 +12,8 @@
 	margin: 1.5rem 0 1rem;
 }
 
-.search label {
-	display: block;
-	font-weight: bold;
-	margin-bottom: 0.25rem;
-}
-
-.search .form-control {
-	padding: 0.5rem 0.75rem;
+.search .search-field {
+	--field-padding: 0.5rem;
 	font-size: 1.25rem;
 }
 
@@ -24,9 +21,9 @@
 	font-size: 1.125rem;
 }
 
-.status {
-	margin: 0.25rem 0 0;
-	color: var(--muted);
+/* In the flow, unlike the suggestions: a message may send the reader to the link below it. */
+.search-status:not(.visually-hidden) {
+	margin-top: var(--under-frame);
 }
 
 .sessions h2 {

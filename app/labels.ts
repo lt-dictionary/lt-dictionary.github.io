@@ -50,7 +50,6 @@ export const DECK_LABELS = {
 	noForms: 'Šis žodis neturi reikiamų formų.',
 	searchNone: 'Nieko nerasta',
 	searchUnavailable: 'Paieška šiuo metu neveikia.',
-	partsOfSpeech: { pronoun: 'įvardis', adjective: 'būdvardis', participle: 'dalyvis' } as Record<string, string>,
 	dropWords: 'Bus pašalinti žodžiai:',
 	dropCards: 'Sutampančios kortelės bus pašalintos:',
 	join: 'Sujungti',

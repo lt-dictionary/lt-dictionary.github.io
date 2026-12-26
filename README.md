@@ -65,7 +65,7 @@ Checks of the built site:
 ```sh
 npm run kit                            # .tmp/kit/index.html: every control in its states, both colour schemes
 npm run check:static                   # page weight and script language level, inline scripts included
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run check:browser                  # pages, search, sessions, decks, accessibility (axe), loading budgets (Lighthouse)
 ```
 
