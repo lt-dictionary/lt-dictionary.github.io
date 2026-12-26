@@ -3,6 +3,7 @@
 @import 'components/field.css';
 @import 'components/controls.css';
 @import 'components/action-menu.css';
+@import 'components/popup.css';
 @import 'components/spelling.css';
 @import 'components/crumbs.css';
 @import 'components/icon.css';
@@ -439,31 +440,15 @@ thead th.feminine.plural {
 	cursor: pointer;
 }
 
-.form-example {
-	--form-example-gap: 0.5rem;
-	position: absolute;
-	box-sizing: border-box;
-	width: max-content;
-	max-width: min(24rem, calc(100vw - 1rem));
-	padding: var(--form-example-gap) 0.75rem;
-	border: 1px solid var(--line);
-	background: var(--background);
-	color: var(--text);
-	border-radius: var(--radius);
-	box-shadow: var(--shadow);
-}
-
-.form-example > *,
 .form-example-controls > * {
 	margin: 0;
 }
 
-.form-example > * + *,
 .form-example-controls > * + * {
-	margin-top: var(--form-example-gap);
+	margin-top: var(--popup-gap);
 }
 
-.form-example > .form-example-controls:empty {
+.form-example-controls:empty {
 	display: none;
 }
 

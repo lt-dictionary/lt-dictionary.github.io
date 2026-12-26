@@ -13,6 +13,10 @@
 	--band: light-dark(#f2f2f2, #262626);
 	/* The one corner radius of the site: menu items, lists, buttons, fields, checkboxes, marks, boxes. */
 	--radius: 0.375rem;
+	/* The side of a button that shows only an icon. */
+	--icon-button-size: 2.5rem;
+	/* How long what opens over the page takes to appear and to go. */
+	--motion: 150ms;
 	--shadow-small: 0 0.125rem 0.375rem light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
 	--shadow: 0 0.5rem 1rem light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.6));
 	color-scheme: light dark;

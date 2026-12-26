@@ -3,7 +3,7 @@
  * read from the page's `<template id="case-notes">`. Without this script, or on a touch screen, a case
  * link is a plain link to its section of the case page.
  */
-import { placeUnder } from '../place-under';
+import { placeUnder } from '../../../shared/place-under';
 
 const template = document.getElementById('case-notes') as HTMLTemplateElement | null;
 

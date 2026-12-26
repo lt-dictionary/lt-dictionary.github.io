@@ -96,7 +96,7 @@ test.describe('a form with links', () => {
 			const lines = [...window.children].flatMap((child) => (child.className === 'form-example-controls' ? [...child.children] : [child])).map((line) => line.getBoundingClientRect());
 			return lines.slice(1).map((line, i) => Math.round(line.top - lines[i].bottom));
 		});
-		expect(gaps).toHaveLength(6);
+		expect(gaps).toHaveLength(5);
 		expect(new Set(gaps).size).toBe(1);
 	});
 
@@ -174,6 +174,138 @@ test.describe('opening and closing', () => {
 		await form(page, 'singular.nominative').click();
 		await expect(dialog(page)).toHaveCount(1);
 		await expect(example(page)).toHaveText('tai stãlas');
+	});
+});
+
+test.describe('the cross', () => {
+	const cross = (page: Page) => dialog(page).getByRole('button', { name: 'Uždaryti', exact: true });
+
+	test('stands at the right of the title, and the phrase is the last line of the window', async ({ page }) => {
+		await page.goto('noun/abadas.html');
+		await form(page, 'singular.dative').click();
+		await expect(cross(page)).toBeVisible();
+		await expect(dialog(page)).toHaveText(/^\s*abãdui Naudininkas, Vienaskaita\s*skirta abãdui\s*$/);
+		const [window, button, phrase] = await Promise.all([dialog(page), cross(page), example(page)].map(async (part) => (await part.boundingBox())!));
+		// The border of the window is 1 px wide.
+		expect(button.x + button.width).toBeCloseTo(window.x + window.width - 1, 0);
+		expect(button.y).toBeCloseTo(window.y + 1, 0);
+		const below = window.y + window.height - (phrase.y + phrase.height);
+		const title = (await dialog(page).locator('strong').first().boundingBox())!;
+		expect(below).toBeLessThan(title.height);
+	});
+
+	test('shows no text, and its tooltip is its name', async ({ page }) => {
+		await page.goto(STALAS);
+		await form(page, 'singular.dative').click();
+		await expect(cross(page)).toHaveText('');
+		await expect(cross(page)).toHaveAttribute('title', 'Uždaryti');
+		await expect(cross(page).locator('svg')).toHaveAttribute('aria-hidden', 'true');
+	});
+
+	test('has no fill, border or outline when pointed at or pressed, and only changes its colour', async ({ page }) => {
+		await page.goto(STALAS);
+		await form(page, 'singular.dative').click();
+		const color = await cross(page).evaluate((button) => getComputedStyle(button).color);
+		const plain = async () => {
+			await expect(cross(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+			await expect(cross(page)).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+			await expect(cross(page)).toHaveCSS('outline-style', 'none');
+			await expect(cross(page)).toHaveCSS('box-shadow', 'none');
+			await expect(cross(page)).not.toHaveCSS('color', color);
+		};
+		await cross(page).hover();
+		await plain();
+		await page.mouse.down();
+		await plain();
+	});
+
+	test('is the first stop of Tab, shows its focus, and Enter on it gives the focus back to the form', async ({ page }) => {
+		await page.goto(GATVE);
+		await form(page, 'singular.instrumental').focus();
+		await page.keyboard.press('Enter');
+		await expect(dialog(page).getByLabel('Laikas')).toBeVisible();
+		await page.keyboard.press('Tab');
+		await expect(cross(page)).toBeFocused();
+		await expect(cross(page)).toHaveCSS('outline-style', 'solid');
+		await page.keyboard.press('Enter');
+		await expect(dialog(page)).toHaveCount(0);
+		await expect(form(page, 'singular.instrumental')).toBeFocused();
+	});
+
+	test('at 320 px it is in the corner, large enough to press, and over no text', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.goto(GATVE);
+		await form(page, 'plural.instrumental').click();
+		const box = (await cross(page).boundingBox())!;
+		expect(box.width).toBeGreaterThanOrEqual(24);
+		expect(box.height).toBeGreaterThanOrEqual(24);
+		expect(box.x + box.width).toBeLessThanOrEqual(320);
+		const covered = await dialog(page).evaluate((window) => {
+			const cross = window.querySelector('button')!.getBoundingClientRect();
+			const texts = document.createTreeWalker(window, NodeFilter.SHOW_TEXT);
+			const found: string[] = [];
+			while (texts.nextNode()) {
+				const range = document.createRange();
+				range.selectNodeContents(texts.currentNode);
+				for (const line of range.getClientRects()) if (line.right > cross.left && line.left < cross.right && line.bottom > cross.top && line.top < cross.bottom) found.push(texts.currentNode.textContent!);
+			}
+			return found;
+		});
+		expect(covered).toEqual([]);
+	});
+});
+
+test.describe('fading in and out', () => {
+	/** The state of the window in the same moment as a press on a form or on the cross. */
+	const pressed = (page: Page, selector: string) =>
+		page.evaluate((target) => {
+			document.querySelector<HTMLElement>(target)!.click();
+			const { display, opacity, pointerEvents } = getComputedStyle(document.querySelector('.popup')!);
+			return { display, opacity: Number(opacity), pointerEvents };
+		}, selector);
+	const DATIVE = 'td[data-cell="declension.singular.dative"] button';
+	const ACCUSATIVE = 'td[data-cell="declension.singular.accusative"] button';
+	const popup = (page: Page) => page.locator('.popup');
+
+	test('the window starts clear and becomes solid, and on closing stays in sight until it is clear again', async ({ page }) => {
+		await page.goto(STALAS);
+		await expect(form(page, 'singular.dative')).toBeVisible();
+		expect((await pressed(page, DATIVE)).opacity).toBeLessThan(0.5);
+		await expect(popup(page)).toHaveCSS('opacity', '1');
+		expect(await pressed(page, '.popup-close')).toMatchObject({ display: 'block', pointerEvents: 'none' });
+		await expect(form(page, 'singular.dative')).toBeFocused();
+		await expect(popup(page)).toBeHidden();
+	});
+
+	test('another form fades it in at the new place, and the same form leaves it solid', async ({ page }) => {
+		await page.goto(STALAS);
+		await form(page, 'singular.dative').click();
+		await expect(popup(page)).toHaveCSS('opacity', '1');
+		expect((await pressed(page, DATIVE)).opacity).toBe(1);
+		expect((await pressed(page, ACCUSATIVE)).opacity).toBeLessThan(0.5);
+		await expect(example(page)).toHaveText('apie stãlą');
+		await expect(popup(page)).toHaveCSS('opacity', '1');
+	});
+
+	test('opened again before it has gone, it stays open', async ({ page }) => {
+		await page.goto(STALAS);
+		await form(page, 'singular.dative').click();
+		await expect(popup(page)).toHaveCSS('opacity', '1');
+		await pressed(page, '.popup-close');
+		await pressed(page, DATIVE);
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
+		await expect(popup(page)).toHaveCSS('opacity', '1');
+		await expect(dialog(page)).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(popup(page)).toBeHidden();
+	});
+
+	test('with reduced motion it appears and goes at once', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto(STALAS);
+		await expect(form(page, 'singular.dative')).toBeVisible();
+		expect(await pressed(page, DATIVE)).toMatchObject({ display: 'block', opacity: 1 });
+		expect(await pressed(page, '.popup-close')).toMatchObject({ display: 'none' });
 	});
 });
 

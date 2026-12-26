@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { button, buttonClass } from '../../shared/controls';
-import { ADD } from '../../shared/icons';
+import { button, buttonClass, iconButton } from '../../shared/controls';
+import { ADD, CLOSE } from '../../shared/icons';
 
 /** As much of an element as the helper uses. */
 class FakeElement {
 	type = '';
 	className = '';
+	title = '';
 	attributes: Record<string, string> = {};
 	children: (FakeElement | string)[] = [];
 	constructor(readonly tag: string) {}
@@ -28,13 +29,16 @@ describe('the kinds of buttons', () => {
 	});
 });
 
+const fakeDocument = () =>
+	vi.stubGlobal('document', {
+		createElement: (tag: string) => new FakeElement(tag),
+		createElementNS: (_: string, tag: string) => new FakeElement(tag),
+		createTextNode: (text: string) => text
+	});
+
 describe('a button made by a script', () => {
 	const made = (...args: Parameters<typeof button>) => {
-		vi.stubGlobal('document', {
-			createElement: (tag: string) => new FakeElement(tag),
-			createElementNS: (_: string, tag: string) => new FakeElement(tag),
-			createTextNode: (text: string) => text
-		});
+		fakeDocument();
 		return button(...args) as unknown as FakeElement;
 	};
 
@@ -48,5 +52,17 @@ describe('a button made by a script', () => {
 		expect(icon.attributes).toMatchObject({ class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
 		expect((icon.children[0] as FakeElement).attributes.d).toBe(ADD);
 		expect(text).toBe('Pridėti');
+	});
+});
+
+describe('a button that shows only an icon', () => {
+	test('is named by its label and its tooltip alike, and holds nothing but the hidden icon', () => {
+		fakeDocument();
+		const made = iconButton(CLOSE, 'Uždaryti') as unknown as FakeElement;
+		expect(made).toMatchObject({ tag: 'button', type: 'button', className: 'btn icon-button', title: 'Uždaryti', attributes: { 'aria-label': 'Uždaryti' } });
+		expect(made.children).toHaveLength(1);
+		const [icon] = made.children as [FakeElement];
+		expect(icon.attributes).toMatchObject({ class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
+		expect((icon.children[0] as FakeElement).attributes.d).toBe(CLOSE);
 	});
 });

@@ -28,6 +28,8 @@ for (const colorScheme of ['light', 'dark'] as const)
 		await page.goto('noun/gatve.html');
 		await page.locator('td[data-cell="declension.singular.instrumental"] button').click();
 		await expect(page.getByRole('dialog').getByLabel('Laikas')).toBeVisible();
+		// Half faded in, its text has too little contrast.
+		await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
 		expect(await violationsOf(page)).toEqual([]);
 	});
 

@@ -1,0 +1,80 @@
+/* A window over the page with a title and a cross that closes it. */
+.popup {
+	--popup-gap: 0.5rem;
+	--popup-side: 0.75rem;
+	position: absolute;
+	box-sizing: border-box;
+	width: max-content;
+	/* Of the page without its scroll bar, which 100vw would count in. */
+	max-width: min(24rem, calc(100% - 1rem));
+	padding: var(--popup-gap) var(--popup-side);
+	border: 1px solid var(--line);
+	background: var(--background);
+	color: var(--text);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+
+.popup > * {
+	margin: 0;
+}
+
+.popup > * + * {
+	margin-top: var(--popup-gap);
+}
+
+/* Leaves room for the cross, which reaches into the popup's own padding. */
+.popup-title {
+	padding-right: calc(var(--icon-button-size) - var(--popup-side));
+}
+
+/* In the popup's corner, not in the title line's flow, which it would make higher. Pointed at, it only
+   changes its colour: a box in the corner would run into the popup's own border. */
+.popup-close {
+	--bs-btn-hover-bg: transparent;
+	--bs-btn-hover-border-color: transparent;
+	--bs-btn-active-bg: transparent;
+	--bs-btn-active-border-color: transparent;
+	position: absolute;
+	top: 0;
+	right: 0;
+}
+
+@keyframes popup-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@supports not (transition-behavior: allow-discrete) {
+	.popup {
+		animation: popup-in var(--motion) ease-out;
+	}
+}
+
+/* While it fades out the popup is closed already, so a press goes to what is under it. */
+.popup[hidden] {
+	opacity: 0;
+	pointer-events: none;
+}
+
+@supports (transition-behavior: allow-discrete) {
+	.popup {
+		transition:
+			opacity var(--motion) ease-out,
+			display var(--motion) allow-discrete;
+	}
+
+	@starting-style {
+		.popup {
+			opacity: 0;
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popup {
+		animation: none;
+		transition: none;
+	}
+}

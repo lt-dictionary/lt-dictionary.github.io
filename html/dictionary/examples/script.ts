@@ -7,8 +7,8 @@ import { compose, type SlotChoice, type Tense, TENSES, text } from 'lt-sentence'
 import { formsOf } from '../builder/forms';
 import { headerText } from '../header-text';
 import type { BuilderData } from '../pages/builder';
-import { placeUnder } from '../place-under';
-import { button, SELECT_FIELD } from '../../../shared/controls';
+import { SELECT_FIELD } from '../../../shared/controls';
+import { popup } from '../../../shared/popup';
 import { withoutStress } from '../../../shared/spelling';
 import { plainForms, stressedText } from '../../../shared/stress';
 import { shownSpelling, stressShown } from '../word-menu/stress-switch';
@@ -70,31 +70,11 @@ function start(section: HTMLElement, data: ExampleData): void {
 	const place = el('span', { class: 'note' });
 	const example = el('p', { class: 'form-example-text', id: 'form-example-text', 'aria-live': 'polite' });
 	const controls = el('div', { class: 'form-example-controls' });
-	const close = button('outlined', CLOSE);
-	const dialog = el(
-		'div',
-		{ class: 'form-example', role: 'dialog', 'aria-labelledby': 'form-example-name', 'aria-describedby': 'form-example-text', tabindex: '-1' },
-		el('p', {}, name, ' ', place),
-		example,
-		controls,
-		el('p', {}, close)
-	);
-	let opened: HTMLButtonElement | null = null;
+	const dialog = popup({ title: [name, ' ', place], content: [example, controls], labelledBy: name.id, describedBy: example.id, closeLabel: CLOSE });
 
 	const show = (whole: string, form: string) => {
 		example.textContent = '';
 		example.append(...marked(whole, form));
-	};
-
-	const hide = () => {
-		opened = null;
-		if (dialog.parentNode) dialog.parentNode.removeChild(dialog);
-	};
-
-	const hideToForm = () => {
-		const form = opened;
-		hide();
-		if (form) form.focus();
 	};
 
 	/** The controls of the sentences and the first of them: `jìs` and the present tense. */
@@ -119,7 +99,7 @@ function start(section: HTMLElement, data: ExampleData): void {
 			const chosen = sentences[verb.select.selectedIndex];
 			show(sentenceOf(chosen, data.id, subject.select.selectedIndex, TENSES[tense.select.selectedIndex]) || chosen.use.text, form);
 			link.setAttribute('href', chosen.use.builder!);
-			if (opened) placeUnder(opened, dialog);
+			dialog.place();
 		}
 
 		controls.append(...(sentences.length > 1 ? [verb.line] : []), subject.line, tense.line, el('p', {}, link));
@@ -132,22 +112,18 @@ function start(section: HTMLElement, data: ExampleData): void {
 		const form = forms.split(', ')[0];
 		const table = td.closest('table')!;
 		const uses = data.uses.filter((use) => use.cell === cell);
-		opened = button;
 		name.textContent = stressShown() ? forms : plainForms(forms);
 		place.textContent = [headerText((td.parentElement as HTMLTableRowElement).cells[0]), headerText(table.tHead!.rows[0].cells[td.cellIndex])].join(', ');
 		controls.textContent = '';
 		show(uses.length ? uses[0].text : data.phrases[cell.split('.')[2]].replace(GAP, form), form);
 		// After the table's block, not inside it, where its scrolling would cut the window off.
-		const block = table.parentElement!;
-		block.parentElement!.insertBefore(dialog, block.nextSibling);
-		placeUnder(button, dialog);
-		dialog.focus();
+		dialog.open(button, table.parentElement!);
 
 		const composed = uses.filter((use) => use.builder);
 		if (!composed.length) return;
 		Promise.all(composed.map((use) => load(use.builder!).then((loadedData) => ({ use, data: loadedData }))))
 			.then((sentences) => {
-				if (opened === button && !controls.firstChild) showSentences(sentences, form);
+				if (dialog.anchor === button && !controls.firstChild) showSentences(sentences, form);
 			})
 			// The window keeps the use it already shows.
 			.catch(() => undefined);
@@ -161,18 +137,6 @@ function start(section: HTMLElement, data: ExampleData): void {
 		button.addEventListener('click', () => open(button, td));
 		td.appendChild(button);
 	}
-
-	close.addEventListener('click', hideToForm);
-	document.addEventListener('keydown', (event) => {
-		if (event.key === 'Escape' && opened) hideToForm();
-	});
-	document.addEventListener('click', (event) => {
-		const target = event.target as Element;
-		if (opened && !dialog.contains(target) && !opened.contains(target)) hide();
-	});
-	window.addEventListener('resize', () => {
-		if (opened) placeUnder(opened, dialog);
-	});
 }
 
 const section = document.querySelector<HTMLElement>('section[data-word]');

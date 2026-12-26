@@ -15,20 +15,36 @@ export const CHECK = 'form-check-input';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
+function iconImage(path: string): SVGSVGElement {
+	const svg = document.createElementNS(SVG, 'svg');
+	const attributes: Record<string, string> = { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
+	for (const name of Object.keys(attributes)) svg.setAttribute(name, attributes[name]);
+	const line = document.createElementNS(SVG, 'path');
+	line.setAttribute('d', path);
+	svg.appendChild(line);
+	return svg;
+}
+
 /** A button with its text and, before it, an icon of `icons.ts`, which screen readers skip: the text names the button. */
 export function button(kind: ButtonKind, text: string, { icon, type = 'button' }: { icon?: string; type?: 'button' | 'submit' } = {}): HTMLButtonElement {
 	const node = document.createElement('button');
 	node.type = type;
 	node.className = buttonClass(kind);
-	if (icon) {
-		const svg = document.createElementNS(SVG, 'svg');
-		const attributes: Record<string, string> = { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
-		for (const name of Object.keys(attributes)) svg.setAttribute(name, attributes[name]);
-		const path = document.createElementNS(SVG, 'path');
-		path.setAttribute('d', icon);
-		svg.appendChild(path);
-		node.appendChild(svg);
-	}
+	if (icon) node.appendChild(iconImage(icon));
 	node.appendChild(document.createTextNode(text));
+	return node;
+}
+
+/**
+ * `title` repeats `aria-label` word for word: when the two are equal, screen readers announce the
+ * name once instead of reading the title again as a description.
+ */
+export function iconButton(icon: string, label: string): HTMLButtonElement {
+	const node = document.createElement('button');
+	node.type = 'button';
+	node.className = 'btn icon-button';
+	node.setAttribute('aria-label', label);
+	node.title = label;
+	node.appendChild(iconImage(icon));
 	return node;
 }

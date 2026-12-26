@@ -282,10 +282,6 @@ html {
    rendered (::details-content with a discrete transition), leaves the same way; elsewhere it closes at once.
    Only opacity and transform move: a transform on ::details-content would make it the containing block of
    the dropdowns, which are positioned against their <details>. */
-:root {
-	--menu-motion: 150ms;
-}
-
 @keyframes menu-in {
 	from {
 		opacity: 0;
@@ -295,19 +291,19 @@ html {
 
 @supports not selector(::details-content) {
 	.menu details[open] > ul {
-		animation: menu-in var(--menu-motion) ease-out;
+		animation: menu-in var(--motion) ease-out;
 	}
 }
 
 @supports selector(::details-content) {
 	.menu details::details-content {
-		transition: content-visibility var(--menu-motion) allow-discrete;
+		transition: content-visibility var(--motion) allow-discrete;
 	}
 
 	.menu details > ul {
 		transition:
-			opacity var(--menu-motion) ease-out,
-			transform var(--menu-motion) ease-out;
+			opacity var(--motion) ease-out,
+			transform var(--motion) ease-out;
 	}
 
 	.menu details:not([open]) > ul {
@@ -330,8 +326,8 @@ html {
 		display: grid;
 		grid-template-rows: 0fr;
 		transition:
-			grid-template-rows var(--menu-motion) ease-out,
-			content-visibility var(--menu-motion) allow-discrete;
+			grid-template-rows var(--motion) ease-out,
+			content-visibility var(--motion) allow-discrete;
 	}
 
 	.menu .menu-list .menu-list[open]::details-content {
@@ -348,8 +344,8 @@ html {
 			display: grid;
 			grid-template-rows: 0fr;
 			transition:
-				grid-template-rows var(--menu-motion) ease-out,
-				content-visibility var(--menu-motion) allow-discrete;
+				grid-template-rows var(--motion) ease-out,
+				content-visibility var(--motion) allow-discrete;
 		}
 
 		.menu .menu-list[open]::details-content {
@@ -368,16 +364,16 @@ html {
 @media (max-width: 36em) {
 	@supports not (transition-behavior: allow-discrete) {
 		.menu-toggle[open] + .menu-links {
-			animation: menu-in var(--menu-motion) ease-out;
+			animation: menu-in var(--motion) ease-out;
 		}
 	}
 
 	@supports (transition-behavior: allow-discrete) {
 		.menu .menu-links {
 			transition:
-				opacity var(--menu-motion) ease-out,
-				transform var(--menu-motion) ease-out,
-				display var(--menu-motion) allow-discrete;
+				opacity var(--motion) ease-out,
+				transform var(--motion) ease-out,
+				display var(--motion) allow-discrete;
 		}
 
 		.menu-toggle:not([open]) + .menu-links {
