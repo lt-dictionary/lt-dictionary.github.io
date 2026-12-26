@@ -2,6 +2,8 @@
 @import 'base.css';
 @import 'components/field.css';
 @import 'components/controls.css';
+@import 'components/action-menu.css';
+@import 'components/spelling.css';
 @import 'components/crumbs.css';
 @import 'components/icon.css';
 @import 'layout.css';
@@ -20,10 +22,111 @@ h1 {
 	margin: 1rem 0 0.25rem;
 }
 
-/* The stressed form belongs to the heading above it, so it sits as close to it as the heading's own margin. */
-.stress {
-	font-size: 1.25rem;
+/* A word's heading and, at the other edge of the column, the button of its menu; under the heading when
+   the two do not fit on a line. The row has the heading's margins, so that the button is centred on the word. */
+.word-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	margin: 1rem 0 0.25rem;
+}
+
+.word-head h1 {
+	min-width: 0;
+	margin: 0 0.5rem 0 0;
+}
+
+/* Its room is there from the first paint wherever the script will run, so nothing moves when it does. */
+.word-menu {
+	position: relative;
+	display: none;
+	flex: none;
+	margin-left: auto;
+}
+
+:root[data-stress] .word-menu {
+	display: block;
+}
+
+.word-menu-button::after {
+	content: '';
+	display: inline-block;
+	width: 0.4em;
+	height: 0.4em;
+	margin: 0 0.125rem 0.2em 0.5rem;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(45deg);
+}
+
+.word-menu-button[aria-expanded='true']::after {
+	margin-bottom: -0.1em;
+	transform: rotate(225deg);
+}
+
+.word-menu-panel {
+	--word-menu-gap: 0.5rem;
+	position: absolute;
+	z-index: 1;
+	top: 100%;
+	right: 0;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100vw - 2rem);
+	margin-top: 0.25rem;
+	padding: var(--word-menu-gap);
+	background: var(--background);
+	border: 1px solid var(--divider);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+
+/* Lines as high as the actions below them, with the same room at their sides. */
+.word-menu-panel .choice {
+	display: flex;
+	align-items: center;
+	min-height: 2.5rem;
+	padding: 0 var(--word-menu-gap);
+}
+
+.word-menu-panel .form-check-input {
+	flex: none;
+	margin-right: 0.625rem;
+}
+
+/* As wide as a checkbox, so that the texts of the actions and of the choices start on one line. */
+.word-menu-panel .action .icon {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+/* A line parts the switch from the deck controls, where there are any. */
+.word-menu-panel > .choice:not(:last-child) {
+	margin-bottom: var(--word-menu-gap);
+	padding-bottom: var(--word-menu-gap);
+	border-bottom: 1px solid var(--divider);
+}
+
+.word-menu-panel fieldset {
 	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.word-menu-panel legend {
+	padding: 0 var(--word-menu-gap);
+	font-weight: bold;
+}
+
+.deck-line {
+	max-width: 18rem;
+	margin: 0;
+	padding: 0 var(--word-menu-gap);
+}
+
+.deck-line:empty {
+	display: none;
 }
 
 h2 {
@@ -379,7 +482,7 @@ thead th.feminine.plural {
 	display: block;
 }
 
-/* The deck controls an entry page's script adds above its stressed tables. One gap parts the buttons
+/* What the deck controls in the word's menu open above the tables. One gap parts the buttons
    of a line and a field from its button, rather than a space, whose width depends on the system font. */
 .deck {
 	--deck-button-gap: 0.5rem;
@@ -393,6 +496,12 @@ thead th.feminine.plural {
 
 .deck p {
 	margin: 0.5rem 0;
+}
+
+/* Holds the part of its name that only a screen reader gets, which would otherwise widen the page from
+   inside a scrolled table. */
+.deck-pick {
+	position: relative;
 }
 
 .deck fieldset {

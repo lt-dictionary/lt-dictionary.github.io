@@ -19,6 +19,10 @@ A missing address anywhere on the site is answered by the root `404.html`. An ad
 
 `html/` and `app/` do not import each other.
 
+## Font
+
+The site shows its text in Noto Sans, which gives a letter the same width with a stress mark as without. The build cuts the font files from the npm package `@expo-google-fonts/noto-sans`; this repository holds no copy of the font. Its licence, the SIL Open Font License 1.1, is in the built site's `licenses.txt`.
+
 ## Sentence builder
 
 For each verb whose release entry has a frame, `zodynas/sakiniai/<slug>.html` composes sentences with that verb, and `zodynas/sakiniai/index.html` lists these pages. Without JavaScript a builder page lists five example sentences composed when the site is built. With JavaScript it shows controls for the subject, the tense, the time word and each word the verb takes, a button for another random sentence, and two exercises made from the sentence: fill in the verb, or fill in a noun group.

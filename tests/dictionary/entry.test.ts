@@ -15,6 +15,9 @@ function pageIn(files: Map<string, string>, path: string): string {
 	return content;
 }
 
+/** A word in both spellings, as a page holds it. */
+const both = (stressed: string, plain: string) => `<span class="stressed">${stressed}</span><span class="plain"> ${plain}</span>`;
+
 /** A page of the site built from the real release. */
 const pageOf = (path: string) => pageIn((real ??= planSite(realEntries(), { css })), path);
 
@@ -36,8 +39,8 @@ describe('addresses', () => {
 	});
 
 	test('the adjective kìtas and the pronoun kìtas each have a page', () => {
-		expect(pageOf('adjective/kitas.html')).toContain('>kitas</h1>\n<p class="stress">Kirčiavimas: kìtas</p>');
-		expect(pageOf('pronoun/kitas.html')).toContain('>kitas</h1>\n<p class="stress">Kirčiavimas: kìtas</p>');
+		expect(pageOf('adjective/kitas.html')).toContain(`>${both('kìtas', 'kitas')}</h1>`);
+		expect(pageOf('pronoun/kitas.html')).toContain(`>${both('kìtas', 'kitas')}</h1>`);
 	});
 
 	test('the personal pronoun aš has a page with its type and the genitive manę̃s', () => {
@@ -53,29 +56,37 @@ describe('addresses', () => {
 	});
 
 	test('a release that holds põ and taĩp pàt has them at preposition/po.html and particle/taip-pat.html', () => {
-		expect(fixturePage('preposition/po.html')).toContain('>po</h1>');
-		expect(fixturePage('particle/taip-pat.html')).toContain('>taip pat</h1>');
+		expect(fixturePage('preposition/po.html')).toContain(`>${both('põ', 'po')}</h1>`);
+		expect(fixturePage('particle/taip-pat.html')).toContain(`>${both('taĩp pàt', 'taip pat')}</h1>`);
 	});
 });
 
 describe('aiškùs', () => {
 	const page = () => pageOf('adjective/aiskus.html');
 
-	test('the heading is the base form without stress marks, with no language mark of its own, and the line under it gives the stressed form', () => {
-		expect(page()).toContain('<h1 id="content" tabindex="-1">aiškus</h1>\n<p class="stress">Kirčiavimas: aiškùs</p>\n<p class="facts">būdvardis</p>');
+	test('the heading is the base form in both spellings, with no language mark of its own, and no line under it gives the stressed form', () => {
+		expect(page()).toContain(`<div class="word-head">\n<h1 id="content" tabindex="-1">${both('aiškùs', 'aiškus')}</h1>\n</div>\n<p class="facts">būdvardis</p>`);
+		expect(page()).not.toContain('Kirčiavimas');
 	});
 
-	test('the section Formos comes first with aiškaus in its declension table, and Kirčiuotos formos below it has aiškaũs in the same cell', () => {
-		const [before, plain, stressed] = page().split(/<h2 id="forms-(?:plain|stressed)">/);
+	test('one section Formos holds the genitive in both spellings, and there is no section Kirčiuotos formos', () => {
+		const [before, forms, ...more] = page().split('<h2 id="forms">');
 		expect(before).not.toContain('<table');
-		expect(plain.startsWith('Formos</h2>')).toBe(true);
-		expect(stressed.startsWith('Kirčiuotos formos</h2>')).toBe(true);
-		const genitive = (section: string) => section.split('</table>')[0].match(/<th scope="row"><abbr title="Kilmininkas">K\.<\/abbr><\/th><td[^>]*>([^<]+)<\/td>/)![1];
-		expect([genitive(plain), genitive(stressed)]).toEqual(['aiškaus', 'aiškaũs']);
-		expect(page()).not.toContain('Formos be kirčio ženklų');
+		expect(more).toEqual([]);
+		expect(forms.startsWith('Formos</h2>')).toBe(true);
+		expect(forms.split('</table>')[0]).toMatch(/<th scope="row"><abbr title="Kilmininkas">K\.<\/abbr><\/th><td[^>]*><span class="stressed">aiškaũs<\/span><span class="plain"> aiškaus<\/span><\/td>/);
+		expect(page()).not.toContain('Kirčiuotos formos');
 	});
 
-	test('a word with two stresses in its base cell, progà and próga, shows both on the line under the heading proga', () => {
+	test('the title, the description, the trail and the translations keep one spelling', () => {
+		const own = fixturePage('adjective/aiskus.html');
+		expect(own).toContain('<title>aiškus (būdvardis) – lietuvių kalbos žodynas</title>');
+		expect(own).toContain('<meta name="description" content="aiškus (aiškùs), lietuvių kalbos būdvardis.');
+		expect(own).toContain('<span aria-current="page">aiškus</span>');
+		for (const [, translation] of own.matchAll(/<dd lang="[^"]+">(.*?)<\/dd>/g)) expect(translation).not.toContain('<span');
+	});
+
+	test('a word with two stresses in its base cell, progà and próga, has both in its heading, and proga once', () => {
 		const proga = toEntry({
 			key: 'noun/proga',
 			id: 'p',
@@ -86,40 +97,39 @@ describe('aiškùs', () => {
 			plainForms: ['proga'],
 			facts: [],
 			tables: [],
-			plainTables: [],
 			participles: [],
 			idioms: [],
 			categories: []
 		});
-		expect(planSite([proga], { css }).get('noun/proga.html')).toContain('>proga</h1>\n<p class="stress">Kirčiavimas: progà, próga</p>');
+		expect(planSite([proga], { css }).get('noun/proga.html')).toContain(`>${both('progà, próga', 'proga')}</h1>`);
 	});
 
-	test('shows four paradigm tables with titles in each of its two sections', () => {
+	test('shows four paradigm tables with titles, each once', () => {
 		const four = ['Linksniavimas', 'Įvardžiuotinės formos', expect.stringMatching(/^Aukštesnysis laipsnis/), expect.stringMatching(/^Aukščiausiasis laipsnis/)];
-		expect(titles(page())).toEqual([...four, ...four]);
+		expect(titles(page())).toEqual(four);
 	});
 
-	test('names the comparative aiškesnis in the plain title and aiškèsnis in the stressed one', () => {
+	test('names the comparative in its title in both spellings', () => {
 		const comparative = titles(page()).filter((title) => title.startsWith('Aukštesnysis laipsnis'));
-		expect(comparative).toEqual([expect.stringContaining('aiškesnis'), expect.stringContaining('aiškèsnis')]);
+		expect(comparative).toEqual([expect.stringContaining(both('aiškèsnis', 'aiškesnis'))]);
 	});
 
 	test('the declension table has a header per case row and per gender and number column, and the lexicon form aiškùs', () => {
-		const declension = page().split('<h2 id="forms-stressed">')[1].split('<table class="paradigm-table"')[1].split('</table>')[0];
+		const declension = page().split('<h2 id="forms">')[1].split('<table class="paradigm-table"')[1].split('</table>')[0];
 		expect(declension).toContain('<th scope="col" class="masculine">vyr. vns.</th>');
 		expect(declension).toContain('<th scope="col" class="feminine plural">mot. dgs.</th>');
 		const names = { 'V.': 'Vardininkas', 'K.': 'Kilmininkas', 'N.': 'Naudininkas', 'G.': 'Galininkas', 'Įn.': 'Įnagininkas', 'Vt.': 'Vietininkas', 'Š.': 'Šauksmininkas' };
 		for (const [short, name] of Object.entries(names)) {
 			expect(declension).toContain(`<th scope="row"><abbr title="${name}">${short}</abbr></th>`);
 		}
-		expect(declension).toMatch(/<th scope="row"><abbr title="Vardininkas">V\.<\/abbr><\/th><td data-cell="declension\.masculine\.singular\.nominative" class="masculine">aiškùs<\/td>/);
+		expect(declension).toMatch(/<th scope="row"><abbr title="Vardininkas">V\.<\/abbr><\/th><td data-cell="declension\.masculine\.singular\.nominative" class="masculine"><span class="stressed">aiškùs<\/span>/);
 	});
 
 	test('every table has its title in a heading just above its own keyboard-focusable block, which its section heading and the title name, and is named by the title', () => {
 		const blocks = [...page().matchAll(/<h3 id="([^"]+)">[^\n]*<\/h3>\n<div class="table-scroll" role="region" aria-labelledby="([^"]+)" tabindex="0">\n<table class="paradigm-table" aria-labelledby="([^"]+)">/g)];
-		expect(blocks).toHaveLength(8);
-		blocks.forEach(([, id, region, table], index) => {
-			expect(region).toBe(`${index < 4 ? 'forms-plain' : 'forms-stressed'} ${id}`);
+		expect(blocks).toHaveLength(4);
+		blocks.forEach(([, id, region, table]) => {
+			expect(region).toBe(`forms ${id}`);
 			expect(table).toBe(id);
 		});
 		expect(page()).not.toContain('<caption');
@@ -152,12 +162,12 @@ describe('translations and senses', () => {
 	});
 
 	test('labels the first sense example with its form in Lithuanian', () => {
-		expect(fixturePage('adjective/aiskus.html')).toContain('<span class="note">vyr. g., vns., vardininkas</span>\n<p>Ryt bus áiškus oras</p>');
+		expect(fixturePage('adjective/aiskus.html')).toContain(`<span class="note">vyr. g., vns., vardininkas</span>\n<p>${both('Ryt bus áiškus oras', 'Ryt bus aiškus oras')}</p>`);
 	});
 
 	test('shows the translations, then the paradigm tables, then the senses', () => {
 		const headings = [...fixturePage('adjective/aiskus.html').matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
-		expect(headings.slice(0, 4)).toEqual(['Vertimai', 'Formos', 'Kirčiuotos formos', 'Reikšmės']);
+		expect(headings.slice(0, 3)).toEqual(['Vertimai', 'Formos', 'Reikšmės']);
 	});
 
 	test('výras shows the English and Russian translations the release gives, and no senses section', () => {
@@ -177,7 +187,7 @@ describe('translations and senses', () => {
 describe('rỹškinti', () => {
 	test('shows a conjugation table by person and tense, and an imperative table', () => {
 		const page = pageOf('verb/ryskinti.html');
-		expect(titles(page)).toEqual(['Asmenavimas', 'Liepiamoji nuosaka', 'Asmenavimas', 'Liepiamoji nuosaka']);
+		expect(titles(page)).toEqual(['Asmenavimas', 'Liepiamoji nuosaka']);
 		expect(page).toContain('<th scope="col">Esamasis</th>');
 		for (const [pronoun, person] of [['aš', '1 asm. vns.'], ['tu', '2 asm. vns.'], ['jis / ji', '3 asm. vns.'], ['mes', '1 asm. dgs.'], ['jūs', '2 asm. dgs.'], ['jie / jos', '3 asm. dgs.']]) {
 			expect(page).toContain(`<th scope="row">${pronoun} <span class="note">${person}</span></th>`);
@@ -190,32 +200,32 @@ describe('rỹškinti', () => {
 
 	test('a synonym without a key, išrỹškinti, is plain text', () => {
 		const page = fixturePage('verb/ryskinti.html');
-		expect(page).toContain('<li>išrỹškinti');
-		expect(page).not.toMatch(/<a [^>]*>išrỹškinti<\/a>/);
+		expect(page).toContain(`<li>${both('išrỹškinti', 'išryškinti')}`);
+		expect(page).not.toMatch(/<a [^>]*>(<span[^>]*>)?išrỹškinti/);
 	});
 });
 
 describe('participles and idioms', () => {
 	test('uždarýtas links its verb, verb/uzdaryti', () => {
-		expect(pageOf('participle/uzdarytas.html')).toMatch(/iš <a href="\.\.\/verb\/uzdaryti\.html">uždar[^<]*<\/a>/);
+		expect(pageOf('participle/uzdarytas.html')).toContain(`iš <a href="../verb/uzdaryti.html">${both('uždarýti', 'uždaryti')}</a>`);
 	});
 
 	test('a participle whose verb has no entry key names the verb as plain text', () => {
 		const page = fixturePage('participle/uzimtas.html');
-		expect(page).toContain('iš užim̃ti');
+		expect(page).toContain(`iš ${both('užim̃ti', 'užimti')}`);
 		expect(page).toContain('neveikiamasis būtojo laiko dalyvis');
 	});
 
 	test('uždaryti lists uždarýtas among its participles', () => {
 		const page = pageOf('verb/uzdaryti.html');
 		expect(page).toContain('<h2>Dalyviai</h2>');
-		expect(page).toMatch(/<a href="\.\.\/participle\/uzdarytas\.html">uždar[^<]*tas<\/a>/);
+		expect(page).toContain(`<a href="../participle/uzdarytas.html">${both('uždarýtas', 'uždarytas')}</a>`);
 	});
 
 	test('sutìkti lists sutìkti Naujúosius metùs under Pastovieji junginiai as a link to its page', () => {
 		const page = pageOf('verb/sutikti.html');
 		expect(page).toContain('<h2>Pastovieji junginiai</h2>');
-		expect(page).toContain('<a href="../verb/sutikti-naujuosius-metus.html">sutìkti Naujúosius metùs</a>');
+		expect(page).toContain(`<a href="../verb/sutikti-naujuosius-metus.html">${both('sutìkti Naujúosius metùs', 'sutikti Naujuosius metus')}</a>`);
 	});
 
 	test('rỹškinti, which heads no idiom, has no Pastovieji junginiai section', () => {
@@ -316,20 +326,20 @@ describe('usage sections', () => {
 
 	test('the page of važiúoti lists Priemonė (kuo?) with links to the vehicles, and Kryptis (į ką?) with į as text and links to the cities', () => {
 		const section = sectionOf(pageOf('verb/vaziuoti.html'), 'Vartojimas')!;
-		expect(section).toContain('Priemonė <span class="note">(kuo?)</span>: <a href="../noun/automobilis.html">automobiliù</a>, <a href="../noun/traukinys.html">tráukiniu</a>, <a href="../noun/autobusas.html">autobusù</a>');
+		expect(section).toContain(`Priemonė <span class="note">(kuo?)</span>: <a href="../noun/automobilis.html">${both('automobiliù', 'automobiliu')}</a>, <a href="../noun/traukinys.html">${both('tráukiniu', 'traukiniu')}</a>, <a href="../noun/autobusas.html">${both('autobusù', 'autobusu')}</a>`);
 		const direction = section.split('<li>').find((line) => line.startsWith('Kryptis'))!;
 		expect(direction).toContain('(į ką?)');
 		expect(direction).not.toContain('>į</a>');
 		for (const city of ['vilnius', 'kaunas', 'klaipeda', 'palanga']) expect(direction).toContain(`į <a href="../noun/${city}.html">`);
-		expect(section).toContain('<a href="../noun/gatve.html">gatvè</a>');
+		expect(section).toContain(`<a href="../noun/gatve.html">${both('gatvè', 'gatve')}</a>`);
 	});
 
 	test('the page of gãtvė lists eĩti gatvè, pereĩti gãtvę and važiúoti gatvè with links to the verbs', () => {
 		const items = [...sectionOf(pageOf('noun/gatve.html'), 'Vartojama su')!.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
 		expect(items).toEqual([
-			'<a href="../verb/eiti.html">eĩti</a> gatvè',
-			'<a href="../verb/pereiti.html">pereĩti</a> gãtvę',
-			'<a href="../verb/vaziuoti.html">važiúoti</a> gatvè'
+			`<a href="../verb/eiti.html">${both('eĩti', 'eiti')}</a> ${both('gatvè', 'gatve')}`,
+			`<a href="../verb/pereiti.html">${both('pereĩti', 'pereiti')}</a> ${both('gãtvę', 'gatvę')}`,
+			`<a href="../verb/vaziuoti.html">${both('važiúoti', 'važiuoti')}</a> ${both('gatvè', 'gatve')}`
 		]);
 	});
 
@@ -337,17 +347,18 @@ describe('usage sections', () => {
 
 	test('the page of gyvénti lists the cities and countries under Vieta (kur?), Vìlniuje first', () => {
 		const [place] = slotsOf('verb/gyventi.html');
-		expect(place).toMatch(/^Vieta <span class="note">\(kur\?\)<\/span>: <a href="\.\.\/noun\/vilnius\.html">Vìlniuje<\/a>, /);
+		expect(place).toMatch(/^Vieta <span class="note">\(kur\?\)<\/span>: <a href="\.\.\/noun\/vilnius\.html"><span class="stressed">Vìlniuje<\/span><span class="plain"> Vilniuje<\/span><\/a>, /);
 	});
 
 	test('the page of sėdė́ti asks ant ko? and leaves griñdų, which has no page, without a link', () => {
 		const [place] = slotsOf('verb/sedeti.html');
-		expect(place).toMatch(/^Vieta <span class="note">\(ant ko\?\)<\/span>: añt <a /);
-		expect(place).toMatch(/añt <a href="\.\.\/noun\/stalas\.html">stãlo<\/a>, añt griñdų$/);
+		expect(place).toMatch(/^Vieta <span class="note">\(ant ko\?\)<\/span>: <span class="stressed">añt<\/span><span class="plain"> ant<\/span> <a /);
+		const ant = both('añt', 'ant');
+		expect(place.endsWith(`${ant} <a href="../noun/stalas.html">${both('stãlo', 'stalo')}</a>, ${ant} ${both('griñdų', 'grindų')}`)).toBe(true);
 	});
 
 	test('the way of eĩti is labelled Kelias', () => {
-		expect(slotsOf('verb/eiti.html')[0]).toMatch(/^Kelias <span class="note">\(kuo\?\)<\/span>: <a href="\.\.\/noun\/gatve\.html">gatvè<\/a>/);
+		expect(slotsOf('verb/eiti.html')[0]).toMatch(/^Kelias <span class="note">\(kuo\?\)<\/span>: <a href="\.\.\/noun\/gatve\.html"><span class="stressed">gatvè<\/span>/);
 	});
 
 	test('the pages of sakýti and výras have neither usage section', () => {

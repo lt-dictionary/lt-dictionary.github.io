@@ -93,10 +93,16 @@ const deckAction = async (page: Page, action: string) => {
 	await page.locator('.action', { hasText: action }).click();
 };
 
+/** Opens the menu of a word page and presses one of its actions. */
+const wordAction = async (page: Page, name: string) => {
+	await button(page, 'Kirčiai ir pratybos').click();
+	await button(page, name).click();
+};
+
 /** Opens the page of `gatvė` and puts its forms into a deck. */
 const makeDeck = async (page: Page) => {
 	await page.goto('zodynas/noun/gatve.html');
-	await button(page, 'Pridėti į pratybas').click();
+	await wordAction(page, 'Pridėti į pratybas');
 	const id = await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { current: string }).current, KEY);
 	return `practice/#/decks/${id}`;
 };
@@ -117,10 +123,13 @@ test('no page of the site shows a control outside the kit', async ({ page }) => 
 	await expect(page.locator('.deck-bar')).toBeVisible();
 	await look();
 	await button(page, 'Uždaryti').click();
-	await button(page, 'Pasirinkti formas').click();
+	await button(page, 'Kirčiai ir pratybos').click();
+	await look();
+	await page.keyboard.press('Escape');
+	await wordAction(page, 'Pasirinkti formas');
 	await look();
 	await button(page, 'Atšaukti').click();
-	await button(page, 'Pridėti junginį').click();
+	await wordAction(page, 'Pridėti junginį');
 	await button(page, 'Pridėti žodį').click();
 	await look();
 	await button(page, 'Atšaukti').click();
@@ -164,7 +173,9 @@ test('no page of the site shows a control outside the kit', async ({ page }) => 
 
 test('a page shows at most one main action', async ({ page }) => {
 	const deck = await makeDeck(page);
-	expect(await mainActions(page)).toEqual(['Pridėti į pratybas']);
+	expect(await mainActions(page)).toEqual([]);
+	await wordAction(page, 'Pasirinkti formas');
+	expect(await mainActions(page)).toEqual(['Pridėti pasirinktas']);
 
 	await page.goto('practice/#/decks');
 	await expect(button(page, 'Nauja kaladė')).toBeVisible();
@@ -208,8 +219,9 @@ test('buttons and fields of the parts of the site have one height, radius and fo
 	await page.goto('');
 	const search = await field('#search-input');
 	await makeDeck(page);
+	await wordAction(page, 'Pasirinkti formas');
 	await page.mouse.move(0, 0);
-	const add = await look('Pridėti į pratybas');
+	const add = await look('Pridėti pasirinktas');
 	await page.goto('practice/#/decks');
 	expect(await look('Nauja kaladė')).toEqual(add);
 	await deckAction(page, 'Pervadinti');
@@ -305,9 +317,10 @@ test('the deck page: play icons, two plus icons of one size, and a hand over the
 	const icon = (name: string) => button(page, name).locator('svg.icon path');
 	await expect(icon('Pradėti')).toHaveCount(1);
 	const triangle = await icon('Pradėti').getAttribute('d');
-	const sizes = await page.locator('.pronoun-select svg, .add-word svg').evaluateAll((icons) => icons.map((el) => `${el.getBoundingClientRect().width} ${Math.round(el.getBoundingClientRect().top)}`));
+	const sizes = await page.locator('.pronoun-select svg, .add-word svg').evaluateAll((icons) => icons.map((el) => ({ width: el.getBoundingClientRect().width, top: el.getBoundingClientRect().top })));
 	expect(sizes).toHaveLength(2);
-	expect(sizes[0]).toBe(sizes[1]);
+	expect(sizes[0].width).toBe(sizes[1].width);
+	expect(Math.abs(sizes[0].top - sizes[1].top)).toBeLessThan(1);
 	for (const part of ['.choice', '.choice input']) await expect(page.locator(part).first()).toHaveCSS('cursor', 'pointer');
 
 	await button(page, 'Pradėti').click();

@@ -1,4 +1,5 @@
 import { iconLinks } from '../../shared/favicon';
+import { fontLinks } from '../../shared/fonts';
 import { menuHead } from '../../shared/menu';
 import { trail } from '../../shared/trail';
 
@@ -90,9 +91,11 @@ export type PageOptions = {
 	baseUrl?: string;
 	/** Elements added at the end of the head, such as a page's data and its module script. */
 	head?: Html;
+	/** A classic script that has to run before the first paint. It stands before the stylesheet, which a script after it would wait for. */
+	earlyScript?: string;
 };
 
-export function page({ path, title, description, crumbs = [], here, main, baseUrl, head }: PageOptions): string {
+export function page({ path, title, description, crumbs = [], here, main, baseUrl, head, earlyScript }: PageOptions): string {
 	const style = html`<link rel="stylesheet" href="${href(path, 'site.css')}">`;
 	const canonical = baseUrl ? html`<link rel="canonical" href="${absolute(baseUrl, path)}">` : '';
 	const nav = new Html(
@@ -107,11 +110,12 @@ export function page({ path, title, description, crumbs = [], here, main, baseUr
 ${html`<html lang="lt">
 <head>
 <meta charset="utf-8">
-${new Html(menuHead(rootOf(path) + SITE_HOME))}
+${new Html(menuHead(rootOf(path) + SITE_HOME))}${earlyScript ? new Html(`\n<script>${earlyScript}</script>`) : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">
 ${canonical}${new Html(iconLinks(rootOf(path) + SITE_HOME))}
+${new Html(fontLinks(rootOf(path) + SITE_HOME))}
 ${style}
 ${head ?? ''}</head>
 <body>

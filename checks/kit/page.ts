@@ -9,6 +9,8 @@ import { join } from 'node:path';
 
 import { buildCss } from '../../shared/assets';
 import { type ButtonKind, buttonClass, CHECK, FIELD, SELECT_FIELD } from '../../shared/controls';
+import { buildFonts } from '../../shared/font-files';
+import { fontFaces } from '../../shared/fonts';
 import * as ICONS from '../../shared/icons';
 import { menu } from '../../shared/menu';
 import { trail } from '../../shared/trail';
@@ -79,7 +81,10 @@ const notices = `<p>Deck <span class="current-mark">current</span> <span class="
 const loading = `<div class="kit-loading"><div class="loading-bar" role="progressbar" aria-label="Loading"></div></div>
 <div class="kit-failed"><div class="load-failed"><p>The text for a view that could not be loaded.</p>${row([`<button type="button" class="${buttonClass('filled')}">Try again</button>`])}</div></div>`;
 
-const css = [buildCss('practice.css', 'controls.scss'), buildCss('dictionary.css', 'controls.scss')].map(({ code }) => code).join('\n');
+const fonts = await buildFonts();
+/** Inside the page, which opens from disk, where some browsers fetch no font. */
+const faces = fontFaces((path) => `data:font/woff2;base64,${Buffer.from(fonts.get(path)!).toString('base64')}`);
+const css = [buildCss('practice.css', 'controls.scss', faces), buildCss('dictionary.css', 'controls.scss', '')].map(({ code }) => code).join('\n');
 
 const document = (title: string, attributes: string, style: string, body: string) => `<!doctype html>
 <html lang="en"${attributes}>

@@ -19,7 +19,8 @@ export const DECKS_PATH = 'practice/#/decks';
  */
 export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb'];
 
-export type PortalOptions = { css: string; script: string; sessionsScript: string; baseUrl?: string; topics?: MenuTopic[] };
+/** `notFoundCss` is `css` with addresses from the site's root, since the not-found page holds it inline at any address. */
+export type PortalOptions = { css: string; notFoundCss: string; script: string; sessionsScript: string; baseUrl?: string; topics?: MenuTopic[] };
 
 function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
 	return page({
@@ -56,13 +57,16 @@ export function forwardingScript(root: string): string {
 	return `<script>(function(){var r=${JSON.stringify(root)},d=r+${JSON.stringify(DICTIONARY_PATH)},p=location.pathname,t='categories/topic.html';if(p===r+t||p===d+t)location.replace(d+'index.html#topic');else if(p.indexOf(r)===0&&/^(${folders})\\//.test(p.slice(r.length)))location.replace(d+p.slice(r.length)+location.search+location.hash);})();</script>\n`;
 }
 
+/** The site's root as an address without the host, for a page served at any depth. */
+export const rootPath = (baseUrl?: string) => (baseUrl ? new URL(baseUrl).pathname.replace(/\/?$/, '/') : '/');
+
 /**
  * GitHub Pages serves this file's content at whatever address was missing, at any depth, so
  * relative links on it would resolve against that address: the stylesheet is inline, and the links
  * are absolute when the build knows the site's address.
  */
 function notFoundPage(css: string, baseUrl: string | undefined, topics: MenuTopic[]): string {
-	const root = baseUrl ? new URL(baseUrl).pathname.replace(/\/?$/, '/') : '/';
+	const root = rootPath(baseUrl);
 	const home = baseUrl ? absolute(baseUrl, '') : root;
 	const dictionary = baseUrl ? absolute(baseUrl, DICTIONARY_PATH) : root + DICTIONARY_PATH;
 	return page({
@@ -96,10 +100,10 @@ function sitemap(baseUrl: string, pages: string[]): string {
 }
 
 /** Every file of the portal, path to content. */
-export function planPortal({ css, script, sessionsScript, baseUrl, topics = [] }: PortalOptions): Map<string, string> {
+export function planPortal({ css, notFoundCss, script, sessionsScript, baseUrl, topics = [] }: PortalOptions): Map<string, string> {
 	const files = new Map<string, string>();
 	files.set('index.html', homePage(baseUrl, topics));
-	files.set('404.html', notFoundPage(css, baseUrl, topics));
+	files.set('404.html', notFoundPage(notFoundCss, baseUrl, topics));
 	files.set('site.css', css);
 	files.set('search.js', script);
 	files.set('sessions.js', sessionsScript);

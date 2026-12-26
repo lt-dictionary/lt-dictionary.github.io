@@ -1,6 +1,7 @@
 // TODO: share with html/portal/html.ts through site/shared/.
 
 import { iconLinks } from '../shared/favicon';
+import { fontLinks } from '../shared/fonts';
 import { menu, menuHead, type MenuTopic } from '../shared/menu';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -47,6 +48,7 @@ ${menuHead(SITE_ROOT)}
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ''}${canonical}${iconLinks(SITE_ROOT)}
+${fontLinks(SITE_ROOT)}
 ${head}${style}
 </head>
 <body>

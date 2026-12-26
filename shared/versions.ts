@@ -1,5 +1,5 @@
 /**
- * Versions of the site's stylesheets and scripts: every page references them with `?v=` and the start of
+ * Versions of the site's stylesheets, scripts and font files: every page references them with `?v=` and the start of
  * their content's hash, so a browser fetches a changed file at once instead of taking it from its cache,
  * while the file keeps its path for pages cached from an earlier deployment.
  */
@@ -8,10 +8,10 @@ import { posix } from 'node:path';
 
 import { type SiteFiles } from './write';
 
-/** The attributes of a page whose values name a file: stylesheets in `href`, scripts in `src` and the practice page's view scripts in `data-view-*`. */
+/** The attributes of a page whose values name a file: stylesheets and fonts in `href`, scripts in `src` and the practice page's view scripts in `data-view-*`. */
 const REFERENCE = /(\s(?:href|src|data-view-[a-z-]+)=")([^"]*)"/g;
 
-const isAsset = (path: string) => path.endsWith('.css') || path.endsWith('.js');
+export const isAsset = (path: string) => /\.(css|js|woff2)$/.test(path);
 
 /** The first 8 hexadecimal characters of the SHA-256 of `content`. */
 export function assetVersion(content: string | Uint8Array): string {
@@ -34,7 +34,7 @@ export function assetReferences(html: string): string[] {
 	return [...html.matchAll(REFERENCE)].map((match) => match[2]);
 }
 
-/** Every page of `files` with `?v=<version>` added to each reference to a stylesheet or script of `files`; other files as they are. */
+/** Every page of `files` with `?v=<version>` added to each reference to a stylesheet, script or font of `files`; other files as they are. */
 export function versionAssets(files: SiteFiles): SiteFiles {
 	const versions = new Map<string, string>();
 	for (const [path, content] of files) if (isAsset(path)) versions.set(path, assetVersion(content));

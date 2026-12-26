@@ -1,0 +1,12 @@
+/* An entry page holds a word with stress marks and without, and shows one: the one the reader chose, or,
+   where no script sets data-stress, the plain heading and everything else with its marks. */
+.plain,
+:root[data-stress='off'] .stressed,
+:root:not([data-stress]) h1 .stressed {
+	display: none;
+}
+
+:root[data-stress='off'] .plain,
+:root:not([data-stress]) h1 .plain {
+	display: inline;
+}

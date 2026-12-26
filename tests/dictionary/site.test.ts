@@ -108,7 +108,7 @@ describe('alphabetical index', () => {
 	});
 
 	test('the k page lists kìtas (adjective) right before kìtas (pronoun) when the release holds both', () => {
-		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', stressedForms: ['kìtas'], plainForms: ['kitas'], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] };
+		const kitas = { key: 'adjective/kitas', id: 'a', pos: 'adjective', baseForm: 'kìtas', plain: 'kitas', stressedForms: ['kìtas'], plainForms: ['kitas'], facts: [], tables: [], participles: [], idioms: [], categories: [] };
 		const entries = [
 			toEntry({ ...kitas, key: 'pronoun/kitas', pos: 'pronoun', baseForm: 'kitas', stressedForms: ['kitas'] }),
 			toEntry(kitas),
@@ -135,7 +135,7 @@ describe('alphabetical index', () => {
 		const many = Array.from({ length: 800 }, (_, i) => {
 			const baseForm = `${i % 2 ? 'pa' : 'pe'}${String.fromCharCode(97 + (i % 26))}${i}`;
 			const key = `noun/x${i}`;
-			return toEntry({ key, id: key, pos: 'noun', baseForm, plain: baseForm, stressedForms: [baseForm], plainForms: [baseForm], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] });
+			return toEntry({ key, id: key, pos: 'noun', baseForm, plain: baseForm, stressedForms: [baseForm], plainForms: [baseForm], facts: [], tables: [], participles: [], idioms: [], categories: [] });
 		});
 		const files = planSite(many, { css });
 		const letter = files.get('letters/p.html')!;

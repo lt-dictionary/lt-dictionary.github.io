@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { licensesText, notice, packagesOf } from '../../shared/licenses';
+import { fontPackage, licensesText, notice, packagesOf } from '../../shared/licenses';
 import { cleanUp, tempDir } from '../dictionary/helpers';
 
 afterAll(cleanUp);
@@ -33,6 +33,20 @@ describe('third-party packages', () => {
 
 	test('a copyleft licence is refused by name', () => {
 		expect(() => packagesOf(['node_modules/gnu-thing/index.js'], installed('gnu-thing', { license: 'GPL-3.0' }))).toThrow(/gnu-thing 1\.2\.3 is under GPL-3\.0/);
+	});
+
+	test('the Open Font License is refused for code and allowed for a font, with the text of the font’s own file', () => {
+		const root = installed('letters', { license: 'MIT AND OFL-1.1' });
+		const dir = join(root, 'node_modules/letters');
+		writeFileSync(join(dir, 'LICENSE_FONT'), 'Copyright 2022 The Letters\n');
+		expect(() => packagesOf(['node_modules/letters/index.js'], root)).toThrow(/letters 1\.2\.3 is under MIT AND OFL-1\.1/);
+		expect(() => packagesOf(['node_modules/plain/index.js'], installed('plain', { license: 'OFL-1.1' }))).toThrow(/plain 1\.2\.3 is under OFL-1\.1/);
+		expect(fontPackage(dir, 'LICENSE_FONT')).toEqual({ name: 'letters', version: '1.2.3', license: 'OFL-1.1', text: 'Copyright 2022 The Letters' });
+	});
+
+	test('a font under another licence is refused by name', () => {
+		const root = installed('gnu-letters', { license: 'GPL-3.0' });
+		expect(() => fontPackage(join(root, 'node_modules/gnu-letters'), 'LICENSE')).toThrow(/gnu-letters 1\.2\.3 is under GPL-3\.0/);
 	});
 
 	test('a package that states no licence, or shows no licence file, is refused by name', () => {

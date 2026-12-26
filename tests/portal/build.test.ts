@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { forwardingScript, planPortal } from '../../html/portal/site';
 
 const BASE = 'https://lt-dictionary.github.io/';
-const withAddress = planPortal({ css: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};', baseUrl: BASE });
-const withoutAddress = planPortal({ css: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};' });
+const withAddress = planPortal({ css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};', baseUrl: BASE });
+const withoutAddress = planPortal({ css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};' });
 
 describe('portal files', () => {
 	test('the root holds the home page, the not-found page, the stylesheet, the scripts, .nojekyll, robots.txt and the sitemap', () => {

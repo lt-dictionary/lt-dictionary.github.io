@@ -26,14 +26,15 @@ const modulesDir = () => dirname(dirname(createRequire(join(SITE_DIR, 'package.j
 /**
  * A stylesheet of `styles/` with its imports inlined, prefixed and lowered for the browsers `package.json`
  * declares, and minified. The part of Bootstrap comes first, so that the site's rules win over it at equal
- * specificity: cascade layers, which would say so outright, are newer than the target browsers.
+ * specificity: cascade layers, which would say so outright, are newer than the target browsers. `faces`
+ * are the rules that declare the site's font, which differ by where the stylesheet is served.
  */
-export function buildCss(name: string, bootstrapPart: string): Asset {
+export function buildCss(name: string, bootstrapPart: string, faces: string): Asset {
 	// Bootstrap 5 is written with Sass's @import and old colour functions, which Sass 1 only warns about.
 	const bootstrap = compile(join(SITE_DIR, 'styles/bootstrap', bootstrapPart), { loadPaths: [modulesDir()], quietDeps: true, silenceDeprecations: ['import'] });
 	const own = bundle({ filename: join(SITE_DIR, 'styles', name) }).code.toString();
 	const targets = browserslistToTargets(browserslist(undefined, { path: SITE_DIR }));
-	const { code } = transform({ filename: name, code: Buffer.from(`${bootstrap.css}\n${own}`), minify: true, targets });
+	const { code } = transform({ filename: name, code: Buffer.from(`${faces}\n${bootstrap.css}\n${own}`), minify: true, targets });
 	return asset(
 		code.toString(),
 		bootstrap.loadedUrls.map((url) => fileURLToPath(url))

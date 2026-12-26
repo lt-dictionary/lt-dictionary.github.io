@@ -1,5 +1,7 @@
-/** Every text the deck controls of an entry page show. */
+/** Every text the menu of an entry page and its deck controls show. */
 export const DECK_LABELS = {
+	menu: 'Kirčiai ir pratybos',
+	stress: 'Rodyti kirčius',
 	add: 'Pridėti į pratybas',
 	select: 'Pasirinkti formas',
 	addSelected: 'Pridėti pasirinktas',

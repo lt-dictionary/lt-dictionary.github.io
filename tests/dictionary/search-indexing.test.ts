@@ -77,7 +77,7 @@ describe('titles and descriptions', () => {
 
 	test('two nouns rãstas and rastas, the same without stress marks, name their stressed base forms in their titles', () => {
 		const noun = (key: string, baseForm: string) =>
-			toEntry({ key, id: key, pos: 'noun', baseForm, plain: 'rastas', stressedForms: [baseForm], plainForms: ['rastas'], facts: [], tables: [], plainTables: [], participles: [], idioms: [], categories: [] });
+			toEntry({ key, id: key, pos: 'noun', baseForm, plain: 'rastas', stressedForms: [baseForm], plainForms: ['rastas'], facts: [], tables: [], participles: [], idioms: [], categories: [] });
 		const pages = planSite([noun('noun/rastas', 'rãstas'), noun('noun/rastas-2', 'rastas')], { css });
 		expect(titleOf(pages.get('noun/rastas.html')!)).toBe('rastas (rãstas, daiktavardis) – lietuvių kalbos žodynas');
 		expect(titleOf(pages.get('noun/rastas-2.html')!)).toBe('rastas (rastas, daiktavardis) – lietuvių kalbos žodynas');

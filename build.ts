@@ -17,9 +17,10 @@ import { planPractice } from './app/site';
 import { categoryPath, type Classification, published } from './html/dictionary/categories';
 import { readCases, readReleases as readDictionary, readSentences } from './html/dictionary/release';
 import { planSite } from './html/dictionary/site';
-import { planPortal } from './html/portal/site';
+import { planPortal, rootPath } from './html/portal/site';
 import { type Asset, asset, buildCss, SITE_DIR } from './shared/assets';
 import { ICON_PATHS } from './shared/favicon';
+import { buildFonts, type FontFiles, fontNotice, servedFaces } from './shared/font-files';
 import { LICENSES_PATH, licensesText, type ThirdParty } from './shared/licenses';
 import { LOGO_PATH, type MenuTopic, MENU_SCRIPT_PATH } from './shared/menu';
 import { versionAssets } from './shared/versions';
@@ -69,17 +70,17 @@ export function buildScript(entry: string, dictionaryDir?: string, format: 'esm'
  */
 export const builderScript = (dictionaryDir: string) => buildScript('html/dictionary/builder/script.ts', dictionaryDir, 'iife');
 
-export type SiteSources = { dictionary: string; categories: string; releases: string; baseUrl?: string };
+export type SiteSources = { dictionary: string; categories: string; releases: string; fonts: FontFiles; baseUrl?: string };
 
-/** Every file of the whole site, path to content, with every page's stylesheets and scripts referenced with their version. */
-export function planWholeSite({ dictionary, categories, releases: releasesDir, baseUrl }: SiteSources): SiteFiles {
+/** Every file of the whole site, path to content, with every page's stylesheets, scripts and fonts referenced with their version. */
+export function planWholeSite({ dictionary, categories, releases: releasesDir, fonts, baseUrl }: SiteSources): SiteFiles {
 	const base = baseUrl?.replace(/\/?$/, '/');
 	const files: SiteFiles = new Map();
 	const add = (prefix: string, part: Map<string, string>) => {
 		for (const [path, content] of part) files.set(prefix + path, content);
 	};
 
-	const packages: ThirdParty[] = [];
+	const packages: ThirdParty[] = [fontNotice()];
 	const codeOf = (built: Asset) => {
 		packages.push(...built.packages);
 		return built.code;
@@ -92,7 +93,8 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 		'',
 		planPortal({
 			topics,
-			css: codeOf(buildCss('portal.css', 'field.scss')),
+			css: codeOf(buildCss('portal.css', 'field.scss', servedFaces(fonts, ''))),
+			notFoundCss: codeOf(buildCss('portal.css', 'field.scss', servedFaces(fonts, rootPath(base)))),
 			script: codeOf(buildScript('html/portal/search.ts')),
 			sessionsScript: codeOf(buildScript('html/portal/sessions.ts')),
 			baseUrl: base
@@ -103,7 +105,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	add(
 		DICTIONARY_DIR,
 		planSite(entries, {
-			css: codeOf(buildCss('dictionary.css', 'controls.scss')),
+			css: codeOf(buildCss('dictionary.css', 'controls.scss', servedFaces(fonts, '../'))),
 			baseUrl: base && base + DICTIONARY_DIR,
 			classification,
 			topics,
@@ -120,7 +122,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	add(
 		PRACTICE_DIR,
 		planPractice({
-			css: codeOf(buildCss('practice.css', 'controls.scss')),
+			css: codeOf(buildCss('practice.css', 'controls.scss', servedFaces(fonts, '../'))),
 			startScript: codeOf(buildScript('app/start.ts')),
 			script: codeOf(buildScript('app/sentences/main.ts', dictionary)),
 			deckScript: codeOf(buildScript('app/decks/main.tsx', dictionary)),
@@ -132,6 +134,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, b
 	);
 	files.set(LOGO_PATH, readFileSync(join(SITE_DIR, 'shared/logo.svg'), 'utf8'));
 	for (const path of ICON_PATHS) files.set(path, readFileSync(join(SITE_DIR, 'shared/favicon', path)));
+	for (const [path, content] of fonts) files.set(path, content);
 	files.set(MENU_SCRIPT_PATH, codeOf(buildScript('shared/menu-script.ts')));
 	files.set(LICENSES_PATH, licensesText(packages));
 	return versionAssets(files);
@@ -146,7 +149,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	const baseUrl = flags.find((flag) => flag.startsWith('--base-url='))?.slice('--base-url='.length) || process.env.SITE_BASE_URL || undefined;
 	try {
 		const out = resolve(outArg);
-		const files = planWholeSite({ dictionary: resolve(dictionaryArg), categories: resolve(categoriesArg), releases: resolve(releasesArg), baseUrl });
+		const files = planWholeSite({ dictionary: resolve(dictionaryArg), categories: resolve(categoriesArg), releases: resolve(releasesArg), fonts: await buildFonts(), baseUrl });
 		const result = writeSite(files, out);
 		console.log(`Wrote ${relative(process.cwd(), out)}: ${result.files} files, ${megabytes(result.bytes)}`);
 	} catch (error) {

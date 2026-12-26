@@ -126,7 +126,7 @@ test.describe('a session', () => {
 		const target = new URL(href, page.url()).href;
 		await link.click();
 		await expect(page).toHaveURL(target);
-		await expect(page.locator('section[data-entry]')).toHaveAttribute('data-entry', href.replace(/^\.\.\/zodynas\/|\.html$/g, ''));
+		await expect(page.locator('section[data-word]')).toHaveAttribute('data-word', href.replace(/^\.\.\/zodynas\/|\.html$/g, ''));
 	});
 
 	test('two browser profiles show the same exercises in the same order', async ({ browser }) => {

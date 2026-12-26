@@ -1,5 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { act, menuButton, openMenu, showStress, stressSwitch } from './word-menu';
+
+// The window writes what the page shows, and most checks compare it with the data, which has stress marks.
+test.beforeEach(({ page }) => showStress(page));
+
 const GATVE = 'noun/gatve.html';
 const STALAS = 'noun/stalas.html';
 
@@ -9,16 +14,15 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const example = (page: Page) => dialog(page).locator('.form-example-text');
 
 test.describe('forms of a noun', () => {
-	test('each filled cell of the stressed table holds its form as a button, and the plain table holds none', async ({ page }) => {
+	test('each filled cell of the table holds its form as a button', async ({ page }) => {
 		await page.goto(GATVE);
 		await expect(page.locator('td[data-cell] button')).toHaveCount(14);
-		await expect(page.locator('td button')).toHaveCount(14);
-		await expect(form(page, 'plural.genitive')).toHaveText('gãtvių');
+		await expect(form(page, 'plural.genitive')).toHaveText('gãtvių', { useInnerText: true });
 	});
 
 	test('the buttons change neither the size of the table nor the text of its cells', async ({ page, browser }) => {
 		const measure = (on: Page) =>
-			on.locator('section[data-entry] table').evaluate((table) => ({ width: table.getBoundingClientRect().width, height: table.getBoundingClientRect().height, text: table.textContent }));
+			on.locator('section[data-word] table').evaluate((table) => ({ width: table.getBoundingClientRect().width, height: table.getBoundingClientRect().height, text: table.textContent }));
 		await page.goto(GATVE);
 		await expect(page.locator('td[data-cell] button')).toHaveCount(14);
 		const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL });
@@ -31,7 +35,7 @@ test.describe('forms of a noun', () => {
 	test('the forms of a verb and of an adjective are plain text', async ({ page }) => {
 		for (const path of ['verb/eiti.html', 'adjective/aiskus.html']) {
 			await page.goto(path);
-			await expect(page.locator('.deck')).toBeVisible();
+			await expect(menuButton(page)).toBeVisible();
 			await expect(page.locator('td button')).toHaveCount(0);
 		}
 	});
@@ -40,10 +44,10 @@ test.describe('forms of a noun', () => {
 test.describe('with JavaScript off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('both tables show every form as plain text', async ({ page }) => {
+	test('the table shows every form as plain text, with its stress marks', async ({ page }) => {
 		await page.goto(STALAS);
 		await expect(page.locator('td button')).toHaveCount(0);
-		await expect(cell(page, 'singular.dative')).toHaveText('stãlui');
+		await expect(cell(page, 'singular.dative')).toHaveText('stãlui', { useInnerText: true });
 	});
 });
 
@@ -178,7 +182,7 @@ test.describe('at 320 px', () => {
 
 	test('the window of the last column is in view from edge to edge, and nothing on the page moves', async ({ page }) => {
 		await page.goto(GATVE);
-		const table = page.locator('section[data-entry] table');
+		const table = page.locator('section[data-word] table');
 		const top = () => table.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
 		await form(page, 'plural.instrumental').scrollIntoViewIfNeeded();
 		const before = await top();
@@ -203,11 +207,49 @@ test.describe('at 320 px', () => {
 
 test('while forms are chosen for a deck a press changes the box, and afterwards it opens the window again', async ({ page }) => {
 	await page.goto(GATVE);
-	await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+	await act(page, 'Pasirinkti formas');
 	await cell(page, 'singular.instrumental').getByText('gatvè').click();
 	await expect(cell(page, 'singular.instrumental').getByRole('checkbox')).toBeChecked();
 	await expect(dialog(page)).toHaveCount(0);
 	await page.locator('.deck').getByRole('button', { name: 'Atšaukti' }).first().click();
 	await form(page, 'singular.instrumental').click();
 	await expect(example(page)).toHaveText('Jìs dabar̃ eĩna gatvè.');
+});
+
+test.describe('with the stress marks switched off', () => {
+	const hideStress = async (page: Page) => {
+		await openMenu(page);
+		await stressSwitch(page).uncheck();
+		await page.keyboard.press('Escape');
+	};
+
+	test('the window and its choices show the words without them, with the form marked', async ({ page }) => {
+		await page.goto(GATVE);
+		await hideStress(page);
+		await form(page, 'singular.instrumental').click();
+		await expect(dialog(page)).toHaveAccessibleName('gatve');
+		await expect(example(page)).toHaveText('Jis dabar eina gatve.');
+		await expect(example(page).locator('strong')).toHaveText('gatve');
+		await expect(dialog(page).getByLabel('Asmuo').locator('option:checked')).toHaveText('jis');
+		await expect(dialog(page).getByLabel('Veiksmažodis').getByRole('option')).toHaveText(['eiti gatve', 'važiuoti gatve']);
+	});
+
+	test('a form spelled like another shows its own example', async ({ page }) => {
+		await page.goto(GATVE);
+		await hideStress(page);
+		await form(page, 'singular.vocative').click();
+		await expect(example(page)).toHaveText('labas, gatve!');
+	});
+
+	test('switching them back closes the window, and the next one has them', async ({ page }) => {
+		await page.goto(GATVE);
+		await hideStress(page);
+		await form(page, 'singular.instrumental').click();
+		await expect(dialog(page)).toBeVisible();
+		await openMenu(page);
+		await expect(dialog(page)).toHaveCount(0);
+		await stressSwitch(page).check();
+		await form(page, 'singular.instrumental').click();
+		await expect(example(page)).toHaveText('Jìs dabar̃ eĩna gatvè.');
+	});
 });

@@ -4,7 +4,10 @@ import { CASES_PAGE, CASES_SCRIPT, type CaseNote, isCase } from '../case-links';
 import { abbreviated, BUILDER_LABELS, caseQuestion, label, languageName, partOfSpeech, roleLabel, tableTitleText } from '../labels';
 import { EXAMPLES_ID, type ExampleData } from '../examples/data';
 import { type Crumb, href, html, Html, join, page, scriptJson } from '../html';
+import { bothSpellings, spelled, spelledForms } from '../spelled';
+import { DECK_LABELS } from '../deck/labels';
 import { withoutStress } from '../../../shared/spelling';
+import { STRESS_SCRIPT } from '../../../shared/stress';
 
 /** One scheme's published categories the entry belongs to, as links. */
 export type CategoryLine = { scheme: string; name: string; links: Crumb[] };
@@ -20,14 +23,14 @@ export type EntryPage = {
 	sharesTitle?: boolean;
 	/** The site path of the verb's builder page, when it has one. */
 	builder?: string;
-	/** The page loads the deck script, which adds forms of its stressed tables to the learner's current deck. */
+	/** The page has the menu by its heading, with the switch of the stress marks and the controls that add forms to the learner's current deck. */
 	deck?: boolean;
 	/**
 	 * Given, case names link to the case page, and the notes of the linked cases that have one go into
 	 * the page for the tooltip script; left out, case names are plain text.
 	 */
 	caseNotes?: Map<CaseName, CaseNote>;
-	/** Given, the forms of a noun's stressed tables open a window with an example. */
+	/** Given, the forms of a noun's tables open a window with an example. */
 	examples?: FormExamples;
 };
 
@@ -57,20 +60,19 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		return html`<a href="${href(path, CASES_PAGE)}#${key}" data-case="${key}">${text}</a>`;
 	};
 	const link = (text: string, entry: string | undefined) =>
-		entry ? html`<a href="${href(path, entryPath(entry))}">${text}</a>` : html`${text}`;
+		entry ? html`<a href="${href(path, entryPath(entry))}">${spelled(text)}</a>` : spelled(text);
 
 	const withDeck = deck && display.tables.length > 0;
 	const exampleData = examples && pos === 'noun' && display.tables.length > 0 ? examplesOf(display, path, examples) : undefined;
 	const sections = [
 		translationsSection(display.translations),
-		tablesSection('Formos', 'plain', display.plainTables, display.key, caseLink, pos === 'noun' ? nounGender(display) : undefined),
 		withDeck ? html`<div id="deck" class="deck" data-decks="${href(path, PRACTICE_APP)}${DECK_LIST_ROUTE}" hidden></div>
 ` : null,
-		tablesSection('Kirčiuotos formos', 'stressed', display.tables, display.key, caseLink, pos === 'noun' ? nounGender(display) : undefined, { entry: key, base: display.baseForm, gender: pos === 'noun' ? nounGender(display) : undefined }),
+		tablesSection(display.tables, { entry: key, base: display.baseForm, gender: pos === 'noun' ? nounGender(display) : undefined }, caseLink),
 		sensesSection(display.senses),
 		examplesSection(display.examples),
-		listSection('Posakiai', display.phrases.map((phrase) => html`${phrase.text}`)),
-		listSection('Dažni junginiai', display.collocations.map((text) => html`${text}`)),
+		listSection('Posakiai', display.phrases.map((phrase) => spelled(phrase.text))),
+		listSection('Dažni junginiai', display.collocations.map(spelled)),
 		relatedSection('Sinonimai', display.synonyms, link),
 		relatedSection('Antonimai', display.antonyms, link),
 		listSection(
@@ -101,7 +103,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		return note ? [{ key: c, ...note }] : [];
 	});
 	const scripts = [
-		withDeck ? html`<script type="module" src="${href(path, DECK_SCRIPT)}"></script>
+		deck ? html`<script type="module" src="${href(path, DECK_SCRIPT)}"></script>
 ` : '',
 		exampleData ? html`<script type="module" src="${href(path, EXAMPLES_SCRIPT)}"></script>
 ` : '',
@@ -116,9 +118,12 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		crumbs: listing,
 		here: display.plain,
 		baseUrl,
-		head: withDeck || exampleData || notes.length ? html`${scripts}` : undefined,
-		main: html`<h1 id="content" tabindex="-1">${display.plain}</h1>
-<p class="stress">Kirčiavimas: ${display.stressedForms.join(', ')}</p>
+		head: deck || exampleData || notes.length ? html`${scripts}` : undefined,
+		earlyScript: deck ? STRESS_SCRIPT : undefined,
+		main: html`<div class="word-head">
+<h1 id="content" tabindex="-1">${bothSpellings(display.stressedForms.join(', '), display.plain)}</h1>
+${deck ? html`<div id="word-menu" class="word-menu"><button type="button" class="btn btn-outline-primary word-menu-button" aria-expanded="false">${DECK_LABELS.menu}</button></div>
+` : ''}</div>
 <p class="facts">${join(facts, ' · ')}</p>
 ${categories.map(
 	(line) =>
@@ -194,7 +199,7 @@ function glosses(translations: Record<string, string>): Html {
 function exampleList(examples: Example[]): Html {
 	return html`<ul class="examples">${examples.map(
 		(example) => html`<li>${example.label.length ? html`<span class="note">${example.label.map((key) => label(key).text).join(', ')}</span>
-` : ''}<p>${example.text}</p>${glosses(example.translations)}</li>`
+` : ''}<p>${spelled(example.text)}</p>${glosses(example.translations)}</li>`
 	)}</ul>`;
 }
 
@@ -208,7 +213,7 @@ function sensesSection(senses: Display['senses']): Html | null {
 	return section(
 		'Reikšmės',
 		html`<ol class="senses">${senses.map(
-			(sense) => html`<li>${sense.case ? html`<p class="note">+ ${governedCase(sense.case)}</p>` : ''}${sense.text ? html`<p>${sense.text}</p>` : ''}${glosses(sense.translations)}${
+			(sense) => html`<li>${sense.case ? html`<p class="note">+ ${governedCase(sense.case)}</p>` : ''}${sense.text ? html`<p>${spelled(sense.text)}</p>` : ''}${glosses(sense.translations)}${
 				sense.source ? html`<p class="note">${sense.source.name}</p>` : ''
 			}${
 				sense.examples.length ? exampleList(sense.examples) : ''
@@ -219,7 +224,7 @@ function sensesSection(senses: Display['senses']): Html | null {
 
 function tableTitle(table: Table): Html {
 	const title = tableTitleText(table.title);
-	return table.titleText ? html`${title}<span class="title-word">: ${table.titleText}</span>` : html`${title}`;
+	return table.titleText ? html`${title}<span class="title-word">: ${spelledForms(table.titleText)}</span>` : html`${title}`;
 }
 
 /** A row's header: a person's pronoun and its note, a case's short name with the full name as its title, or the label. */
@@ -249,8 +254,8 @@ function tintClass(column: string, nounGender: string | undefined): Html | '' {
 export const cellKey = (table: Table, column: string, row: string) => `${table.title}.${column}.${row}`;
 
 /**
- * The stressed copy marks its section with the entry and its cells with their keys, which the deck
- * script reads. The script splits a cell into forms at `, `, as the release joins them.
+ * The section is marked with the entry and its cells with their keys, which the deck script and the
+ * practice app read. They split a cell into forms at `, `, as the release joins them.
  */
 function checkCells(entryKey: string, tables: Table[]): void {
 	const seen = new Set<string>();
@@ -273,35 +278,27 @@ function nounGender(display: Display): string | undefined {
 
 /**
  * Each table's title is a heading above its scrolling block, not a caption: a caption would scroll out
- * of view with the table. The plain and the stressed copy of one table share a title, so each region is
- * named by its section heading too.
+ * of view with the table.
  */
-function tablesSection(
-	sectionTitle: string,
-	prefix: string,
-	tables: Table[],
-	entryKey: string,
-	caseLink: CaseLink,
-	nounGender: string | undefined,
-	marks?: { entry: string; base: string; gender?: string }): Html | null {
+function tablesSection(tables: Table[], { entry, base, gender }: { entry: string; base: string; gender?: string }, caseLink: CaseLink): Html | null {
 	if (!tables.length) return null;
-	if (marks) checkCells(entryKey, tables);
-	const headingId = `forms-${prefix}`;
-	const id = (index: number) => `table-${prefix}-${entryKey.replace(/[^a-z0-9]/gi, '-')}-${index}`;
+	checkCells(entry, tables);
+	const headingId = 'forms';
+	const id = (index: number) => `table-${entry.replace(/[^a-z0-9]/gi, '-')}-${index}`;
 	return section(
-		sectionTitle,
+		'Formos',
 		tables.map(
 			(table, index) => html`<h3 id="${id(index)}">${tableTitle(table)}</h3>
 <div class="table-scroll" role="region" aria-labelledby="${headingId} ${id(index)}" tabindex="0">
 <table class="paradigm-table" aria-labelledby="${id(index)}">
-<thead><tr><td></td>${table.columns.map((column) => html`<th scope="col"${tintClass(column, nounGender)}>${abbreviated(column)}</th>`)}</tr></thead>
+<thead><tr><td></td>${table.columns.map((column) => html`<th scope="col"${tintClass(column, gender)}>${abbreviated(column)}</th>`)}</tr></thead>
 <tbody>
 ${table.rows.map(
 	(row) => html`<tr><th scope="row">${rowHeader(row, caseLink)}</th>${table.columns.map((column) => {
 		const form = table.cells[column]?.[row];
-		const tint = tintClass(column, nounGender);
+		const tint = tintClass(column, gender);
 		if (!form) return html`<td${tint}></td>`;
-		return marks ? html`<td data-cell="${cellKey(table, column, row)}"${tint}>${form}</td>` : html`<td${tint}>${form}</td>`;
+		return html`<td data-cell="${cellKey(table, column, row)}"${tint}>${spelledForms(form)}</td>`;
 	})}</tr>
 `
 )}</tbody>
@@ -310,7 +307,7 @@ ${table.rows.map(
 `
 		),
 		headingId,
-		marks ? html` data-entry="${marks.entry}" data-base="${marks.base}"${marks.gender ? html` data-gender="${marks.gender}"` : ''}` : undefined
+		html` data-word="${entry}" data-base="${base}"${gender ? html` data-gender="${gender}"` : ''}`
 	);
 }
 
@@ -351,7 +348,7 @@ function frameSection(slots: FrameSlot[], link: LinkTo, builder: string | undefi
 function usesSection(uses: FrameUse[], link: LinkTo): Html | null {
 	return listSection(
 		'Vartojama su',
-		uses.map((use) => html`${link(use.verb.text, use.verb.entry)} ${afterPreposition(use.preposition, html`${use.text}`, link)}`)
+		uses.map((use) => html`${link(use.verb.text, use.verb.entry)} ${afterPreposition(use.preposition, spelled(use.text), link)}`)
 	);
 }
 

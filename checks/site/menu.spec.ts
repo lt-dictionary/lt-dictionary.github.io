@@ -160,7 +160,7 @@ test.describe('the sticky bar on the page of rỹškinti', () => {
 	test('stays at the top of the window after scrolling', async ({ page }) => {
 		await page.goto(PAGE);
 		await page.mouse.wheel(0, 1500);
-		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(await header(page).evaluate((bar) => bar.getBoundingClientRect().height));
 		expect((await header(page).boundingBox())!.y).toBe(0);
 	});
 

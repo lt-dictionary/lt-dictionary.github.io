@@ -2,6 +2,7 @@
  * The dictionary website's search index and entry pages, fetched once per visit: the index when a
  * search opens, an entry page when its word is first put on a card.
  */
+import { stressedText } from '../../shared/stress';
 import { readIndex, type SearchIndex } from '../search/match';
 
 const DICTIONARY_PATH = '../zodynas/';
@@ -31,14 +32,14 @@ export function loadIndex(): Promise<SearchIndex> {
 
 /**
  * The cells of an entry page, read as the website's own phrase form reads them: each
- * `td[data-cell]` of `section[data-entry]`, its forms separated by `, `.
+ * `td[data-cell]` of `section[data-word]`, its stressed forms separated by `, `.
  */
 export function readCells(doc: Document): Cells {
-	const section = doc.querySelector<HTMLElement>('section[data-entry]');
-	if (!section) throw new Error('no stressed tables');
+	const section = doc.querySelector<HTMLElement>('section[data-word]');
+	if (!section) throw new Error('no tables');
 	const cells: Cells = {};
 	const tds = section.querySelectorAll<HTMLTableCellElement>('td[data-cell]');
-	for (let i = 0; i < tds.length; i++) cells[tds[i].dataset.cell!] = (tds[i].textContent || '').trim().split(', ');
+	for (let i = 0; i < tds.length; i++) cells[tds[i].dataset.cell!] = stressedText(tds[i]).split(', ');
 	return cells;
 }
 

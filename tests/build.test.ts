@@ -4,10 +4,13 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { planWholeSite } from '../build';
 import { ICON_PATHS, iconLinks } from '../shared/favicon';
+import { buildFonts } from '../shared/font-files';
 import { assetVersion, resolveReference } from '../shared/versions';
 import { cleanUp, realCategories, realDictionary, tempDir } from './dictionary/helpers';
 
 afterAll(cleanUp);
+
+const fonts = await buildFonts();
 
 const BASE = 'https://lt-dictionary.github.io/';
 
@@ -22,7 +25,7 @@ function releases(): string {
 let planned: { withAddress: Map<string, string>; withoutAddress: Map<string, string> } | undefined;
 function sites() {
 	if (!planned) {
-		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases() };
+		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases(), fonts };
 		// Every file but the icons is text, and the tests of the icons read them as bytes.
 		planned = { withAddress: planWholeSite({ ...sources, baseUrl: BASE }) as Map<string, string>, withoutAddress: planWholeSite(sources) as Map<string, string> };
 	}
@@ -71,6 +74,33 @@ describe('the whole site', () => {
 		expect(page).toContain(iconLinks(root));
 		const named = [...page.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => resolveReference(path, m[1]));
 		expect(named).toEqual(['favicon.ico', 'icon.svg', 'apple-touch-icon.png']);
+	});
+
+	test.each([
+		['site.css', '', 'index.html'],
+		['zodynas/site.css', '../', 'zodynas/noun/gatve.html'],
+		['practice/site.css', '../', 'practice/index.html'],
+		['404.html', '/', '404.html']
+	])('%s and the page that uses it name the same address of the font', (holder, root, path) => {
+		const files = sites().withAddress;
+		for (const weight of [400, 700]) {
+			const file = `fonts/noto-sans-latin-${weight}.woff2`;
+			const named = `${file}?v=${assetVersion(fonts.get(file)!)}`;
+			expect(files.has(file)).toBe(true);
+			expect(files.get(holder)).toMatch(new RegExp(`url\\("?${(root + named).replace(/[.?]/g, '\\$&')}"?\\)`));
+			const preload = [...files.get(path)!.matchAll(/<link rel="preload" href="([^"]+)"/g)].map((m) => m[1]);
+			expect(preload.some((href) => resolveReference(path, href.split('?')[0]) === file && href.endsWith(named))).toBe(true);
+		}
+	});
+
+	test('names the font by the folder of the site where it is not at the root of its host', () => {
+		const files = planWholeSite({ dictionary: realDictionary(), categories: realCategories(), releases: releases(), fonts, baseUrl: 'https://example.org/lt/' }) as Map<string, string>;
+		expect(files.get('404.html')).toMatch(/url\("?\/lt\/fonts\/noto-sans-latin-400\.woff2/);
+		expect(files.get('404.html')).toContain('<link rel="preload" href="/lt/fonts/noto-sans-latin-400.woff2');
+	});
+
+	test('carries the notice of the font', () => {
+		expect(sites().withAddress.get('licenses.txt')).toContain('SIL OPEN FONT LICENSE Version 1.1');
 	});
 
 	test('declares no canonical address and writes no sitemap without the site address', () => {
@@ -198,7 +228,7 @@ describe('the notices of third-party code', () => {
 		expect(text.match(/^preact 10\.\d+\.\d+ \(MIT\)$/gm)).toHaveLength(1);
 		expect(text).toContain('The Bootstrap Authors');
 		expect(text).toContain('Jason Miller');
-		expect(text.match(/Permission is hereby granted, free of charge/g)).toHaveLength(2);
+		expect(text.match(/^\S+ \d+\.\d+\.\d+ \(.+\)$/gm)).toEqual([expect.stringContaining('@expo-google-fonts/noto-sans'), expect.stringContaining('bootstrap'), expect.stringContaining('preact')]);
 	});
 });
 
@@ -229,7 +259,7 @@ describe('the versions of stylesheets and scripts', () => {
 	});
 
 	test('two builds from the same sources write the same site', () => {
-		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases() };
+		const sources = { dictionary: realDictionary(), categories: realCategories(), releases: releases(), fonts };
 		const again = planWholeSite({ ...sources, baseUrl: BASE });
 		const first = sites().withAddress;
 		expect([...again.keys()]).toEqual([...first.keys()]);

@@ -1,5 +1,5 @@
 /**
- * The window with an example that a form in a noun's stressed tables opens: a sentence with a verb whose
+ * The window with an example that a form in a noun's tables opens: a sentence with a verb whose
  * frame asks for the form, or the phrase of the form's case.
  */
 import { compose, type SlotChoice, type Tense, TENSES, text } from 'lt-sentence';
@@ -10,6 +10,8 @@ import type { BuilderData } from '../pages/builder';
 import { placeUnder } from '../place-under';
 import { button, SELECT_FIELD } from '../../../shared/controls';
 import { withoutStress } from '../../../shared/spelling';
+import { plainForms, stressedText } from '../../../shared/stress';
+import { shownSpelling, stressShown } from '../word-menu/stress-switch';
 import { EXAMPLES_ID, type ExampleData, type ExampleUse } from './data';
 
 const GAP = '___';
@@ -25,10 +27,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<st
 	return node;
 }
 
-/** A text with its last [form] marked. */
+/** A text with its last [form] marked, in the spelling the page shows. Both are given with their stress marks, by which forms spelled alike differ. */
 function marked(whole: string, form: string): (Node | string)[] {
 	const at = whole.lastIndexOf(form);
-	return at < 0 ? [whole] : [whole.slice(0, at), el('strong', {}, form), whole.slice(at + form.length)];
+	return at < 0 ? [shownSpelling(whole)] : [shownSpelling(whole.slice(0, at)), el('strong', {}, shownSpelling(form)), shownSpelling(whole.slice(at + form.length))];
 }
 
 const loaded: Record<string, Promise<BuilderData>> = {};
@@ -108,8 +110,8 @@ function start(section: HTMLElement, data: ExampleData): void {
 			return { select, line: el('label', {}, `${label} `, select) };
 		};
 		const he = subjects.map((subject) => subject.cell).indexOf('declension.masculine.singular.nominative');
-		const verb = field(VERB, sentences.map(({ use }) => use.text), 0);
-		const subject = field(labels.subject, subjects.map(({ id, cell }) => forms.cells(id)[cell][0]), Math.max(0, he));
+		const verb = field(VERB, sentences.map(({ use }) => shownSpelling(use.text)), 0);
+		const subject = field(labels.subject, subjects.map(({ id, cell }) => shownSpelling(forms.cells(id)[cell][0])), Math.max(0, he));
 		const tense = field(labels.tense, TENSES.map((name) => labels.tenses[name]), TENSES.indexOf('present'));
 		const link = el('a', {}, labels.index);
 
@@ -126,11 +128,12 @@ function start(section: HTMLElement, data: ExampleData): void {
 
 	function open(button: HTMLButtonElement, td: HTMLTableCellElement): void {
 		const cell = td.dataset.cell!;
-		const form = button.textContent!.split(', ')[0];
+		const forms = stressedText(button);
+		const form = forms.split(', ')[0];
 		const table = td.closest('table')!;
 		const uses = data.uses.filter((use) => use.cell === cell);
 		opened = button;
-		name.textContent = button.textContent;
+		name.textContent = stressShown() ? forms : plainForms(forms);
 		place.textContent = [headerText((td.parentElement as HTMLTableRowElement).cells[0]), headerText(table.tHead!.rows[0].cells[td.cellIndex])].join(', ');
 		controls.textContent = '';
 		show(uses.length ? uses[0].text : data.phrases[cell.split('.')[2]].replace(GAP, form), form);
@@ -154,9 +157,8 @@ function start(section: HTMLElement, data: ExampleData): void {
 	for (let i = 0; i < tds.length; i++) {
 		const td = tds[i];
 		if (!data.phrases[td.dataset.cell!.split('.')[2]]) continue;
-		const button = el('button', { type: 'button', class: 'form-button', 'aria-haspopup': 'dialog' }, (td.textContent || '').trim());
+		const button = el('button', { type: 'button', class: 'form-button', 'aria-haspopup': 'dialog' }, ...Array.from(td.childNodes));
 		button.addEventListener('click', () => open(button, td));
-		td.textContent = '';
 		td.appendChild(button);
 	}
 
@@ -173,6 +175,6 @@ function start(section: HTMLElement, data: ExampleData): void {
 	});
 }
 
-const section = document.querySelector<HTMLElement>('section[data-entry]');
+const section = document.querySelector<HTMLElement>('section[data-word]');
 const source = document.getElementById(EXAMPLES_ID);
 if (section && source) start(section, JSON.parse(source.textContent || '') as ExampleData);

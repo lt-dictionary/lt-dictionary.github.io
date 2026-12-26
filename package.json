@@ -9,9 +9,9 @@
 	],
 	"scripts": {
 		"releases": "esbuild app/scripts/releases.ts --bundle --platform=node --format=esm --outfile=.tmp/releases.mjs --log-level=warning && node .tmp/releases.mjs releases.json ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_RELEASES:-.tmp/releases}",
-		"build": "esbuild build.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --external:sass --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_CATEGORIES:-./data/lt-categories} ${SITE_RELEASES:-.tmp/releases} dist",
-		"kit": "esbuild checks/kit/page.ts --bundle --platform=node --format=esm --external:lightningcss --external:browserslist --external:sass --outfile=.tmp/kit.mjs --log-level=warning && node .tmp/kit.mjs .tmp/kit",
-		"check:static": "npm run kit && esbuild checks/budgets.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --external:sass --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist .tmp/inline-scripts && es-check es2017 'dist/**/*.js' '.tmp/inline-scripts/*.js' --module --checkFeatures --looseGlobMatching",
+		"build": "esbuild build.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --external:sass --external:subset-font --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_CATEGORIES:-./data/lt-categories} ${SITE_RELEASES:-.tmp/releases} dist",
+		"kit": "esbuild checks/kit/page.ts --bundle --platform=node --format=esm --external:lightningcss --external:browserslist --external:sass --external:subset-font --outfile=.tmp/kit.mjs --log-level=warning && node .tmp/kit.mjs .tmp/kit",
+		"check:static": "npm run kit && esbuild checks/budgets.ts --bundle --platform=node --format=esm --external:esbuild --external:lightningcss --external:browserslist --external:sass --external:subset-font --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist .tmp/inline-scripts && es-check es2017 'dist/**/*.js' '.tmp/inline-scripts/*.js' --module --checkFeatures --looseGlobMatching",
 		"check:browser": "playwright test && CHROME_PATH=$(node -e \"console.log(require('playwright-core').chromium.executablePath())\") lhci autorun"
 	},
 	"dependencies": {
@@ -20,6 +20,7 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",
+		"@expo-google-fonts/noto-sans": "^0.4.2",
 		"@lhci/cli": "^0.16.1",
 		"@playwright/test": "^1.65.1",
 		"bootstrap": "^5.3.9",
@@ -28,6 +29,7 @@
 		"esbuild": "^0.21.5",
 		"lightningcss": "^1.30.0",
 		"sass": "^1.109.0",
+		"subset-font": "^2.10.0",
 		"vitest": "^3.2.7"
 	}
 }

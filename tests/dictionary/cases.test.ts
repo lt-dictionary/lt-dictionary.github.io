@@ -207,11 +207,10 @@ describe('case links on an entry page', () => {
 		expect(page).not.toContain('cases.js');
 	});
 
-	test('nãmas links K. (Kilmininkas) in both the plain and the stressed tables', () => {
+	test('nãmas links K. (Kilmininkas) in its table', () => {
 		const page = pageOf('noun/namas.html');
 		const link = '<th scope="row"><a href="../cases.html#genitive" data-case="genitive"><abbr title="Kilmininkas">K.</abbr></a></th>';
-		expect(page.split(link)).toHaveLength(3);
-		expect(page.indexOf(link)).toBeLessThan(page.indexOf('id="forms-stressed"'));
+		expect(page.split(link)).toHaveLength(2);
 	});
 
 	test('the participle uždarýtas links its case rows', () => {

@@ -1,6 +1,7 @@
 /**
  * Fails when the search index of the built site is over its budget (`website/search-index`) or a page
- * references a stylesheet or script without its version (`site/hosting`), and writes the inline scripts
+ * references a stylesheet, script or font without its version (`site/hosting`) or shows a character the
+ * site's font lacks (`site/appearance`), and writes the inline scripts
  * out for the language level check. Pages are judged by their loading budgets in `lighthouserc.cjs`,
  * not by their size.
  *
@@ -13,8 +14,9 @@ import { gzipSync } from 'node:zlib';
 
 import { SEARCH_INDEX_PATH } from '../html/dictionary/search-index';
 import { DICTIONARY_PATH } from '../html/portal/site';
-import { assetReferences, assetVersion, resolveReference } from '../shared/versions';
+import { assetReferences, assetVersion, isAsset, resolveReference } from '../shared/versions';
 import { listFiles } from '../shared/write';
+import { charactersWithoutFont } from './characters';
 
 export const BUDGETS = {
 	/** The portal fetches the whole index on the search field's first focus; past this it has to be split. */
@@ -57,12 +59,12 @@ export function extractInlineScripts(dir: string, out: string): number {
 }
 
 /**
- * Each reference of a built page to a stylesheet or script of the site that lacks `?v=` with the hash of
+ * Each reference of a built page to a stylesheet, script or font of the site that lacks `?v=` with the hash of
  * the file it names, as `<page>: <reference> ...`. References to other origins and to other files are not checked.
  */
 export function unversionedAssets(dir: string): string[] {
 	const files = listFiles(dir);
-	const versions = new Map(files.filter((path) => path.endsWith('.css') || path.endsWith('.js')).map((path) => [path, assetVersion(readFileSync(join(dir, path), 'utf8'))]));
+	const versions = new Map(files.filter(isAsset).map((path) => [path, assetVersion(readFileSync(join(dir, path)))]));
 	const problems: string[] = [];
 	for (const page of files.filter((path) => path.endsWith('.html'))) {
 		for (const value of assetReferences(readFileSync(join(dir, page), 'utf8'))) {
@@ -90,10 +92,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	}
 	const unversioned = unversionedAssets(dir);
 	if (unversioned.length) {
-		console.error(`Stylesheets and scripts without their version:\n${unversioned.map((p) => `  ${p}`).join('\n')}`);
+		console.error(`Stylesheets, scripts and fonts without their version:\n${unversioned.map((p) => `  ${p}`).join('\n')}`);
 		process.exit(1);
 	}
-	console.log('Every stylesheet and script is referenced with its version');
+	console.log('Every stylesheet, script and font is referenced with its version');
+	const characters = charactersWithoutFont(dir);
+	if (characters.length) {
+		console.error(`Characters that no font file holds:\n${characters.map((p) => `  ${p}`).join('\n')}`);
+		process.exit(1);
+	}
+	console.log('Every character comes from the font of the site');
 	const size = searchIndexSize(dir);
 	console.log(size === undefined ? 'No search index to weigh' : `Search index within budget at ${kb(size)} with gzip`);
 }

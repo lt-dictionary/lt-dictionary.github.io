@@ -24,9 +24,9 @@ test.describe('at a viewport 320 CSS pixels wide', () => {
 		await expect.poll(() => block.evaluate((b) => b.scrollLeft)).toBeGreaterThan(0);
 	});
 
-	/** Scrolls the stressed section's first table block to its end; returns where its row headers and title then are. */
+	/** Scrolls the first table block to its end; returns where its row headers and title then are. */
 	async function scrolledToEnd(page: import('@playwright/test').Page, title: string) {
-		const heading = page.locator('#forms-stressed ~ h3', { hasText: title }).first();
+		const heading = page.locator('#forms ~ h3', { hasText: title }).first();
 		const block = heading.locator('xpath=following-sibling::div[1]');
 		const before = await heading.boundingBox();
 		await block.evaluate((b) => (b.scrollLeft = b.scrollWidth));
@@ -66,7 +66,7 @@ test.describe('at a viewport 320 CSS pixels wide', () => {
 
 	test('the gãtvė declension table fits its block, with its title above it', async ({ page }) => {
 		await page.goto('noun/gatve.html');
-		const block = page.locator('#forms-stressed ~ .table-scroll').first();
+		const block = page.locator('#forms ~ .table-scroll').first();
 		const widths = await block.evaluate((b) => ({ scroll: b.scrollWidth, client: b.clientWidth }));
 		expect(widths.scroll).toBeLessThanOrEqual(widths.client);
 		await expect(block.locator('xpath=preceding-sibling::*[1]')).toHaveText('Linksniavimas');
@@ -76,13 +76,12 @@ test.describe('at a viewport 320 CSS pixels wide', () => {
 test.describe('with JavaScript turned off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the page of aiškùs shows its plain heading, its stressed form, its four tables without and four with stress marks, and the footer', async ({ page }) => {
+	test('the page of aiškùs shows its plain heading, its four tables with each form once, and the footer', async ({ page }) => {
 		await page.goto('adjective/aiskus.html');
-		await expect(page.locator('h1')).toHaveText('aiškus');
-		await expect(page.locator('p.stress')).toHaveText('Kirčiavimas: aiškùs');
-		await expect(page.locator('table')).toHaveCount(8);
-		await expect(page.locator('table').first()).toContainText('aiškaus');
-		await expect(page.locator('table').nth(4)).toContainText('aiškaũs');
+		await expect(page.locator('h1')).toHaveText('aiškus', { useInnerText: true });
+		await expect(page.locator('table')).toHaveCount(4);
+		await expect(page.locator('td[data-cell="declension.masculine.singular.genitive"]')).toHaveText('aiškaũs', { useInnerText: true });
+		await expect(page.locator('#word-menu')).toBeHidden();
 		await expect(page.locator('footer a[href="https://github.com/lt-dictionary/lt-dictionary"]')).toBeVisible();
 	});
 });
@@ -156,6 +155,8 @@ test.describe('in a browser without module scripts', () => {
 			await expect(page.locator('h1')).toBeVisible();
 			expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
 			await expect(page.locator('.menu-theme')).toBeHidden();
+			expect(await page.locator('html').getAttribute('data-stress')).toBeNull();
+			await expect(page.getByRole('button', { name: 'Kirčiai ir pratybos' })).toHaveCount(0);
 			await expect(page.locator('.menu-theme:not([data-placeholder]) > summary')).toHaveCount(0);
 			await expect(page.locator('#konstruktorius select, #konstruktorius button, #konstruktorius input')).toHaveCount(0);
 			expect(errors).toEqual([]);

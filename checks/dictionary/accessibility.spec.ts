@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 import { CHECKED_PAGES } from './pages';
+import { openMenu, panel, showStress } from './word-menu';
 
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -30,6 +31,17 @@ for (const colorScheme of ['light', 'dark'] as const)
 		expect(await violationsOf(page)).toEqual([]);
 	});
 
+for (const colorScheme of ['light', 'dark'] as const)
+	for (const stress of ['shown', 'hidden'])
+		test(`noun/gatve.html with its menu open and its stress marks ${stress} has no WCAG 2.2 AA violations in the ${colorScheme} scheme`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme });
+			if (stress === 'shown') await showStress(page);
+			await page.goto('noun/gatve.html');
+			await openMenu(page);
+			await expect(panel(page)).toBeVisible();
+			expect(await violationsOf(page)).toEqual([]);
+		});
+
 test('the not-found page has no WCAG 2.2 AA violations axe can find', async ({ page }) => {
 	const response = await page.goto('adjective/aiskuss.html');
 	expect(response?.status()).toBe(404);
@@ -54,7 +66,7 @@ test('the first Tab focuses the skip link, which moves focus to the heading', as
 test('the page declares Lithuanian, so its heading and forms need no mark of their own', async ({ page }) => {
 	await page.goto('adjective/aiskus.html');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'lt');
-	await expect(page.locator('h1')).toHaveText('aiškus');
+	await expect(page.locator('h1')).toHaveText('aiškus', { useInnerText: true });
 	await expect(page.locator('body [lang="lt"]')).toHaveCount(0);
 });
 
@@ -76,10 +88,10 @@ test('text grows with the browser font size and nothing overlaps at 200%', async
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('the stressed table Asmenavimas of rỹškinti is named by its title, a heading right after its section’s heading and one level below it', async ({ page }) => {
+test('the table Asmenavimas of rỹškinti is named by its title, a heading right after its section’s heading and one level below it', async ({ page }) => {
 	await page.goto('verb/ryskinti.html');
-	const section = page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: 'Kirčiuotos formos' }) });
+	const section = page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: 'Formos', exact: true }) });
 	await expect(section.getByRole('table').first()).toHaveAccessibleName('Asmenavimas');
 	const headings = await page.getByRole('heading').evaluateAll((all) => all.map((h) => `${h.tagName} ${h.textContent!.trim()}`));
-	expect(headings[headings.indexOf('H2 Kirčiuotos formos') + 1]).toBe('H3 Asmenavimas');
+	expect(headings[headings.indexOf('H2 Formos') + 1]).toBe('H3 Asmenavimas');
 });

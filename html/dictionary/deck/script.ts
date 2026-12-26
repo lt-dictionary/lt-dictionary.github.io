@@ -1,16 +1,20 @@
 /**
- * The deck controls of an entry page: add every form of the stressed tables, or the forms the reader
- * checks, to the current deck that the practice app at ../practice/ keeps in local storage.
+ * The menu by the heading of an entry page: the switch of the stress marks, and the deck controls, which
+ * add every form of the tables, or the forms the reader checks, to the current deck that the practice app
+ * at ../practice/ keeps in local storage.
  */
 import { added, allHeld, DECK_LABELS as L, full } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
 import { headerText } from '../header-text';
+import { type Disclosure, disclosure } from '../word-menu/disclosure';
+import { shownSpelling, spelledNodes, stressSwitch } from '../word-menu/stress-switch';
 import { button, buttonClass, CHECK, FIELD } from '../../../shared/controls';
 import type { NewCard } from '../../../shared/decks/cards';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
 import { choiceCard, choiceKey, formKey, type Forms, hasStressCard, lettersCard, lettersKey, stressCard, stressKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
-import { ADD, ADD_SELECTED, CLOSE, SELECT } from '../../../shared/icons';
+import { ADD, ADD_SELECTED, CLOSE, SELECT, WRITE } from '../../../shared/icons';
 import { rangeSelect } from '../../../shared/range-select';
+import { stressedText } from '../../../shared/stress';
 
 type Cell = { td: HTMLTableCellElement; form: WordFormParams; text: string };
 
@@ -33,6 +37,13 @@ function workingStorage(): Storage | null {
 	}
 }
 
+/** An action of the menu, with the look of the practice app's menus. */
+function action(text: string, icon: string): HTMLButtonElement {
+	const node = button('text', text, { icon });
+	node.className = 'action';
+	return node;
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 function randomId(): string {
@@ -44,7 +55,7 @@ function randomId(): string {
 }
 
 function cellsOf(section: HTMLElement): Cell[] {
-	const entry = section.dataset.entry!;
+	const entry = section.dataset.word!;
 	const baseForm = section.dataset.base!;
 	const gender = section.dataset.gender;
 	const cells: Cell[] = [];
@@ -56,7 +67,7 @@ function cellsOf(section: HTMLElement): Cell[] {
 		const column = table.tHead ? table.tHead.rows[0].cells[td.cellIndex] : null;
 		const title = document.getElementById(table.getAttribute('aria-labelledby') || '');
 		const label = `${headerText(title)}: ${headerText(row.querySelector('th'))}, ${headerText(column)}`;
-		const text = (td.textContent || '').trim();
+		const text = stressedText(td);
 		const form: WordFormParams = { entry, cell: td.dataset.cell!, baseForm, label, forms: text.split(', ') as unknown as Forms };
 		if (gender === 'masculine' || gender === 'feminine') form.gender = gender;
 		cells.push({ td, text, form });
@@ -78,27 +89,28 @@ async function fetchOk(url: string): Promise<Response> {
 	return response;
 }
 
-/** The cells of another entry's stressed tables, read from its page as this page's are. */
+/** The cells of another entry's tables, read from its page as this page's are. */
 async function wordCells(url: string): Promise<WordCells> {
 	const doc = new DOMParser().parseFromString(await (await fetchOk(url)).text(), 'text/html');
-	const found = doc.querySelector<HTMLElement>('section[data-entry]');
-	if (!found) throw new Error(`${url}: no stressed tables`);
+	const found = doc.querySelector<HTMLElement>('section[data-word]');
+	if (!found) throw new Error(`${url}: no tables`);
 	const cells: Record<string, string[]> = {};
 	const tds = found.querySelectorAll<HTMLTableCellElement>('td[data-cell]');
-	for (let i = 0; i < tds.length; i++) cells[tds[i].dataset.cell!] = (tds[i].textContent || '').trim().split(', ');
-	return { entry: found.dataset.entry!, cells };
+	for (let i = 0; i < tds.length; i++) cells[tds[i].dataset.cell!] = stressedText(tds[i]).split(', ');
+	return { entry: found.dataset.word!, cells };
 }
 
-function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void {
+/** Adds the deck controls to the menu; what belongs to a step begun, and the messages, go into [mount], above the tables. Returns what to do when the spelling changes. */
+function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, storage: Storage): (() => void) | undefined {
 	const deckList = mount.dataset.decks!;
 	const cells = cellsOf(section);
 	if (!cells.length) return;
 
 	/** Why the decks cannot be used; empty when they can. */
 	const line = element('p', { class: 'deck-line' });
-	const addAll = button('filled', L.add, { icon: ADD });
-	const select = button('outlined', L.select, { icon: SELECT });
-	const actions = element('p', { class: 'deck-actions' }, addAll, ' ', select);
+	const addAll = action(L.add, ADD);
+	const select = action(L.select, SELECT);
+	const actions = element('div', {}, addAll, select);
 	const addPicked = button('filled', L.addSelected, { icon: ADD_SELECTED });
 	const cancel = button('outlined', L.cancel);
 	const picking = element('p', { class: 'deck-actions', hidden: '' }, addPicked, ' ', cancel);
@@ -116,11 +128,8 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		{ class: 'deck-answer' },
 		element('legend', {}, L.way),
 		element('label', { class: 'choice' }, typing, ' ', L.typing),
-		' ',
 		element('label', { class: 'choice' }, inBoxes, ' ', L.inBoxes),
-		' ',
 		element('label', { class: 'choice' }, choosing, ' ', L.choosing),
-		' ',
 		element('label', { class: 'choice' }, markingStress, ' ', L.markingStress)
 	);
 	/** `content`: what the cell held before its box, such as the button of the example script. */
@@ -170,7 +179,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		barDeck = null;
 		barText.textContent = '';
 		document.documentElement.classList.remove('deck-bar-open');
-		if (hadFocus) addAll.focus();
+		if (hadFocus) menu.button.focus();
 	}
 
 	const keyOf = (form: WordFormParams) => (markingStress.checked ? stressKey(form) : choosing.checked ? choiceKey(form) : inBoxes.checked ? lettersKey(form) : formKey(form));
@@ -232,10 +241,10 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	function startPicking(): void {
 		if (typeof read() === 'string') return showLine();
 		for (const cell of cells) {
-			const box = element('input', { class: CHECK, type: 'checkbox', 'aria-label': `${cell.text}: ${cell.form.label}` });
+			const box = element('input', { class: CHECK, type: 'checkbox' });
 			const content = Array.from(cell.td.childNodes);
 			cell.td.textContent = '';
-			cell.td.appendChild(element('label', { class: 'deck-pick' }, box, ' ', cell.text));
+			cell.td.appendChild(element('label', { class: 'deck-pick' }, box, ' ', element('span', {}, ...spelledNodes(cell.text), element('span', { class: 'menu-hidden' }, ` (${cell.form.label})`))));
 			boxes.push({ cell, box, content });
 		}
 		markHeld();
@@ -247,14 +256,14 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	}
 
 	const gender = section.dataset.gender;
-	const phraseOpen = button('outlined', L.phrase);
+	const phraseOpen = action(L.phrase, WRITE);
 	const pronouns = [{ entry: '', text: L.noPronoun }, ...PHRASE_PRONOUNS].map((pronoun, i) => {
 		const input = element('input', { class: CHECK, type: 'radio', name: 'deck-phrase-pronoun', value: pronoun.entry });
 		input.checked = i === 0;
 		return input;
 	});
 	const pronounChoice = element('fieldset', { class: 'deck-phrase-pronoun' }, element('legend', {}, L.pronoun));
-	pronouns.forEach((input, i) => pronounChoice.append(element('label', { class: 'choice' }, input, ' ', i ? PHRASE_PRONOUNS[i - 1].text : L.noPronoun), ' '));
+	pronouns.forEach((input, i) => pronounChoice.append(element('label', { class: 'choice' }, input, ' ', ...(i ? spelledNodes(PHRASE_PRONOUNS[i - 1].text) : [L.noPronoun])), ' '));
 	const suggestions = element('datalist', { id: 'deck-phrase-words' });
 	const phraseMessage = element('p', { id: 'deck-phrase-message', class: 'deck-phrase-message', role: 'status', 'aria-live': 'polite' });
 	const addWord = button('text', L.addWord, { icon: ADD });
@@ -328,6 +337,11 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		return index;
 	}
 
+	function suggestWords(entries: IndexEntry[]): void {
+		suggestions.textContent = '';
+		for (const entry of entries) if (entry.p === 'adjective' || entry.p === 'participle') suggestions.appendChild(element('option', { value: shownSpelling(entry.f) }));
+	}
+
 	function openPhrase(): void {
 		message.textContent = '';
 		phraseMessage.textContent = '';
@@ -335,18 +349,15 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		actions.hidden = true;
 		way.hidden = true;
 		(pronouns.filter((input) => input.checked)[0] || pronouns[0]).focus();
-		if (!suggestions.childNodes.length)
-			loadIndex()
-				.then((entries) => {
-					for (const entry of entries) if (entry.p === 'adjective' || entry.p === 'participle') suggestions.appendChild(element('option', { value: entry.f }));
-				})
-				.catch(() => undefined);
+		loadIndex()
+			.then(suggestWords)
+			.catch(() => undefined);
 	}
 
 	function closePhrase(): void {
 		phraseForm.hidden = true;
 		showLine();
-		phraseOpen.focus();
+		menu.button.focus();
 	}
 
 	async function addPhraseCards(): Promise<void> {
@@ -383,7 +394,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 			}
 			const pages = [...(pronoun ? [pronoun.page] : []), ...found.map((word) => word.u)];
 			const words = await Promise.all(pages.map((page) => wordCells(root + page)));
-			const noun = { entry: section.dataset.entry!, baseForm: section.dataset.base!, gender: gender as 'masculine' | 'feminine', cells: cells.map(({ form }) => ({ cell: form.cell, label: form.label, forms: form.forms })) };
+			const noun = { entry: section.dataset.word!, baseForm: section.dataset.base!, gender: gender as 'masculine' | 'feminine', cells: cells.map(({ form }) => ({ cell: form.cell, label: form.label, forms: form.forms })) };
 			const cards = phraseCards(noun, words);
 			if (!cards.length) {
 				refuse(L.phraseNoForms, filled[0] || wordRows[0]);
@@ -398,13 +409,17 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		}
 	}
 
-	if (section.dataset.entry!.indexOf('noun/') === 0 && (gender === 'masculine' || gender === 'feminine')) actions.append(' ', phraseOpen);
-	phraseOpen.addEventListener('click', openPhrase);
+	if (section.dataset.word!.indexOf('noun/') === 0 && (gender === 'masculine' || gender === 'feminine')) actions.append(phraseOpen);
+	phraseOpen.addEventListener('click', () => {
+		menu.leave();
+		openPhrase();
+	});
 	cancelPhrase.addEventListener('click', closePhrase);
 	addPhrases.addEventListener('click', () => void addPhraseCards());
 	addWord.addEventListener('click', () => addWordRow().input.focus());
 
 	addAll.addEventListener('click', () => {
+		menu.leave();
 		const cards = cardsOf(cells);
 		if (cards.length) return add(cards);
 		hideBar();
@@ -414,10 +429,13 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		message.textContent = '';
 		markHeld();
 	});
-	select.addEventListener('click', startPicking);
+	select.addEventListener('click', () => {
+		menu.leave();
+		startPicking();
+	});
 	cancel.addEventListener('click', () => {
 		stopPicking();
-		select.focus();
+		menu.button.focus();
 	});
 	addPicked.addEventListener('click', () => {
 		const picked = boxes.filter(({ box }) => box.checked && !box.disabled).map(({ cell }) => cell);
@@ -429,7 +447,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		}
 		stopPicking();
 		add(cards);
-		select.focus();
+		menu.button.focus();
 	});
 	close.addEventListener('click', hideBar);
 	bar.addEventListener('keydown', (event) => {
@@ -446,6 +464,7 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 	});
 	window.addEventListener('pageshow', (event) => {
 		if (event.persisted) {
+			menu.close();
 			hideBar();
 			typing.checked = true;
 			markHeld();
@@ -453,20 +472,25 @@ function start(mount: HTMLElement, section: HTMLElement, storage: Storage): void
 		showLine();
 	});
 
-	mount.appendChild(line);
-	mount.appendChild(way);
-	mount.appendChild(actions);
+	menu.panel.append(line, way, actions);
 	mount.appendChild(picking);
 	mount.appendChild(phraseForm);
 	mount.appendChild(message);
 	mount.appendChild(bar);
 	showLine();
 	mount.hidden = false;
+	return () => {
+		if (!phraseForm.hidden) loadIndex().then(suggestWords).catch(() => undefined);
+	};
 }
 
-const mount = document.getElementById('deck');
-const section = document.querySelector<HTMLElement>('section[data-entry]');
-if (mount && section) {
-	const storage = workingStorage();
-	if (storage) start(mount, section, storage);
+const menuRoot = document.getElementById('word-menu');
+if (menuRoot) {
+	const menu = disclosure(menuRoot);
+	let spellingChanged: (() => void) | undefined;
+	menu.panel.appendChild(stressSwitch(L.stress, () => spellingChanged && spellingChanged()));
+	const mount = document.getElementById('deck');
+	const section = document.querySelector<HTMLElement>('section[data-word]');
+	const storage = mount && section && workingStorage();
+	if (mount && section && storage) spellingChanged = start(menu, mount, section, storage);
 }

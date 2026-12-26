@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { act, menuButton, openMenu, panel, showStress } from './word-menu';
 import { typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 const KEY = 'practice-decks';
@@ -14,6 +15,9 @@ const GENITIVE_PLURAL: WordFormParams = { entry: 'noun/gatve', cell: 'declension
 const typed = (form: WordFormParams) => ({ ...typedCard(form), addedAt: '2026-12-01', results: [] });
 const genitivePlural = typed(GENITIVE_PLURAL);
 const filler = (i: number) => typed({ ...GENITIVE_PLURAL, entry: 'f', cell: String(i) });
+
+// The checks name the forms as the cards hold them, with stress marks.
+test.beforeEach(({ page }) => showStress(page));
 
 type StoredDeck = { id: string; name: string; updatedAt: string; cards: { key: string; exercise: string; input: string; params: WordFormParams & { wrong?: string[] } }[] };
 type Stored = { version: number; current: string | null; decks: StoredDeck[] };
@@ -28,7 +32,7 @@ const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.ge
 const today = (page: Page) => page.evaluate(() => new Date().toISOString().slice(0, 10));
 const bar = (page: Page) => page.locator('.deck-bar');
 const VAZIUOTI = 'verb/vaziuoti.html';
-/** The box the selection mode puts in a cell of the stressed tables; the plain tables have none. */
+/** The box the selection mode puts in a cell. */
 const box = (page: Page, cell: string) => page.locator(`td[data-cell="${cell}"] input[type="checkbox"]`);
 /** The cells whose box is checked and can still be changed, in page order. */
 const checkedCells = (page: Page) =>
@@ -44,7 +48,7 @@ test.describe('the deck controls of an entry page', () => {
 			await page.goto(path);
 			await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'K', updatedAt: '2026-12-01', cards: [] }] })), KEY);
 			await page.reload();
-			await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+			await act(page, 'Pridėti į pratybas');
 			await expect(bar(page)).toBeVisible();
 			const { cards } = (await stored(page)).decks[0];
 			expect(Object.fromEntries(cards.map((card) => [card.key, card.params.label]))).toEqual(labels);
@@ -53,7 +57,7 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('the whole word adds the 14 forms of gãtvė to the current deck, from gãtvė to gãtvės', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
 		const { cards } = (await stored(page)).decks[0];
 		expect(cards).toHaveLength(14);
@@ -61,18 +65,34 @@ test.describe('the deck controls of an entry page', () => {
 		expect(cards[13]).toMatchObject({ key: 'noun/gatve#declension.plural.vocative', params: { forms: ['gãtvės'] } });
 	});
 
+	test('the cards added with the stress marks hidden are the cards added with them shown', async ({ page, browser }) => {
+		const cardsOf = async (on: Page) => {
+			await openWith(on, oneDeck([]));
+			await act(on, 'Pridėti į pratybas');
+			return (await stored(on)).decks[0].cards;
+		};
+		const shown = await cardsOf(page);
+		const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+		const hidden = await context.newPage();
+		const cards = await cardsOf(hidden);
+		await expect(hidden.locator('h1')).toHaveText('gatvė', { useInnerText: true });
+		expect(cards).toHaveLength(14);
+		expect(cards).toEqual(shown);
+		await context.close();
+	});
+
 	test('a card added from the page of gãtvė keeps the noun’s gender', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		const { cards } = (await stored(page)).decks[0];
 		expect(cards.find((card) => card.key === 'noun/gatve#declension.plural.genitive')?.params.gender).toBe('feminine');
 	});
 
 	test('the add and select buttons show an icon before their text, hidden from screen readers', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		for (const name of ['Pridėti į pratybas', 'Pasirinkti formas', 'Pridėti pasirinktas']) {
-			const button = page.locator('.deck button', { hasText: name });
+			const button = page.locator('.word-menu-panel button, .deck button', { hasText: name });
 			await expect(button.locator('svg.icon[aria-hidden="true"]')).toHaveCount(1);
 			await expect(button).toHaveText(name);
 		}
@@ -80,7 +100,7 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('the first add ever creates the deck Kaladė with today’s date and makes it current', async ({ page }) => {
 		await openWith(page, null);
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		const name = `Kaladė ${await today(page)}`;
 		const state = await stored(page);
 		expect(state.decks.map((deck) => deck.name)).toEqual([name]);
@@ -90,27 +110,27 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('two selected forms go to the current deck and the checkboxes disappear', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await expect(page.getByRole('checkbox')).toHaveCount(14);
-		await page.getByRole('checkbox', { name: 'gãtvių: Linksniavimas: Kilmininkas, Daugiskaita' }).check();
-		await page.getByRole('checkbox', { name: 'gatvès: Linksniavimas: Galininkas, Daugiskaita' }).check();
+		await page.getByRole('checkbox', { name: 'gãtvių (Linksniavimas: Kilmininkas, Daugiskaita)' }).check();
+		await page.getByRole('checkbox', { name: 'gatvès (Linksniavimas: Galininkas, Daugiskaita)' }).check();
 		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
 		expect((await stored(page)).decks[0].cards.map((card) => card.key)).toEqual(['noun/gatve#declension.plural.genitive', 'noun/gatve#declension.plural.accusative']);
 		await expect(page.getByRole('checkbox')).toHaveCount(0);
-		await expect(page.locator('td[data-cell="declension.plural.genitive"]')).toHaveText('gãtvių');
+		await expect(page.locator('td[data-cell="declension.plural.genitive"]')).toHaveText('gãtvių', { useInnerText: true });
 	});
 
 	test('a form the deck holds is checked and cannot be changed', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
-		const box = page.getByRole('checkbox', { name: 'gãtvių: Linksniavimas: Kilmininkas, Daugiskaita' });
+		await act(page, 'Pasirinkti formas');
+		const box = page.getByRole('checkbox', { name: 'gãtvių (Linksniavimas: Kilmininkas, Daugiskaita)' });
 		await expect(box).toBeChecked();
 		await expect(box).toBeDisabled();
 	});
 
 	test('a Shift-click checks the range from the last box changed and leaves a form the deck holds as it is', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'declension.plural.nominative').click();
 		await box(page, 'declension.plural.dative').click({ modifiers: ['Shift'] });
 		expect(await checkedCells(page)).toEqual(['declension.plural.nominative', 'declension.plural.dative']);
@@ -120,7 +140,7 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('a Shift-click unchecks the run of the column from N. to Š.', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'declension.singular.nominative').click();
 		await box(page, 'declension.singular.vocative').click({ modifiers: ['Shift'] });
 		await box(page, 'declension.singular.dative').click();
@@ -130,10 +150,10 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('reopening the selection mode forgets the last box changed', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'declension.singular.nominative').click();
 		await page.getByRole('button', { name: 'Atšaukti' }).click();
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'declension.singular.locative').click({ modifiers: ['Shift'] });
 		expect(await checkedCells(page)).toEqual(['declension.singular.locative']);
 	});
@@ -143,7 +163,7 @@ test.describe('the deck controls of an entry page', () => {
 			await page.goto(VAZIUOTI);
 			await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'K', updatedAt: '2026-12-01', cards: [] }] })), KEY);
 			await page.reload();
-			await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+			await act(page, 'Pasirinkti formas');
 		});
 
 		test('a Shift-click down one column takes the six forms of Esamasis and none of Būtasis kartinis', async ({ page }) => {
@@ -169,7 +189,7 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('cancelling leaves the selection mode adding nothing', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await page.getByRole('checkbox').first().check();
 		await page.getByRole('button', { name: 'Atšaukti' }).click();
 		await expect(page.getByRole('checkbox')).toHaveCount(0);
@@ -178,6 +198,7 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('the controls do not name the current deck before an add', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
+		await openMenu(page);
 		await expect(page.getByRole('button', { name: 'Pridėti į pratybas' })).toBeVisible();
 		await expect(page.locator('main')).not.toContainText('Gatvė ir kt.');
 		await expect(page.locator('.deck-line')).toBeEmpty();
@@ -185,15 +206,17 @@ test.describe('the deck controls of an entry page', () => {
 
 	test('a full deck takes no form and says so', async ({ page }) => {
 		await openWith(page, oneDeck(Array.from({ length: 295 }, (_, i) => filler(i))));
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(bar(page).getByRole('status')).toContainText('pilna');
 		expect((await stored(page)).decks[0].cards).toHaveLength(295);
 	});
 
 	test('decks of a later version are not changed and the page offers no button', async ({ page }) => {
 		await openWith(page, { version: 3, current: 'a1', decks: [] });
+		await openMenu(page);
 		await expect(page.locator('.deck-line')).toHaveText('Kaladės išsaugotos naujesne pratybų versija. Atnaujinkite puslapį.');
 		await expect(page.getByRole('button', { name: 'Pridėti į pratybas' })).toBeHidden();
+		await expect(panel(page).getByRole('checkbox', { name: 'Rodyti kirčius' })).toBeVisible();
 		expect(await stored(page)).toEqual({ version: 3, current: 'a1', decks: [] });
 	});
 
@@ -201,7 +224,7 @@ test.describe('the deck controls of an entry page', () => {
 		test(`the selection mode has no WCAG 2.2 AA violations axe can find in the ${scheme} scheme`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await openWith(page, oneDeck([genitivePlural]));
-			await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+			await act(page, 'Pasirinkti formas');
 			// axe's target-size rule counts the sticky menu bar as a crowding neighbour of any link scrolled under it, so the page is judged from its top.
 			await page.evaluate(() => window.scrollTo(0, 0));
 			const violations = (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => v.id);
@@ -220,10 +243,12 @@ test.describe('choosing the way of answering', () => {
 
 	test('the whole word by choosing adds 14 cards with wrong options beside the 14 typed ones', async ({ page }) => {
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await expect(typing(page)).toBeChecked();
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
+		await openMenu(page);
 		await choosing(page).check();
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
 		const { cards } = (await stored(page)).decks[0];
 		expect(cards.map((card) => card.input)).toEqual([...Array(14).fill('enter-answer'), ...Array(14).fill('select-option')]);
@@ -235,9 +260,10 @@ test.describe('choosing the way of answering', () => {
 
 	test('the whole word in boxes adds 14 cards beside the typed ones', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
+		await openMenu(page);
 		await inBoxes(page).check();
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
 		const { cards } = (await stored(page)).decks[0];
 		expect(cards.map((card) => card.input)).toEqual([...Array(14).fill('enter-answer'), ...Array(14).fill('enter-letters')]);
@@ -249,8 +275,9 @@ test.describe('choosing the way of answering', () => {
 
 	test('a form held only as a typed card can be selected for the boxes', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
+		await openMenu(page);
 		await inBoxes(page).check();
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		const genitive = box(page, 'declension.plural.genitive');
 		await expect(genitive).not.toBeChecked();
 		await genitive.check();
@@ -260,9 +287,10 @@ test.describe('choosing the way of answering', () => {
 
 	test('the whole word by its stress adds 14 cards beside the typed ones', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
+		await openMenu(page);
 		await markingStress(page).check();
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
 		const { cards } = (await stored(page)).decks[0];
 		expect(cards.map((card) => card.exercise)).toEqual([...Array(14).fill('word-form'), ...Array(14).fill('stress')]);
@@ -274,8 +302,9 @@ test.describe('choosing the way of answering', () => {
 
 	test('a form held only as a typed card can be selected for its stress', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
+		await openMenu(page);
 		await markingStress(page).check();
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		const genitive = box(page, 'declension.plural.genitive');
 		await expect(genitive).not.toBeChecked();
 		await genitive.check();
@@ -286,8 +315,9 @@ test.describe('choosing the way of answering', () => {
 	test('a form of one syllable gets no stress card, which is said when nothing else was selected', async ({ page }) => {
 		await openWith(page, oneDeck([]));
 		await page.goto('verb/eiti.html');
+		await openMenu(page);
 		await markingStress(page).check();
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'imperative.imperative.secondSingular').check();
 		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
 		await expect(page.locator('.deck > .deck-message')).toHaveText('Šios formos turi tik vieną skiemenį.');
@@ -301,21 +331,26 @@ test.describe('choosing the way of answering', () => {
 
 	test('is typing again when the page is opened anew', async ({ page }) => {
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await choosing(page).check();
 		await page.reload();
+		await openMenu(page);
 		await expect(typing(page)).toBeChecked();
 	});
 
 	test('a form held only as a typed card can be selected for choosing, and its box follows the way chosen', async ({ page }) => {
 		await openWith(page, oneDeck([genitivePlural]));
+		await openMenu(page);
 		await choosing(page).check();
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		const genitive = box(page, 'declension.plural.genitive');
 		await expect(genitive).not.toBeChecked();
 		await expect(genitive).toBeEnabled();
+		await openMenu(page);
 		await typing(page).check();
 		await expect(genitive).toBeChecked();
 		await expect(genitive).toBeDisabled();
+		await openMenu(page);
 		await choosing(page).check();
 		await expect(genitive).not.toBeChecked();
 		await genitive.check();
@@ -326,18 +361,22 @@ test.describe('choosing the way of answering', () => {
 	for (const chosenWay of ['Įrašyti į langelius', 'Pasirinkti iš variantų', 'Pažymėti kirtį']) test(`${chosenWay} does not change phrases, which are typed`, async ({ page }) => {
 		const chosen = way(page).getByRole('radio', { name: chosenWay });
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await chosen.check();
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
+		await openMenu(page);
 		await expect(way(page)).toBeHidden();
 		await page.getByRole('radio', { name: 'tàs' }).check();
 		await page.getByRole('button', { name: 'Pridėti junginius' }).click();
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 12 kortelių į kaladę „Gatvė ir kt.“');
 		expect(new Set((await stored(page)).decks[0].cards.map((card) => card.input))).toEqual(new Set(['enter-answer']));
+		await openMenu(page);
 		await expect(chosen).toBeChecked();
 	});
 
 	test('the arrow keys change it', async ({ page }) => {
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await typing(page).focus();
 		await page.keyboard.press('ArrowDown');
 		await expect(inBoxes(page)).toBeChecked();
@@ -355,15 +394,17 @@ test.describe('choosing the way of answering', () => {
 			await route.fulfill({ response, body: rewrite + (await response.text()) });
 		});
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await choosing(page).check();
-		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await act(page, 'Pridėti į pratybas');
 		await expect(page.locator('.deck > .deck-message')).toHaveText('Šių formų variantų sudaryti negalima.');
 		await expect(bar(page)).toBeHidden();
 		expect((await stored(page)).decks[0].cards).toEqual([]);
-		await page.getByRole('button', { name: 'Pasirinkti formas' }).click();
+		await act(page, 'Pasirinkti formas');
 		await box(page, 'declension.plural.genitive').check();
 		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
 		await expect(page.locator('.deck > .deck-message')).toHaveText('Šių formų variantų sudaryti negalima.');
+		await openMenu(page);
 		await typing(page).check();
 		await expect(page.locator('.deck > .deck-message')).toHaveText('');
 	});
@@ -372,7 +413,8 @@ test.describe('choosing the way of answering', () => {
 		test(`has no WCAG 2.2 AA violations axe can find in the ${scheme} scheme, also at 320 px, where the page does not scroll sideways`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await openWith(page, oneDeck([]));
-			await choosing(page).check();
+			await openMenu(page);
+		await choosing(page).check();
 			const violations = async () => (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 			expect(await violations()).toEqual([]);
 			await page.setViewportSize({ width: 320, height: 568 });
@@ -387,15 +429,15 @@ test.describe('choosing the way of answering', () => {
 test.describe('with JavaScript turned off', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the page of gãtvė is as before: its tables and no deck control', async ({ page }) => {
+	test('the page of gãtvė has its table and no menu', async ({ page }) => {
 		await page.goto(GATVE);
-		await expect(page.locator('table')).toHaveCount(2);
+		await expect(page.locator('table')).toHaveCount(1);
 		await expect(page.locator('#deck')).toBeHidden();
 		await expect(page.getByRole('button')).toHaveCount(0);
 	});
 });
 
-test('where the browser blocks local storage, the entry page shows no deck control', async ({ page }) => {
+test('where the browser blocks local storage, the menu holds the switch of the stress marks and no deck control', async ({ page }) => {
 	await page.addInitScript(() =>
 		Object.defineProperty(window, 'localStorage', {
 			get() {
@@ -404,47 +446,49 @@ test('where the browser blocks local storage, the entry page shows no deck contr
 		})
 	);
 	await page.goto(GATVE);
-	await expect(page.locator('table')).toHaveCount(2);
+	await openMenu(page);
+	await expect(panel(page).getByRole('checkbox', { name: 'Rodyti kirčius' })).toBeVisible();
+	await expect(panel(page).getByRole('button')).toHaveCount(0);
 	await expect(page.locator('#deck')).toBeHidden();
 });
 
 test.describe('the bar after adding', () => {
-	const addAll = (page: Page) => page.getByRole('button', { name: 'Pridėti į pratybas' });
+	const ADD_ALL = 'Pridėti į pratybas';
 
 	test('Mokytis leads to the setup of the current deck, by its id', async ({ page, baseURL }) => {
 		await openWith(page, oneDeck([]));
 		await expect(bar(page)).toBeHidden();
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		const study = bar(page).getByRole('link', { name: 'Mokytis' });
 		expect(await study.evaluate((a) => (a as HTMLAnchorElement).href)).toBe(new URL('/practice/#/decks/a1', baseURL).href);
 	});
 
 	test('forms already in the deck are said in the bar, which still links to the deck', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await page.reload();
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await expect(bar(page).getByRole('status')).toHaveText('Visos šios formos jau yra kaladėje „Gatvė ir kt.“');
 		await expect(bar(page).getByRole('link', { name: 'Mokytis' })).toBeVisible();
 	});
 
 	test('Uždaryti hides the bar, and the next add shows it again with the new outcome', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await bar(page).getByRole('button', { name: 'Uždaryti' }).click();
 		await expect(bar(page)).toBeHidden();
-		await expect(addAll(page)).toBeFocused();
-		await addAll(page).click();
+		await expect(menuButton(page)).toBeFocused();
+		await act(page, ADD_ALL);
 		await expect(bar(page).getByRole('status')).toHaveText('Visos šios formos jau yra kaladėje „Gatvė ir kt.“');
 	});
 
 	test('Escape in the bar hides it', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await bar(page).getByRole('link', { name: 'Mokytis' }).focus();
 		await page.keyboard.press('Escape');
 		await expect(bar(page)).toBeHidden();
-		await expect(addAll(page)).toBeFocused();
+		await expect(menuButton(page)).toBeFocused();
 	});
 
 	test('a failed save is said above the tables, with no bar', async ({ page }) => {
@@ -456,32 +500,32 @@ test.describe('the bar after adding', () => {
 				return setItem.call(this, name, value);
 			};
 		}, KEY);
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await expect(page.locator('.deck-message')).toHaveText('Kaladės išsaugoti nepavyko.');
 		await expect(bar(page)).toBeHidden();
 	});
 
 	test('another entry page shows no bar', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await expect(bar(page)).toBeVisible();
 		await page.goto('adjective/aiskus.html');
-		await expect(addAll(page)).toBeVisible();
+		await expect(menuButton(page)).toBeVisible();
 		await expect(bar(page)).toBeHidden();
 	});
 
 	test('going back to the page through the history shows no bar', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await page.goto('adjective/aiskus.html');
 		await page.goBack();
-		await expect(addAll(page)).toBeVisible();
+		await expect(menuButton(page)).toBeVisible();
 		await expect(bar(page)).toBeHidden();
 	});
 
 	test('deleting the deck in another tab hides the bar', async ({ page, context }) => {
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await expect(bar(page)).toBeVisible();
 		const other = await context.newPage();
 		await other.goto(GATVE);
@@ -493,7 +537,7 @@ test.describe('the bar after adding', () => {
 	test('at 360 × 640 px the last line of the page is visible above the bar', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		await openWith(page, oneDeck([]));
-		await addAll(page).click();
+		await act(page, ADD_ALL);
 		await expect(bar(page).getByRole('status')).not.toBeEmpty();
 		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		const last = await page.locator('.site-footer').evaluate((footer) => footer.getBoundingClientRect().bottom);
@@ -501,17 +545,17 @@ test.describe('the bar after adding', () => {
 		expect(last).toBeLessThanOrEqual(barTop);
 	});
 
-	test('by keyboard the focus stays on the button, and Tab reaches Mokytis and Uždaryti in full view', async ({ page }) => {
+	test('by keyboard the focus is on the menu’s button after the add, and Tab reaches Mokytis and Uždaryti in full view', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		await openWith(page, oneDeck([]));
-		await addAll(page).focus();
+		await menuButton(page).focus();
+		await page.keyboard.press('Enter');
+		// The switch of the stress marks and the ways of answering, one Tab stop for the group, come first.
+		for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: ADD_ALL })).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect(bar(page).getByRole('status')).toHaveText('Pridėta 14 kortelių į kaladę „Gatvė ir kt.“');
-		await expect(addAll(page)).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Pasirinkti formas' })).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Pridėti junginį' })).toBeFocused();
+		await expect(menuButton(page)).toBeFocused();
 		for (const target of [bar(page).getByRole('link', { name: 'Mokytis' }), bar(page).getByRole('button', { name: 'Uždaryti' })]) {
 			await page.keyboard.press('Tab');
 			await expect(target).toBeFocused();
@@ -525,7 +569,7 @@ test.describe('the bar after adding', () => {
 		test(`the bar has no WCAG 2.2 AA violations axe can find in the ${scheme} scheme`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await openWith(page, oneDeck([]));
-			await addAll(page).click();
+			await act(page, ADD_ALL);
 			await expect(bar(page).getByRole('status')).not.toBeEmpty();
 			const violations = (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 			expect(violations).toEqual([]);
@@ -543,7 +587,7 @@ test.describe('phrase cards on a noun page', () => {
 	const THIRD = 'Trečias būdvardis arba dalyvis';
 
 	async function addPhrase(page: Page, pronoun: string, word: string): Promise<void> {
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		await form(page).getByRole('radio', { name: pronoun }).check();
 		await field(page, FIRST).fill(word);
 		await form(page).getByRole('button', { name: 'Pridėti junginius' }).click();
@@ -551,7 +595,7 @@ test.describe('phrase cards on a noun page', () => {
 
 	/** Opens the form and fills one field per word, adding the fields it needs. */
 	async function fillWords(page: Page, pronoun: string, words: string[]): Promise<void> {
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		await form(page).getByRole('radio', { name: pronoun }).check();
 		for (let i = 1; i < words.length; i++) await form(page).getByRole('button', { name: 'Pridėti žodį' }).click();
 		for (const [i, name] of [FIRST, SECOND, THIRD].slice(0, words.length).entries()) await field(page, name).fill(words[i]);
@@ -576,7 +620,7 @@ test.describe('phrase cards on a noun page', () => {
 			]
 		});
 		await expect(form(page)).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Pridėti junginį' })).toBeFocused();
+		await expect(menuButton(page)).toBeFocused();
 	});
 
 	test('an adjective alone gives 14 phrase cards, the vocative among them', async ({ page }) => {
@@ -590,7 +634,7 @@ test.describe('phrase cards on a noun page', () => {
 
 	test('the field suggests the adjectives and participles of the website', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		await expect(page.locator('#deck-phrase-words option[value="naũjas"]')).toHaveCount(1);
 		await expect(page.locator('#deck-phrase-words option[value="nãmas"]')).toHaveCount(0);
 	});
@@ -599,7 +643,7 @@ test.describe('phrase cards on a noun page', () => {
 		await openWith(page, oneDeck([]));
 		await expect(page.locator('script[type="module"][src^="../decks.js?v="]')).toHaveCount(1);
 		const index = page.waitForRequest((request) => request.url().endsWith('/paieska.json'));
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		expect(new URL((await index).url()).pathname).toBe('/zodynas/paieska.json');
 		await expect(page.locator('#deck-phrase-words option[value="naũjas"]')).toHaveCount(1);
 	});
@@ -629,7 +673,7 @@ test.describe('phrase cards on a noun page', () => {
 
 	test('Pridėti žodį adds a second and a third field and is hidden with three', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		const addWord = form(page).getByRole('button', { name: 'Pridėti žodį' });
 		await addWord.click();
 		await expect(field(page, SECOND)).toBeFocused();
@@ -683,7 +727,7 @@ test.describe('phrase cards on a noun page', () => {
 
 	test('Tab reaches each field, its Pašalinti button and then the form buttons', async ({ page }) => {
 		await openWith(page, oneDeck([]));
-		await page.getByRole('button', { name: 'Pridėti junginį' }).click();
+		await act(page, 'Pridėti junginį');
 		await form(page).getByRole('button', { name: 'Pridėti žodį' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(field(page, SECOND)).toBeFocused();
@@ -702,12 +746,14 @@ test.describe('phrase cards on a noun page', () => {
 
 	test('a verb page has no phrase button', async ({ page }) => {
 		await page.goto('verb/vaziuoti.html');
+		await openMenu(page);
 		await expect(page.getByRole('button', { name: 'Pridėti į pratybas' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Pridėti junginį' })).toHaveCount(0);
 	});
 
 	test('by keyboard the focus goes to the pronoun choice, and Tab reaches every control of the form', async ({ page }) => {
 		await openWith(page, oneDeck([]));
+		await openMenu(page);
 		await page.getByRole('button', { name: 'Pridėti junginį' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(form(page).getByRole('radio', { name: 'Be įvardžio' })).toBeFocused();
@@ -722,7 +768,7 @@ test.describe('phrase cards on a noun page', () => {
 		}
 		await page.keyboard.press('Enter');
 		await expect(form(page)).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Pridėti junginį' })).toBeFocused();
+		await expect(menuButton(page)).toBeFocused();
 	});
 
 	for (const scheme of ['light', 'dark'] as const) {
