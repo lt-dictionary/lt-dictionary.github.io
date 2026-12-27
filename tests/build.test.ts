@@ -188,6 +188,11 @@ describe('the site menu', () => {
 		expect(topics(files.get('practice/index.html')!)).toEqual(home);
 	});
 
+	test('only the not-found page carries noindex, by which the visit count knows it', () => {
+		const pages = [...sites().withAddress].filter(([path, content]) => path.endsWith('.html') && content.includes('<meta name="robots" content="noindex">'));
+		expect(pages.map(([path]) => path)).toEqual(['404.html']);
+	});
+
 	test('the menu script is written once at the root', () => {
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('menu.js'))).toEqual(['menu.js']);
 	});

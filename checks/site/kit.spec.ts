@@ -270,7 +270,7 @@ test('a link is underlined when pointed at or focused', async ({ page }) => {
 	expect(await lines()).toEqual(['Pradžia: none', 'G: none', 'gatvė: none']);
 	await page.locator('.crumbs a', { hasText: /^G$/ }).hover();
 	expect(await lines()).toEqual(['Pradžia: none', 'G: underline', 'gatvė: none']);
-	const link = page.locator('footer a');
+	const link = page.locator('footer a').first();
 	await link.focus();
 	await expect(link).toHaveCSS('text-decoration-line', 'underline');
 });

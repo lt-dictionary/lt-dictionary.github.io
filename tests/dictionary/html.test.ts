@@ -58,11 +58,11 @@ describe('page shell', () => {
 		expect(cases).toContain(`<ol class="crumbs"><li><a href="../">${HOME_ICON}Pradžia</a></li><li><span aria-current="page">Linksniai</span></li></ol>`);
 	});
 
-	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {
+	test('ends with a Lithuanian footer that credits the data and tells of the visit count, and links nowhere else', () => {
 		const footer = shell.slice(shell.indexOf('<footer'));
 		expect(footer).toContain('Duomenys: <a href="https://github.com/lt-dictionary/lt-dictionary">lt-dictionary</a>, licencija MIT.');
 		expect(footer).toContain('pagal paties projekto taisykles');
-		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary']);
+		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary', 'https://www.goatcounter.com/help/privacy']);
 	});
 
 	test('has no canonical link unless the site address is known', () => {

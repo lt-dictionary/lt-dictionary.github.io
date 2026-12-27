@@ -1,8 +1,10 @@
 /**
- * The menu's behaviour, one module for every page of the site, built to menu.js at the site's root. The
- * lists open and close without it; it adds the colour scheme choice, and closes lists the reader left.
+ * The one module every page of the site loads, built to menu.js at the site's root: the menu's behaviour
+ * and the count of the visit. The menu's lists open and close without it; it adds the colour scheme choice,
+ * and closes lists the reader left.
  */
 import { THEME_KEY, themeChoice, type Theme } from './menu';
+import { countVisit } from './visit-count';
 
 const root = document.documentElement;
 const bar = document.querySelector('.menu-bar');
@@ -76,3 +78,6 @@ if (bar) {
 		if (!(event.target as Element).closest('.menu')) closeAll();
 	});
 }
+
+// Last, so that a browser that cannot send the request still gets the whole menu.
+countVisit();

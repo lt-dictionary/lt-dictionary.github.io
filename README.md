@@ -31,7 +31,13 @@ The sentences are composed by the sentence engine that the dictionary release ca
 
 ## Practice sessions
 
-A reader picks exercise types (fill in the verb, fill in a noun group), verbs and a number of exercises, and gets a session at `practice/#/sentences/<session id>`, such as `practice/#/sentences/v1.1.3-7-10.xhul4y`. The id names the data release, the settings and a seed, so the same link gives the same exercises in every browser, also after later releases. Progress and decks are kept in the browser's local storage; nothing is sent anywhere.
+A reader picks exercise types (fill in the verb, fill in a noun group), verbs and a number of exercises, and gets a session at `practice/#/sentences/<session id>`, such as `practice/#/sentences/v1.1.3-7-10.xhul4y`. The id names the data release, the settings and a seed, so the same link gives the same exercises in every browser, also after later releases. Progress and decks are kept in the browser's local storage and are never sent anywhere.
+
+## Visit count
+
+Each page of <https://lt-dictionary.github.io/> sends one request to [GoatCounter](https://www.goatcounter.com/help/privacy) when it is opened, with the path of the page and, for a reader who came from another site, that site's address. It sends no deck, no session and no typed text, and sets no cookie. The not-found page sends nothing.
+
+A copy of the site at any other address sends nothing. To count its visits, set `COUNTED_HOST` and `COUNTER` in `shared/visit-count.ts` to its host and to a GoatCounter account of your own.
 
 ## Data
 

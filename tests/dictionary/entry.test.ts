@@ -9,6 +9,8 @@ import { cleanUp, css, readFixture, realDictionary, realEntries } from './helper
 
 afterAll(cleanUp);
 
+const VISIT_COUNTER_PRIVACY = 'https://www.goatcounter.com/help/privacy';
+
 let real: Map<string, string> | undefined;
 let fixture: Map<string, string> | undefined;
 
@@ -307,10 +309,10 @@ describe('no review mark', () => {
 });
 
 describe('sources', () => {
-	test('no page of the fixture release carries an attribution or links outside the site and the data repository', () => {
+	test('no page of the fixture release carries an attribution or links outside the site, the data repository and the visit counter', () => {
 		fixturePage('letters/a.html');
 		for (const [path, content] of fixture!) {
-			const outside = [...content.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]).filter((url) => !url.startsWith('https://github.com/lt-dictionary/'));
+			const outside = [...content.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]).filter((url) => !url.startsWith('https://github.com/lt-dictionary/') && url !== VISIT_COUNTER_PRIVACY);
 			expect(outside, path).toEqual([]);
 			expect(content, path).not.toContain('class="attribution"');
 		}
@@ -318,12 +320,13 @@ describe('sources', () => {
 });
 
 describe('footer', () => {
-	test('the Lithuanian footer of výras links the data repository and nothing else and names the MIT licence', () => {
+	test('the Lithuanian footer of výras links the data repository and the visit counter alone, names the MIT licence and tells of the count', () => {
 		const footer = pageOf('noun/vyras.html').split('<footer class="site-footer">')[1].split('</footer>')[0];
 		expect(footer).toContain('<a href="https://github.com/lt-dictionary/lt-dictionary">');
-		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary']);
+		expect([...footer.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['https://github.com/lt-dictionary/lt-dictionary', VISIT_COUNTER_PRIVACY]);
 		expect(footer).toContain('licencija MIT');
 		expect(footer).toContain('Formos sugeneruotos pagal paties projekto taisykles');
+		expect(footer.replace(/<[^>]+>/g, '')).toContain('Apsilankymus be slapukų skaičiuoja GoatCounter.');
 	});
 
 	test('every page ends with the footer', () => {
