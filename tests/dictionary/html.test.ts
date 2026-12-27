@@ -20,7 +20,7 @@ describe('escaping', () => {
 
 describe('relative links', () => {
 	test.each([
-		['index.html', ''],
+		['cases.html', ''],
 		['adjective/aiskus.html', '../'],
 		['letters/p/pa.html', '../../']
 	])('from %s the stylesheet is %ssite.css', (path, prefix) => {
@@ -28,7 +28,7 @@ describe('relative links', () => {
 	});
 
 	test('percent-encodes Lithuanian letters in each segment', () => {
-		expect(href('index.html', 'letters/š.html')).toBe('letters/%C5%A1.html');
+		expect(href('cases.html', 'letters/š.html')).toBe('letters/%C5%A1.html');
 	});
 });
 
@@ -45,17 +45,17 @@ describe('page shell', () => {
 		expect(shell).toContain(`<meta charset="utf-8">\n${menuHead('../../')}\n<meta name="viewport"`);
 	});
 
-	test('starts the body with a skip link, then the slot planSite fills with the menu, then the trail from the home page through Žodynas to the page itself', () => {
+	test('starts the body with a skip link, then the slot planSite fills with the menu, then the trail from the home page to the page itself', () => {
 		expect(shell).toMatch(/<body>\n<a class="skip" href="#content">Pereiti prie turinio<\/a>\n<!--menu-->\n<nav aria-label="Naršymo kelias">/);
 		expect(shell).toContain(
-			`<ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>`
+			`<ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../letters/a.html">A</a></li><li><span aria-current="page">aiškus</span></li></ol>`
 		);
 		expect(shell).not.toContain('Rodyklė');
 	});
 
-	test('on the index, Žodynas is the current page and Pradžia leads one folder up', () => {
-		const index = page({ path: 'index.html', title: 't', description: 'd', here: 'Žodynas', main: html`` });
-		expect(index).toContain(`<ol class="crumbs"><li><a href="../">${HOME_ICON}Pradžia</a></li><li><span aria-current="page">Žodynas</span></li></ol>`);
+	test('on a page at the top of the dictionary, Pradžia leads one folder up', () => {
+		const cases = page({ path: 'cases.html', title: 't', description: 'd', here: 'Linksniai', main: html`` });
+		expect(cases).toContain(`<ol class="crumbs"><li><a href="../">${HOME_ICON}Pradžia</a></li><li><span aria-current="page">Linksniai</span></li></ol>`);
 	});
 
 	test('ends with a Lithuanian footer that credits the data and links nowhere else', () => {

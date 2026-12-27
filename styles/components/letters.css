@@ -1,0 +1,67 @@
+/* Letters, or the two-letter beginnings of a long letter, each a box to press. */
+.letters {
+	list-style: none;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+}
+
+/* Margins, not flex `gap`: flex gap arrived in Chrome 84 and Safari 14.1, after the target browsers. */
+.letters li {
+	margin: 0 0.5rem 0.5rem 0;
+}
+
+.letters a {
+	display: inline-block;
+	min-width: 2.75rem;
+	padding: 0.5rem;
+	text-align: center;
+	font-size: 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.letters a:hover,
+.letters a:active {
+	color: var(--background);
+	background: var(--link);
+	border-color: var(--link);
+}
+
+.letters a:hover,
+.letters a:focus {
+	text-decoration: none;
+}
+
+/* The whole alphabet, on the home page: rows of 5 letters, of 10 from where ten boxes of 2.75rem fit with
+   their gaps and the page's margins (27.5 + 4.5 + 2 = 34em), and of 15 from where the page's column has its
+   full width (42 + 2 = 44em). Each has 1em more for a scrollbar, which the width of a media query includes.
+   `grid-gap`, since `gap` in a grid is newer than Chrome 61 and Safari 11. */
+.alphabet {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	grid-gap: 0.5rem;
+}
+
+.alphabet li {
+	margin: 0;
+}
+
+.alphabet a {
+	display: block;
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 0;
+}
+
+@media (min-width: 35em) {
+	.alphabet {
+		grid-template-columns: repeat(10, 1fr);
+	}
+}
+
+@media (min-width: 45em) {
+	.alphabet {
+		grid-template-columns: repeat(15, 1fr);
+	}
+}

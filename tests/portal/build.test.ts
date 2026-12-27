@@ -1,37 +1,45 @@
 import { describe, expect, test } from 'vitest';
 
-import { forwardingScript, planPortal } from '../../html/portal/site';
+import { forwardingScript, planPortal, SEARCH_PLACE_SCRIPT } from '../../html/portal/site';
+import type { DictionaryIndex } from '../../shared/dictionary-index';
 
 const BASE = 'https://lt-dictionary.github.io/';
-const withAddress = planPortal({ css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};', baseUrl: BASE });
-const withoutAddress = planPortal({ css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'export{};' });
+const index: DictionaryIndex = {
+	letters: [
+		{ text: 'C', path: 'zodynas/letters/c.html' },
+		{ text: 'Č', path: 'zodynas/letters/č.html' }
+	],
+	schemes: [{ id: 'topic', name: 'Temos', categories: [{ text: 'Spalvos', path: 'zodynas/categories/topic/colors.html', count: 17 }] }],
+	casesPath: 'zodynas/cases.html',
+	buildersPath: 'zodynas/sakiniai/index.html'
+};
+const parts = { css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'listSessions();', index };
+const withAddress = planPortal({ ...parts, baseUrl: BASE });
+const withoutAddress = planPortal(parts);
 
 describe('portal files', () => {
 	test('the root holds the home page, the not-found page, the stylesheet, the scripts, .nojekyll, robots.txt and the sitemap', () => {
-		expect([...withAddress.keys()].sort()).toEqual(['.nojekyll', '404.html', 'index.html', 'robots.txt', 'search.js', 'sessions.js', 'site.css', 'sitemap.xml']);
+		expect([...withAddress.keys()].sort()).toEqual(['.nojekyll', '404.html', 'index.html', 'robots.txt', 'search.js', 'site.css', 'sitemap.xml']);
 		expect(withAddress.get('.nojekyll')).toBe('');
 	});
 
-	test('the home page is Lithuanian, links Žodynas to zodynas/, and holds an empty hidden place for the search field, which the script fills', () => {
+	test('the home page is Lithuanian, holds an empty place for the search field, which the script fills, and links nowhere to the former index zodynas/', () => {
 		const home = withAddress.get('index.html')!;
 		expect(home).toContain('<html lang="lt">');
 		expect(home).toMatch(/<h1[^>]*>Lietuvių kalbos žodynas ir pratybos<\/h1>/);
 		expect(home).toContain('<title>Lietuvių kalbos žodynas ir pratybos – lt-dictionary</title>');
-		expect(home).toContain('<a href="zodynas/">Žodynas</a>');
-		expect(home).toContain('<a href="practice/">Pratybos</a>');
-		expect(home).toContain('<a href="practice/#/decks">Kaladės</a>');
-		expect(home).toContain('<div id="search" class="search" hidden></div>');
+		expect(home).not.toMatch(/href="zodynas\/(index\.html)?"/);
+		expect(home).toContain('<div id="search" class="search"></div>');
 		expect(home).toContain('<script type="module" src="search.js"></script>');
 		expect(home).toContain(`<link rel="canonical" href="${BASE}">`);
 	});
 
-	test('the home page holds the unfinished-session list hidden, after the search field and before the links, until its script fills it', () => {
+	test('the home page holds the unfinished-session list hidden, after the search field and before the letters, and its script right after it', () => {
 		const home = withAddress.get('index.html')!;
 		expect(home).toContain('<section id="sessions" class="sessions" aria-labelledby="sessions-heading" hidden>');
 		expect(home).toContain('<h2 id="sessions-heading">Nebaigtos pratybos</h2>');
-		expect(home).toContain('<script type="module" src="sessions.js"></script>');
+		expect(home).toContain('<ul id="sessions-list"></ul>\n</section>\n<script>listSessions();</script>\n<ul class="letters alphabet"');
 		expect(home.indexOf('id="search"')).toBeLessThan(home.indexOf('id="sessions"'));
-		expect(home.indexOf('id="sessions"')).toBeLessThan(home.indexOf('href="zodynas/"'));
 	});
 
 	test('robots.txt allows every crawler and names the sitemaps of the portal, the dictionary and the practice app', () => {
@@ -45,14 +53,68 @@ describe('portal files', () => {
 		expect(withoutAddress.has('sitemap.xml')).toBe(false);
 	});
 
-	test('the not-found page is Lithuanian, links home and to the dictionary by absolute addresses, and is not indexed', () => {
+	test('the not-found page is Lithuanian, links home by an absolute address and not to the former index of the dictionary, and is not indexed', () => {
 		const page = withAddress.get('404.html')!;
 		expect(page).toContain('<html lang="lt">');
 		expect(page).toContain(`<a href="${BASE}">Pradžia</a>`);
-		expect(page).toContain(`<a href="${BASE}zodynas/">Žodynas</a>`);
+		expect(page.slice(page.indexOf('<main>'))).not.toContain('zodynas/');
 		expect(page).toContain('<meta name="robots" content="noindex">');
 		expect(page).not.toContain('rel="canonical"');
 		expect(page).toContain(forwardingScript('/'));
+	});
+});
+
+test('a closing script tag in the code of the session list does not end its script element', () => {
+	const home = planPortal({ ...parts, sessionsScript: "f('</script>');" }).get('index.html')!;
+	expect(home).toContain("<script>f('<\\/script>');</script>");
+});
+
+describe('the sections of the home page', () => {
+	const mainOf = (files: Map<string, string>) => {
+		const home = files.get('index.html')!;
+		return home.slice(home.indexOf('<main>'));
+	};
+
+	test('stand in the order letters, Linksniai, Pratybos, Temos, credit of the data', () => {
+		const main = mainOf(withAddress);
+		const places = ['class="letters alphabet"', '>Linksniai</a>', '<h2>Pratybos</h2>', '<h2 id="topic">Temos</h2>', '<footer'].map((part) => main.indexOf(part));
+		expect(places).not.toContain(-1);
+		expect(places).toEqual([...places].sort((a, b) => a - b));
+	});
+
+	test('the letters are a list with a name for screen readers, their addresses percent-encoded', () => {
+		expect(mainOf(withAddress)).toContain('<ul class="letters alphabet" aria-label="Žodžiai pagal pirmąją raidę"><li><a href="zodynas/letters/c.html">C</a></li><li><a href="zodynas/letters/%C4%8D.html">Č</a></li></ul>');
+	});
+
+	test('Pratybos links the sentence exercises, the decks and the sentence builder', () => {
+		const links = [...mainOf(withAddress).matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`);
+		expect(links).toEqual(expect.arrayContaining(['Linksniai→zodynas/cases.html', 'Sakinių pratybos→practice/', 'Kaladės→practice/#/decks', 'Sakinių konstruktorius→zodynas/sakiniai/index.html']));
+	});
+
+	test('a topic shows its number of words', () => {
+		expect(mainOf(withAddress)).toContain('<a href="zodynas/categories/topic/colors.html">Spalvos</a> <span class="note">17</span>');
+	});
+
+	test('a release without a case reference, sentence files and topics leaves their links and headings out', () => {
+		const main = mainOf(planPortal({ ...parts, index: { letters: index.letters, schemes: [] } }));
+		for (const absent of ['Linksniai', 'Sakinių konstruktorius', 'Temos']) expect(main).not.toContain(absent);
+		expect(main).toContain('Kaladės');
+	});
+});
+
+describe('the script that keeps the search field’s room', () => {
+	const run = (modules: boolean) => {
+		const names: string[] = [];
+		new Function('HTMLScriptElement', 'document', SEARCH_PLACE_SCRIPT)({ prototype: modules ? { noModule: false } : {} }, { documentElement: { setAttribute: (name: string) => names.push(name) } });
+		return names;
+	};
+
+	test('marks the page only in a browser with module scripts, before the stylesheet', () => {
+		expect(run(true)).toEqual(['data-search']);
+		expect(run(false)).toEqual([]);
+		const home = withAddress.get('index.html')!;
+		expect(home.indexOf(SEARCH_PLACE_SCRIPT)).toBeGreaterThan(0);
+		expect(home.indexOf(SEARCH_PLACE_SCRIPT)).toBeLessThan(home.indexOf('<link rel="stylesheet"'));
 	});
 });
 
@@ -72,9 +134,9 @@ describe('forwarding a former dictionary address', () => {
 		for (const folder of ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb']) expect(forwarded(`/${folder}/a.html`)).toBe(`/zodynas/${folder}/a.html`);
 	});
 
-	test('the former page of the topics goes to their list on the index, from both of its addresses', () => {
-		for (const path of ['/categories/topic.html', '/zodynas/categories/topic.html']) expect(forwarded(path)).toBe('/zodynas/index.html#topic');
-		expect(forwarded('/zodynas/categories/topic/nera.html')).toBeUndefined();
+	test('the former page of the topics is not sent to their list, which has left the dictionary', () => {
+		expect(forwarded('/categories/topic.html')).toBe('/zodynas/categories/topic.html');
+		for (const path of ['/zodynas/categories/topic.html', '/zodynas/categories/topic/nera.html', '/zodynas/', '/zodynas/index.html']) expect(forwarded(path), path).toBeUndefined();
 	});
 
 	test('another missing address, and a missing page under zodynas/, stay', () => {

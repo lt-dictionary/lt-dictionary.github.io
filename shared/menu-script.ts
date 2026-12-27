@@ -51,13 +51,13 @@ if (bar) {
 		else if (target.closest('a')) closeAll();
 	});
 
-	// A list opening closes the lists it is not part of. The Meniu panel stays, since the lists open inside it.
+	// A list opening closes the others. The Meniu panel stays, since the lists open inside it.
 	document.addEventListener(
 		'toggle',
 		(event) => {
 			const opened = event.target as HTMLDetailsElement;
 			if (!opened.open || !opened.closest('.menu') || opened.classList.contains('menu-toggle')) return;
-			for (const list of openLists()) if (list !== opened && !list.contains(opened) && !list.classList.contains('menu-toggle')) list.open = false;
+			for (const list of openLists()) if (list !== opened && !list.classList.contains('menu-toggle')) list.open = false;
 		},
 		true
 	);
@@ -66,7 +66,7 @@ if (bar) {
 		if (event.key !== 'Escape') return;
 		const lists = openLists();
 		if (!lists.length) return;
-		// Focus goes to the outermost list that held it: an inner one is hidden once all are closed.
+		// Focus goes to the panel rather than to a list inside it, which is hidden once all are closed.
 		const outermost = lists.find((list) => list.contains(document.activeElement));
 		closeAll();
 		if (outermost) (outermost.querySelector('summary') as HTMLElement).focus();

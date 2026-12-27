@@ -108,11 +108,11 @@ test('pressing the magnifier puts the focus in the field, and the outline goes a
 	await expect(page.locator('.search-field')).toHaveCSS('outline-style', 'solid');
 });
 
-test('the suggestions lie over the links, at least as wide as the frame, and move nothing', async ({ page }) => {
-	const links = page.locator('main .dictionary a');
-	const places = () => links.evaluateAll((all) => all.map((link) => link.getBoundingClientRect().top));
+test('the suggestions lie over the letters, at least as wide as the frame, and move nothing', async ({ page }) => {
+	const letters = page.locator('main .letters a');
+	const places = () => letters.evaluateAll((all) => all.map((link) => link.getBoundingClientRect().top));
 	const before = await places();
-	expect(before).toHaveLength(3);
+	expect(before.length).toBeGreaterThan(20);
 	await type(page, 's');
 	expect(await places()).toEqual(before);
 	const [frame, list] = await Promise.all([page.locator('.search-field').boundingBox(), page.getByRole('listbox').boundingBox()]);

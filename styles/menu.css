@@ -168,22 +168,6 @@ html {
 	left: auto;
 }
 
-/* A nested list, such as Temos, opens in place, indented under its button. The room above and below its
-   items is their margin: padding of the list would stay while the list grows from no height. */
-.menu-list .menu-list > ul {
-	margin-left: 0.75rem;
-	padding: 0 var(--menu-list-padding);
-}
-
-.menu-list .menu-list li:first-child {
-	margin-top: var(--menu-list-padding);
-}
-
-.menu-list .menu-list li:last-child {
-	margin-bottom: var(--menu-list-padding);
-}
-
-.menu-list .menu-list > summary,
 .menu-list ul a {
 	min-height: 2.5rem;
 	padding-top: 0.25rem;
@@ -319,27 +303,10 @@ html {
 	}
 }
 
-/* A list that opens in place, inside another list or in the narrow panel, also grows from no height: a
-   one-row grid whose row goes from 0fr to 1fr, so the list around it grows smoothly instead of at once. */
-@supports selector(::details-content) {
-	.menu .menu-list .menu-list::details-content {
-		display: grid;
-		grid-template-rows: 0fr;
-		transition:
-			grid-template-rows var(--motion) ease-out,
-			content-visibility var(--motion) allow-discrete;
-	}
-
-	.menu .menu-list .menu-list[open]::details-content {
-		grid-template-rows: 1fr;
-	}
-
-	.menu .menu-list .menu-list > ul {
-		min-height: 0;
-		overflow: hidden;
-	}
-
-	@media (max-width: 36em) {
+/* A list of the narrow panel opens in place and also grows from no height: a one-row grid whose row goes
+   from 0fr to 1fr, so the panel around it grows smoothly instead of at once. */
+@media (max-width: 36em) {
+	@supports selector(::details-content) {
 		.menu .menu-list::details-content {
 			display: grid;
 			grid-template-rows: 0fr;

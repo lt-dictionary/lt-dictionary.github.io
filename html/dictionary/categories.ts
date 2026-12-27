@@ -1,4 +1,5 @@
 import type { Entry, ReleaseCategory, ReleaseScheme } from './data';
+import { SITE_HOME } from './html';
 
 export type CategoryMember = { text: string; pos: string; entryKey: string | null };
 
@@ -46,9 +47,9 @@ export function published({ schemes, categories }: Classification): Classificati
 	return { schemes: schemes.filter((scheme) => shown.some((category) => category.scheme === scheme.id)), categories: shown };
 }
 
-/** The place on the index that lists the scheme's categories. */
+/** The place on the site's home page that lists the scheme's categories. */
 export function schemePath(scheme: string): string {
-	return `index.html#${scheme}`;
+	return `${SITE_HOME}#${scheme}`;
 }
 
 export function categoryPath(scheme: string, id: string): string {

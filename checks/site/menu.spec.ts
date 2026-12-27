@@ -32,12 +32,11 @@ for (const path of PAGES) {
 				.evaluateAll((anchors) => anchors.map((a) => ({ text: a.textContent!.trim(), url: (a as HTMLAnchorElement).href })));
 			const byText = new Map(links.map((link) => [link.text, new URL(link.url).pathname + new URL(link.url).hash]));
 			expect(byText.get('Pradžia')).toBe('/');
-			expect(byText.get('Visas žodynas')).toBe('/zodynas/index.html');
 			expect(byText.get('Spalvos')).toBe('/zodynas/categories/topic/colors.html');
 			expect(byText.get('Linksniai')).toBe('/zodynas/cases.html');
 			expect(byText.get('Sakinių pratybos')).toBe('/practice/');
 			expect(byText.get('Kaladės')).toBe('/practice/#/decks');
-			expect(links.length).toBe(5 + 20);
+			expect(links.length).toBe(4 + 20);
 			for (const link of links) expect((await request.get(link.url)).status(), link.url).toBe(200);
 		});
 
@@ -47,7 +46,7 @@ for (const path of PAGES) {
 			await expect(list(page, 'Žodynas')).not.toHaveAttribute('open');
 			await summary(page, 'Žodynas').click();
 			await expect(list(page, 'Žodynas')).toHaveAttribute('open');
-			await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeVisible();
+			await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeVisible();
 			await summary(page, 'Pratybos').click();
 			await expect(list(page, 'Pratybos')).toHaveAttribute('open');
 			await expect(list(page, 'Žodynas')).not.toHaveAttribute('open');
@@ -90,8 +89,7 @@ for (const path of PAGES) {
 				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(path);
 				await summary(page, 'Žodynas').click();
-				await summary(page, 'Temos').click();
-				expect(await violationsOf(page), `${scheme}, Temos open`).toEqual([]);
+				expect(await violationsOf(page), `${scheme}, Žodynas open`).toEqual([]);
 				await menu(page).locator('.menu-theme > summary').click();
 				expect(await violationsOf(page), `${scheme}, scheme choice open`).toEqual([]);
 				await page.setViewportSize({ width: 360, height: 640 });
@@ -120,20 +118,19 @@ test.describe('without JavaScript', () => {
 	test('at 360 px Meniu opens the panel', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		await page.goto('');
-		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeHidden();
+		await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeHidden();
 		await summary(page, 'Meniu').click();
 		await summary(page, 'Žodynas').click();
-		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeVisible();
+		await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeVisible();
 	});
 });
 
-test('at 360 px Meniu opens a panel where Žodynas then Temos shows the topics, the panel scrolling within the screen', async ({ page }) => {
+test('at 360 px Meniu opens a panel where Žodynas shows the topics, the panel scrolling within the screen', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 640 });
 	await page.goto('zodynas/noun/gatve.html');
 	await expect(summary(page, 'Žodynas')).toBeHidden();
 	await summary(page, 'Meniu').click();
 	await summary(page, 'Žodynas').click();
-	await summary(page, 'Temos').click();
 	await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeVisible();
 	await settled(page);
 	const panel = menu(page).locator('.menu-links');
@@ -253,9 +250,9 @@ test.describe('the lists’ motion', () => {
 		await settled(page);
 		expect(await opacity(page, `${ZODYNAS} > ul`)).toBe(1);
 		await summary(page, 'Žodynas').click();
-		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeVisible();
+		await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeVisible();
 		await settled(page);
-		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeHidden();
+		await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeHidden();
 	});
 
 	test('the narrow panel fades in and out the same way', async ({ page }) => {
@@ -270,30 +267,25 @@ test.describe('the lists’ motion', () => {
 		await expect(menu(page).locator('.menu-links')).toBeHidden();
 	});
 
-	test('Temos grows inside Žodynas, so Žodynas grows over several frames each way rather than at once', async ({ page }) => {
+	test('in the narrow panel a list grows over several frames each way rather than at once', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
 		await page.goto('zodynas/noun/gatve.html');
-		await summary(page, 'Žodynas').click();
+		await summary(page, 'Meniu').click();
 		await settled(page);
-		const outer = page.locator(`${ZODYNAS} > ul`);
-		const height = async () => (await outer.boundingBox())!.height;
-		const closed = await height();
-		await summary(page, 'Temos').click();
+		const topics = page.locator(`${ZODYNAS} > ul`);
+		const height = async () => (await topics.boundingBox())?.height ?? 0;
+		await summary(page, 'Žodynas').click();
 		await page.waitForTimeout(40);
 		const midway = await height();
 		await settled(page);
-		const open = await height();
-		expect(midway).toBeGreaterThan(closed);
-		expect(midway).toBeLessThan(open);
-		// Žodynas stops at its maximum height, under the full height of Temos, so closing is seen on Temos.
-		const temos = page.locator(`${ZODYNAS} .menu-list > ul`);
-		const full = (await temos.boundingBox())!.height;
-		await summary(page, 'Temos').click();
+		const full = await height();
+		expect(midway).toBeGreaterThan(0);
+		expect(midway).toBeLessThan(full);
+		await summary(page, 'Žodynas').click();
 		await page.waitForTimeout(60);
-		const closing = (await temos.boundingBox())!.height;
+		const closing = await height();
 		expect(closing).toBeGreaterThan(0);
 		expect(closing).toBeLessThan(full);
-		await settled(page);
-		expect(await height()).toBe(closed);
 	});
 
 	test('with reduced motion a list opens and closes at once', async ({ page }) => {
@@ -303,14 +295,14 @@ test.describe('the lists’ motion', () => {
 		expect(await opacity(page, `${ZODYNAS} > ul`)).toBe(1);
 		expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 		await summary(page, 'Žodynas').click();
-		await expect(menu(page).getByRole('link', { name: 'Visas žodynas' })).toBeHidden({ timeout: 50 });
+		await expect(menu(page).getByRole('link', { name: 'Spalvos' })).toBeHidden({ timeout: 50 });
 	});
 });
 
 test('an open list lies above the page with rounded corners and a shadow, and marks the item pointed at', async ({ page }) => {
 	await page.goto('zodynas/noun/gatve.html');
 	await summary(page, 'Žodynas').click();
-	const link = menu(page).getByRole('link', { name: 'Visas žodynas' });
+	const link = menu(page).getByRole('link', { name: 'Spalvos' });
 	const style = (el: Element) => {
 		const { boxShadow, borderTopLeftRadius, backgroundColor, textDecorationLine } = getComputedStyle(el);
 		return { shadow: boxShadow !== 'none', rounded: parseFloat(borderTopLeftRadius) > 0, backgroundColor, textDecorationLine };
@@ -339,7 +331,7 @@ test('in the narrow panel a list opens in place without a shadow', async ({ page
 });
 
 test('an item pointed at touches neither the edges of the bar nor those of its list', async ({ page }) => {
-	await page.goto('zodynas/index.html');
+	await page.goto('zodynas/letters/g.html');
 	const item = summary(page, 'Žodynas');
 	await item.hover();
 	const bar = (await header(page).boundingBox())!;
@@ -353,13 +345,13 @@ test('an item pointed at touches neither the edges of the bar nor those of its l
 	// The list drops into place.
 	await expect.poll(async () => (await opened.boundingBox())!.y).toBeGreaterThan(bar.y + bar.height);
 	const list = (await opened.boundingBox())!;
-	const link = (await menu(page).getByRole('link', { name: 'Visas žodynas' }).boundingBox())!;
+	const link = (await menu(page).getByRole('link', { name: 'Spalvos' }).boundingBox())!;
 	expect(link.x - list.x).toBeGreaterThanOrEqual(4);
 	expect(list.x + list.width - link.x - link.width).toBeGreaterThanOrEqual(4);
 });
 
-test('the items of a list keep the same distance to each of its sides, in a nested list too', async ({ page }) => {
-	await page.goto('zodynas/index.html');
+test('the items of a list keep the same distance to each of its sides', async ({ page }) => {
+	await page.goto('zodynas/letters/g.html');
 	/** From the outer sides of the first and the last item to the inner sides of the list. */
 	const gaps = (name: string) =>
 		list(page, name)
@@ -373,7 +365,4 @@ test('the items of a list keep the same distance to each of its sides, in a nest
 			});
 	await summary(page, 'Pratybos').click();
 	await expect.poll(() => gaps('Pratybos')).toEqual([4, 4, 4, 4]);
-	await summary(page, 'Žodynas').click();
-	await summary(page, 'Temos').click();
-	await expect.poll(() => gaps('Temos')).toEqual([4, 4, 4, 4]);
 });

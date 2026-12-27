@@ -1,6 +1,6 @@
 /**
- * The search field of the home page. The page holds its place hidden; this script fills and shows it, so
- * a browser without module scripts keeps the plain page with its link to the dictionary.
+ * The search field of the home page. The page keeps its room from the first paint
+ * (SEARCH_PLACE_SCRIPT), except in a browser without module scripts, which does not run this script.
  */
 import { searchField } from '../../shared/search-field';
 import { readIndex, type SearchIndex } from '../../shared/search/match';
@@ -23,10 +23,9 @@ if (place) {
 		id: 'search-input',
 		label: 'Ieškoti žodyne',
 		crossLabel: 'Išvalyti paiešką',
-		messages: { none: 'Nieko nerasta', unavailable: 'Paieška šiuo metu neveikia. Žodžius galite rasti žodyno rodyklėje.' },
+		messages: { none: 'Nieko nerasta', unavailable: 'Paieška šiuo metu neveikia. Žodžius galite rasti pagal pirmąją raidę.' },
 		load,
 		choice: { href: (record) => DICTIONARY + record.u }
 	});
 	place.appendChild(field.element);
-	place.hidden = false;
 }

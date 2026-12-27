@@ -30,8 +30,7 @@ export const LABELS = {
 	scoreText: 'Teisingai atsakyta:',
 	again: 'Pradėti iš naujo',
 	other: 'Kitos pratybos',
-	home: 'Pradžia',
-	dictionary: 'Žodynas'
+	home: 'Pradžia'
 };
 
 /** Every text the deck list and its study sessions show. */

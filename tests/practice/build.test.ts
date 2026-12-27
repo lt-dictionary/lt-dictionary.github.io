@@ -118,9 +118,9 @@ describe('the page', () => {
 		expect([...html.matchAll(/<nav[^>]* aria-label="([^"]+)"/g)].map((m) => m[1])).toEqual(['Svetainės meniu', 'Naršymo kelias']);
 	});
 
-	test('its foot links to the dictionary and not to the home page, which the trail links to', () => {
+	test('its foot links neither to the home page, which the trail links to, nor to the former index of the dictionary', () => {
 		const foot = html.slice(html.lastIndexOf('<p class="links">'));
-		expect(foot).toContain('<a href="../zodynas/">Žodynas</a>');
+		expect(html).not.toContain('href="../zodynas/"');
 		expect(foot).not.toContain('Pradžia');
 	});
 

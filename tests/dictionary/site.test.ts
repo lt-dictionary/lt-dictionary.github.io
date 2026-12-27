@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
+import { NO_CLASSIFICATION } from '../../html/dictionary/categories';
+import { homeIndex } from '../../html/dictionary/home-index';
 import { toEntry, readReleases } from '../../html/dictionary/release';
 import { groupByLetter, planSite } from '../../html/dictionary/site';
 import { writeSite } from '../../shared/write';
@@ -74,10 +76,10 @@ describe('building from the public releases', () => {
 });
 
 describe('host files', () => {
-	test('the website folder has index.html, the search index and the stylesheet, and none of the files the site root provides', () => {
+	test('the website folder has the search index and the stylesheet, no index page, and none of the files the site root provides', () => {
 		const files = planSite(realEntries(), { css });
-		for (const path of ['index.html', 'paieska.json', 'site.css']) expect(files.has(path)).toBe(true);
-		for (const path of ['404.html', '.nojekyll', 'robots.txt']) expect(files.has(path)).toBe(false);
+		for (const path of ['paieska.json', 'site.css']) expect(files.has(path)).toBe(true);
+		for (const path of ['index.html', '404.html', '.nojekyll', 'robots.txt']) expect(files.has(path)).toBe(false);
 	});
 
 	test('the letter page for a lists aiškùs with the part of speech būdvardis', () => {
@@ -86,9 +88,9 @@ describe('host files', () => {
 	});
 });
 
-describe('alphabetical index', () => {
-	const index = () => planSite(realEntries(), { css }).get('index.html')!;
-	const letterLinks = () => [...index().matchAll(/<a href="letters\/([^"]+)\.html">/g)].map((m) => decodeURIComponent(m[1]));
+describe('the letters of the home page', () => {
+	const letters = () => homeIndex({ entries: realEntries(), classification: NO_CLASSIFICATION, sentences: [] }, 'zodynas/').letters;
+	const letterLinks = () => letters().map(({ text }) => text.toLowerCase());
 
 	test('lists č and ž as letters of their own, after c and z', () => {
 		const letters = letterLinks();
@@ -102,9 +104,10 @@ describe('alphabetical index', () => {
 		expect(letterLinks()).not.toContain('ų');
 	});
 
-	test('links to letter files named by the letter, percent-encoded', () => {
-		expect(index()).toContain('href="letters/%C4%8D.html"');
-		expect(planSite(realEntries(), { css }).has('letters/č.html')).toBe(true);
+	test('each leads to the letter file of that letter', () => {
+		const files = planSite(realEntries(), { css });
+		expect(letters()).toContainEqual({ text: 'Č', path: 'zodynas/letters/č.html' });
+		for (const { path } of letters()) expect(files.has(path.slice('zodynas/'.length)), path).toBe(true);
 	});
 
 	test('the k page lists kìtas (adjective) right before kìtas (pronoun) when the release holds both', () => {

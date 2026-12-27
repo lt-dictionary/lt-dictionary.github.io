@@ -1,5 +1,6 @@
 import { iconLinks } from '../../shared/favicon';
 import { fontLinks } from '../../shared/fonts';
+import { FOOTER } from '../../shared/footer';
 import { menuHead } from '../../shared/menu';
 import { trail } from '../../shared/trail';
 
@@ -48,21 +49,13 @@ export function rootOf(path: string): string {
 	return '../'.repeat(path.split('/').length - 1);
 }
 
-/** A relative link from the page at `from` to the site path `to`, each segment percent-encoded. */
-/** `to` may end in a fragment, `index.html#topic`. */
+/** A relative link from the page at `from` to the site path `to`, each segment percent-encoded; `to` may end in a fragment, `../#topic`. */
 export function href(from: string, to: string): string {
 	const [path, fragment] = to.split('#');
 	return rootOf(from) + path.split('/').map(encodeURIComponent).join('/') + (fragment ? `#${encodeURIComponent(fragment)}` : '');
 }
 
 export const SITE_NAME = 'Lietuvių kalbos žodynas';
-
-export const DATA_REPOSITORY = 'https://github.com/lt-dictionary/lt-dictionary';
-
-/** Credits the data on every page. It names no other source: only sources whose licence asks for no credit reach the release. */
-const FOOTER = html`<footer class="site-footer">
-<p>Duomenys: <a href="${DATA_REPOSITORY}">lt-dictionary</a>, licencija MIT. Formos sugeneruotos pagal paties projekto taisykles.</p>
-</footer>`;
 
 export type Crumb = { text: string; path: string; lang?: string };
 
@@ -75,14 +68,11 @@ export const SITE_HOME = '../';
  */
 export const MENU_SLOT = '<!--menu-->';
 
-/** The website's index, named as the home page and the not-found page name the dictionary. */
-const DICTIONARY_NAME = 'Žodynas';
-
 export type PageOptions = {
 	path: string;
 	title: string;
 	description: string;
-	/** The pages between the website's index and this one, from the top down. */
+	/** The pages between the site's home page and this one, from the top down. */
 	crumbs?: Crumb[];
 	/** This page's name, the last step of its breadcrumb trail. */
 	here: string;
@@ -101,7 +91,6 @@ export function page({ path, title, description, crumbs = [], here, main, baseUr
 	const nav = new Html(
 		trail([
 			{ text: 'Pradžia', href: rootOf(path) + SITE_HOME },
-			...(path === 'index.html' ? [] : [{ text: DICTIONARY_NAME, href: href(path, 'index.html') }]),
 			...crumbs.map((crumb) => ({ text: crumb.text, href: href(path, crumb.path), lang: crumb.lang })),
 			{ text: here }
 		])
@@ -125,7 +114,7 @@ ${nav}
 <main>
 ${main}
 </main>
-${FOOTER}
+${new Html(FOOTER)}
 </body>
 </html>`.value}
 `;

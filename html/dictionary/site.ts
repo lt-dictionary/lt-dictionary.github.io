@@ -10,7 +10,7 @@ import { CASES_PAGE, CASES_SCRIPT } from './case-links';
 import { caseNotes, casesPage } from './pages/cases';
 import { categoryPage } from './pages/categories';
 import { type CategoryLine, DECK_SCRIPT, entryPage, entryPath, EXAMPLES_SCRIPT } from './pages/entry';
-import { beginningPage, beginningPath, indexPage, type Letter, LETTER_LIMIT, letterPage, letterPath, upper } from './pages/index';
+import { beginningPage, beginningPath, type Letter, LETTER_LIMIT, letterPage, letterPath, upper } from './pages/letters';
 import { SEARCH_INDEX_PATH, searchIndex } from './search-index';
 import { sitemapFiles } from './sitemap';
 
@@ -97,7 +97,6 @@ export function planSite(
 	for (const file of builders) files.set(builderPath(file.verb), builderPage(file, byKey.get(file.verb)!.baseForm, baseUrl, builderScript));
 	if (builders.length) files.set(BUILDER_INDEX, builderIndexPage(builders.map((file) => ({ verb: file.verb, baseForm: byKey.get(file.verb)!.baseForm })), baseUrl));
 
-	files.set('index.html', indexPage(letters, baseUrl, shown, builders.length > 0, cases !== undefined));
 	const notes = cases ? caseNotes(cases) : undefined;
 	if (cases) files.set(CASES_PAGE, casesPage(cases, baseUrl));
 	if (cases && casesScript !== undefined) files.set(CASES_SCRIPT, casesScript);

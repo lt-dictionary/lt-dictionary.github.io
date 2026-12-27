@@ -1,6 +1,7 @@
 /**
  * The home page's list of unfinished deck sessions. The page holds the section hidden; this script
- * shows it only when the practice app keeps a session it would resume.
+ * shows it only when the practice app keeps a session it would resume. It is a classic script, so it checks
+ * for module scripts itself: without them the practice app does not run, and the links would lead nowhere.
  */
 import { type Mode, readUnfinished, type Unfinished } from './unfinished';
 
@@ -29,8 +30,10 @@ function show(): void {
 	section.hidden = !sessions.length;
 }
 
-show();
-// A page restored by Back from the practice app keeps its old list; a finished session must go.
-window.addEventListener('pageshow', (event) => {
-	if (event.persisted) show();
-});
+if ('noModule' in HTMLScriptElement.prototype) {
+	show();
+	// A page restored by Back from the practice app keeps its old list; a finished session must go.
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) show();
+	});
+}

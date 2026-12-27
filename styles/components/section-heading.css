@@ -1,0 +1,6 @@
+/* The heading of a page's section, on the home page and the dictionary's pages. */
+h2 {
+	font-size: 1.25rem;
+	margin: 2rem 0 0.5rem;
+	border-bottom: 1px solid var(--divider);
+}

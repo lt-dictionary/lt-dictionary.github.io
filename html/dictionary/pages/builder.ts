@@ -1,5 +1,6 @@
 import { composeSeries, text } from 'lt-sentence';
 
+import { inlineScript } from '../../../shared/inline-script';
 import { formsOf } from '../builder/forms';
 import type { SentenceFile } from '../data';
 import { BUILDER_LABELS, type BuilderLabels, caseQuestion, roleLabel } from '../labels';
@@ -36,11 +37,6 @@ export function exampleSentences(file: SentenceFile): string[] {
 	});
 }
 
-/** Script text that is safe inside a script element: `<\/script` reads the same in a string or a pattern. */
-function inlineScript(code: string): Html {
-	return new Html(code.replace(/<\/script/gi, '<\\/script'));
-}
-
 /** [script] is the compiled builder script, inlined as a module script. */
 export function builderPage(file: SentenceFile, baseForm: string, baseUrl?: string, script?: string): string {
 	const path = builderPath(file.verb);
@@ -61,7 +57,7 @@ export function builderPage(file: SentenceFile, baseForm: string, baseUrl?: stri
 <ol class="sentences">${exampleSentences(file).map((sentence) => html`<li>${sentence}</li>`)}</ol>
 </section>
 <div id="konstruktorius"></div>${script === undefined ? '' : html`
-<script>${inlineScript(script)}</script>`}`
+<script>${new Html(inlineScript(script))}</script>`}`
 	});
 }
 

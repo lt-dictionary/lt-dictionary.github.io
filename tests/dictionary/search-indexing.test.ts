@@ -26,12 +26,12 @@ describe('canonical addresses', () => {
 });
 
 describe('sitemap', () => {
-	test('lists every entry, the index and every letter page', () => {
+	test('lists every entry and every letter page, and no index page', () => {
 		const sitemap = withAddress().get('sitemap.xml')!;
 		const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].slice(BASE.length));
 		const entries = realEntries().map((entry) => `${entry.key}.html`);
-		expect(locs.filter((loc) => !loc.startsWith('letters/') && loc !== 'index.html').sort()).toEqual(entries.sort());
-		expect(locs).toContain('index.html');
+		expect(locs.filter((loc) => !loc.startsWith('letters/')).sort()).toEqual(entries.sort());
+		expect(locs).not.toContain('index.html');
 		expect(locs).toContain('letters/%C5%BE.html');
 	});
 
@@ -87,10 +87,6 @@ describe('titles and descriptions', () => {
 		expect(titleOf(withoutAddress().get('letters/š.html')!)).toBe('Žodžiai, prasidedantys raide Š – Lietuvių kalbos žodynas');
 	});
 
-	test('the index description gives the word count without a plural ending', () => {
-		expect(descriptionOf(withoutAddress().get('index.html')!)).toMatch(/^Lietuvių kalbos žodynas su linksniavimo ir asmenavimo lentelėmis\. Žodžių: \d+\.$/);
-	});
-
 	test('every entry description is at most 160 characters', () => {
 		for (const entry of realEntries()) {
 			const description = descriptionOf(withoutAddress().get(`${entry.key}.html`)!)
@@ -101,28 +97,5 @@ describe('titles and descriptions', () => {
 				.replace(/&gt;/g, '>');
 			expect([...description].length, entry.key).toBeLessThanOrEqual(160);
 		}
-	});
-});
-
-describe('crawling by links', () => {
-	test('following links from the index reaches every entry page', () => {
-		const files = withoutAddress();
-		const seen = new Set<string>();
-		const queue = ['index.html'];
-		while (queue.length) {
-			const path = queue.shift()!;
-			if (seen.has(path) || !files.has(path)) continue;
-			seen.add(path);
-			const folder = path.split('/').slice(0, -1);
-			for (const [, target] of files.get(path)!.matchAll(/<a href="([^"#:]+\.html)"/g)) {
-				const parts = [...folder];
-				for (const segment of decodeURIComponent(target).split('/')) {
-					if (segment === '..') parts.pop();
-					else parts.push(segment);
-				}
-				queue.push(parts.join('/'));
-			}
-		}
-		for (const entry of realEntries()) expect(seen.has(`${entry.key}.html`), entry.key).toBe(true);
 	});
 });

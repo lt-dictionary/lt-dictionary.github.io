@@ -3,32 +3,41 @@
 @import 'components/field.css';
 @import 'components/controls.css';
 @import 'components/icon.css';
+@import 'components/section-heading.css';
+@import 'components/letters.css';
+@import 'components/link-list.css';
 @import 'components/suggestions.css';
 @import 'components/search-field.css';
 @import 'layout.css';
 @import 'menu.css';
 
+/* Shown, at the height of the field, only where the script that fills it runs (SEARCH_PLACE_SCRIPT). */
 .search {
+	--search-size: 1.25rem;
+	--search-padding: 0.5rem;
+	--search-border: 1px;
+	display: none;
+	min-height: calc(1.5 * var(--search-size) + 2 * (var(--search-padding) + var(--search-border)));
 	margin: 1.5rem 0 1rem;
 }
 
+:root[data-search] .search {
+	display: block;
+}
+
 .search .search-field {
-	--field-padding: 0.5rem;
-	font-size: 1.25rem;
+	--field-padding: var(--search-padding);
+	border-width: var(--search-border);
+	font-size: var(--search-size);
 }
 
 .suggestions .word {
 	font-size: 1.125rem;
 }
 
-/* In the flow, unlike the suggestions: a message may send the reader to the link below it. */
+/* In the flow, unlike the suggestions: a message may send the reader to the letters below it. */
 .search-status:not(.visually-hidden) {
 	margin-top: var(--under-frame);
-}
-
-.sessions h2 {
-	font-size: 1.25rem;
-	margin: 1.5rem 0 0.25rem;
 }
 
 .sessions ul {
@@ -42,11 +51,5 @@
 }
 
 .sessions a {
-	font-size: 1.25rem;
-}
-
-.dictionary a {
-	display: inline-block;
-	padding: 0.5rem 0;
 	font-size: 1.25rem;
 }

@@ -3,7 +3,9 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, test } from 'vitest';
 
+import { NO_CLASSIFICATION } from '../../html/dictionary/categories';
 import type { CaseReference } from '../../html/dictionary/data';
+import { homeIndex } from '../../html/dictionary/home-index';
 import { readCases } from '../../html/dictionary/release';
 import { casesPage } from '../../html/dictionary/pages/cases';
 import { planSite } from '../../html/dictionary/site';
@@ -180,8 +182,10 @@ describe('the case page', () => {
 		expect(page).not.toContain('Vartojimas');
 	});
 
-	test('the index links to it', () => {
-		expect(pageOf('index.html')).toContain('<a href="cases.html">Linksniai</a>');
+	test('the home page gets its address only when the release has the case reference', () => {
+		const release = { entries: realEntries(), classification: NO_CLASSIFICATION, sentences: [] };
+		expect(homeIndex({ ...release, cases: described() }, 'zodynas/').casesPath).toBe('zodynas/cases.html');
+		expect(homeIndex(release, 'zodynas/').casesPath).toBeUndefined();
 	});
 });
 

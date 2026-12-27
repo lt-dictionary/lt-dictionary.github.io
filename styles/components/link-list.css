@@ -1,0 +1,19 @@
+/* A list of links with a line for each; `link-columns` sets it in columns where there is room. */
+.link-list,
+.members {
+	padding-left: 1.25rem;
+}
+
+.link-list li,
+.members li {
+	padding: 0.25rem 0;
+}
+
+.link-columns {
+	columns: 14rem;
+}
+
+.note,
+.members span {
+	color: var(--muted);
+}

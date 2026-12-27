@@ -4,8 +4,8 @@ import { HOME_ICON, trail } from '../../shared/trail';
 
 describe('the breadcrumb trail', () => {
 	test('links every step but the last, which is the current page', () => {
-		expect(trail([{ text: 'Pradžia', href: '../../' }, { text: 'Žodynas', href: '../index.html' }, { text: 'G' }])).toBe(
-			`<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../index.html">Žodynas</a></li><li><span aria-current="page">G</span></li></ol></nav>`
+		expect(trail([{ text: 'Pradžia', href: '../../' }, { text: 'Sakinių konstruktorius', href: '../sakiniai/index.html' }, { text: 'važiúoti' }])).toBe(
+			`<nav aria-label="Naršymo kelias"><ol class="crumbs"><li><a href="../../">${HOME_ICON}Pradžia</a></li><li><a href="../sakiniai/index.html">Sakinių konstruktorius</a></li><li><span aria-current="page">važiúoti</span></li></ol></nav>`
 		);
 	});
 

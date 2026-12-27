@@ -69,7 +69,7 @@ test('where local storage is refused the page keeps its search and links, lists 
 	});
 	await page.goto('/');
 	await expect(page.getByRole('combobox')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Pratybos' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Sakinių pratybos' })).toBeVisible();
 	await expect(page.locator('#sessions')).toBeHidden();
 	expect(errors).toEqual([]);
 });
@@ -79,7 +79,7 @@ test.describe('with scripts off', () => {
 
 	test('the page shows no session list', async ({ page }) => {
 		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Žodynas' })).toBeVisible();
+		await expect(page.locator('main').getByRole('link', { name: 'Kaladės' })).toBeVisible();
 		await expect(page.locator('#sessions')).toBeHidden();
 	});
 });

@@ -19,8 +19,6 @@ export const MENU_LABELS = {
 	toggle: 'Meniu',
 	home: 'Pradžia',
 	dictionary: 'Žodynas',
-	wholeDictionary: 'Visas žodynas',
-	topics: 'Temos',
 	grammar: 'Gramatika',
 	cases: 'Linksniai',
 	practice: 'Pratybos',
@@ -30,7 +28,7 @@ export const MENU_LABELS = {
 	themes: { light: 'Šviesi', dark: 'Tamsi', auto: 'Automatinė' } as Record<Theme, string>
 };
 
-const PATHS = { dictionary: 'zodynas/index.html', cases: 'zodynas/cases.html', practice: 'practice/', decks: 'practice/#/decks' };
+const PATHS = { cases: 'zodynas/cases.html', practice: 'practice/', decks: 'practice/#/decks' };
 
 const svg = (body: string) =>
 	`<svg class="menu-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -66,9 +64,8 @@ export function menuHead(root: string): string {
  */
 export function menu(root: string, topics: MenuTopic[]): string {
 	const L = MENU_LABELS;
-	const topicList = topics.length ? `<li>${list(L.topics, topics.map((topic) => link(root + topic.path, topic.name)).join(''))}</li>` : '';
 	const links = [
-		list(L.dictionary, link(root + PATHS.dictionary, L.wholeDictionary) + topicList),
+		...(topics.length ? [list(L.dictionary, topics.map((topic) => link(root + topic.path, topic.name)).join(''))] : []),
 		list(L.grammar, link(root + PATHS.cases, L.cases)),
 		list(L.practice, link(root + PATHS.practice, L.sentences) + link(root + PATHS.decks, L.decks))
 	];

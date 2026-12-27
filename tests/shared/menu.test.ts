@@ -19,7 +19,6 @@ describe('the menu bar', () => {
 		expect(hrefs(html)).toEqual([
 			'./',
 			'logo.svg',
-			'zodynas/index.html',
 			...TOPICS.map((topic) => topic.path),
 			'zodynas/cases.html',
 			'practice/',
@@ -35,20 +34,19 @@ describe('the menu bar', () => {
 		for (const href of hrefs(menu('/', TOPICS))) expect(href.startsWith('/'), href).toBe(true);
 	});
 
-	test('lists Žodynas with Visas žodynas and Temos nested, Gramatika with Linksniai, and Pratybos with Sakinių pratybos and Kaladės', () => {
+	test('lists Žodynas with the topics directly in it, Gramatika with Linksniai, and Pratybos with Sakinių pratybos and Kaladės', () => {
 		const html = menu('', TOPICS);
 		const summaries = [...html.matchAll(/<summary[^>]*>(.*?)<\/summary>/g)].map((m) => m[1].replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ''));
-		expect(summaries).toEqual(['Meniu', 'Žodynas', 'Temos', 'Gramatika', 'Pratybos', '']);
-		expect(html).toMatch(/<summary>Žodynas<\/summary><ul><li><a href="zodynas\/index\.html">Visas žodynas<\/a><\/li><li><details class="menu-list"><summary>Temos<\/summary>/);
-		expect(html).toContain('<a href="zodynas/categories/topic/t0.html">Spalvos</a>');
+		expect(summaries).toEqual(['Meniu', 'Žodynas', 'Gramatika', 'Pratybos', '']);
+		expect(html).toContain('<summary>Žodynas</summary><ul><li><a href="zodynas/categories/topic/t0.html">Spalvos</a></li>');
 		expect(html).toContain('<a href="zodynas/cases.html">Linksniai</a>');
 		expect(html).toContain('<a href="practice/">Sakinių pratybos</a></li><li><a href="practice/#/decks">Kaladės</a>');
 	});
 
-	test('leaves Temos out when the release has no topic scheme', () => {
+	test('leaves Žodynas out when the release has no topic scheme', () => {
 		const html = menu('', []);
-		expect(html).not.toContain('Temos');
-		expect(html).toContain('Visas žodynas');
+		expect(html).not.toContain('Žodynas');
+		expect(html).toContain('Gramatika');
 	});
 
 	test('carries only an invisible placeholder for the colour scheme choice, which needs a script', () => {

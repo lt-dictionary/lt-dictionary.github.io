@@ -149,7 +149,7 @@ test('no page of the site shows a control outside the kit', async ({ page }) => 
 	await expect(page.getByRole('dialog').getByLabel('Laikas')).toBeVisible();
 	await look();
 
-	for (const path of ['', 'zodynas/index.html', 'zodynas/cases.html', 'zodynas/verb/ryskinti.html', 'nera/']) {
+	for (const path of ['', 'zodynas/cases.html', 'zodynas/verb/ryskinti.html', 'nera/']) {
 		await page.goto(path);
 		await look();
 	}
@@ -269,7 +269,7 @@ for (const scheme of ['light', 'dark'] as const)
 		const deck = await makeDeck(page);
 		await page.mouse.move(0, 0);
 		const problems = await unclearLinks(page);
-		for (const path of ['', 'zodynas/index.html', 'zodynas/cases.html', 'zodynas/letters/g.html', 'zodynas/verb/ryskinti.html', 'zodynas/participle/uzdarytas.html', 'zodynas/categories/topic/colors.html', 'zodynas/sakiniai/vaziuoti.html', 'nera/', 'practice/', 'practice/#/decks', deck]) {
+		for (const path of ['', 'zodynas/cases.html', 'zodynas/letters/g.html', 'zodynas/verb/ryskinti.html', 'zodynas/participle/uzdarytas.html', 'zodynas/categories/topic/colors.html', 'zodynas/sakiniai/vaziuoti.html', 'nera/', 'practice/', 'practice/#/decks', deck]) {
 			await open(page, path);
 			problems.push(...(await unclearLinks(page)));
 		}
@@ -279,9 +279,9 @@ for (const scheme of ['light', 'dark'] as const)
 test('a link is underlined when pointed at or focused', async ({ page }) => {
 	await page.goto('zodynas/noun/gatve.html');
 	const lines = () => page.locator('.crumbs a, .crumbs [aria-current]').evaluateAll((items) => items.map((item) => `${item.textContent}: ${getComputedStyle(item).textDecorationLine}`));
-	expect(await lines()).toEqual(['Pradžia: none', 'Žodynas: none', 'G: none', 'gatvė: none']);
-	await page.locator('.crumbs a', { hasText: 'Žodynas' }).hover();
-	expect(await lines()).toEqual(['Pradžia: none', 'Žodynas: underline', 'G: none', 'gatvė: none']);
+	expect(await lines()).toEqual(['Pradžia: none', 'G: none', 'gatvė: none']);
+	await page.locator('.crumbs a', { hasText: /^G$/ }).hover();
+	expect(await lines()).toEqual(['Pradžia: none', 'G: underline', 'gatvė: none']);
 	const link = page.locator('footer a');
 	await link.focus();
 	await expect(link).toHaveCSS('text-decoration-line', 'underline');
@@ -311,8 +311,8 @@ test('a line without text takes no room', async ({ page }) => {
 	expect(problems).toEqual([]);
 });
 
-test('a letter of the dictionary fills its whole box when pointed at, as a button does', async ({ page }) => {
-	await page.goto('zodynas/index.html');
+test('a letter of the home page fills its whole box when pointed at, as a button does', async ({ page }) => {
+	await page.goto('');
 	const letter = page.locator('.letters a').first();
 	await letter.hover({ position: { x: 3, y: 3 } });
 	const { background, border, line } = await letter.evaluate((el) => {
@@ -343,7 +343,7 @@ test('the deck page: play icons, two plus icons of one size, and a hand over the
 });
 
 test('the first step of the trail has a house before its name', async ({ page }) => {
-	for (const path of ['zodynas/index.html', 'practice/#/decks']) {
+	for (const path of ['zodynas/letters/g.html', 'practice/#/decks']) {
 		await page.goto(path);
 		const home = page.locator('.crumbs a').first();
 		await expect(home).toHaveText('Pradžia');
@@ -376,7 +376,7 @@ test('every rounded corner of the site has the one radius, a radio button apart'
 	await expect(suggestion).toBeVisible();
 	await expect(suggestion).not.toHaveCSS('border-top-left-radius', '0px');
 	await look();
-	for (const path of ['zodynas/index.html', 'zodynas/cases.html', 'zodynas/sakiniai/vaziuoti.html', 'practice/']) {
+	for (const path of ['zodynas/letters/g.html', 'zodynas/cases.html', 'zodynas/sakiniai/vaziuoti.html', 'practice/']) {
 		await page.goto(path);
 		await look();
 	}

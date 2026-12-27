@@ -74,7 +74,6 @@ ${counts}
 <div id="deck-page"></div>
 <p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
 </div>
-<p class="links"><a href="${DICTIONARY_PATH}">${escape(LABELS.dictionary)}</a></p>
 <div id="${LOAD_FAILED_ID}" class="load-failed" role="alert">
 <p>${escape(LABELS.loadFailed)}</p>
 <button type="button" id="${RETRY_ID}" class="${buttonClass('filled')}">${escape(LABELS.retry)}</button>

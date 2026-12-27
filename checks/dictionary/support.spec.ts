@@ -95,8 +95,8 @@ test('every request of the checked pages goes to the site itself', async ({ page
 });
 
 test.describe('under a subpath', () => {
-	test('the index, a letter page with a Lithuanian letter and the stylesheet load', async ({ page }) => {
-		await page.goto('index.html');
+	test('a letter page with a Lithuanian letter and the stylesheet load', async ({ page }) => {
+		await page.goto('/');
 		await page.getByRole('link', { name: 'Š', exact: true }).click();
 		await expect(page).toHaveURL(/\/zodynas\/letters\/%C5%A1\.html$/);
 		await expect(page.locator('h1')).toHaveText('Š');
@@ -105,22 +105,32 @@ test.describe('under a subpath', () => {
 		expect(inset).not.toBe('0px');
 	});
 
-	test('an entry links back to the index under the subpath', async ({ page }) => {
+	test('an entry links back to its letter under the subpath', async ({ page }) => {
 		await page.goto('adjective/aiskus.html');
-		await trail(page).getByRole('link', { name: 'Žodynas', exact: true }).click();
-		await expect(page).toHaveURL(/\/zodynas\/index\.html$/);
+		await trail(page).getByRole('link', { name: 'A', exact: true }).click();
+		await expect(page).toHaveURL(/\/zodynas\/letters\/a\.html$/);
+	});
+
+	test('Temos in the trail of a topic opens the topics on the home page, their heading below the menu bar', async ({ page, baseURL }) => {
+		await page.goto('categories/topic/colors.html');
+		await trail(page).getByRole('link', { name: 'Temos', exact: true }).click();
+		await expect(page).toHaveURL(new URL('/#topic', baseURL).href);
+		const heading = page.getByRole('heading', { name: 'Temos' });
+		await expect(heading).toBeInViewport();
+		const bar = (await page.locator('header.site-header').boundingBox())!;
+		expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
 	});
 });
 
 const trail = (page: Page) => page.getByRole('navigation', { name: 'Naršymo kelias' });
-const GATVE_TRAIL = ['Pradžia', 'Žodynas', 'G', 'gatvė'];
+const GATVE_TRAIL = ['Pradžia', 'G', 'gatvė'];
 
 test.describe('the breadcrumb trail', () => {
-	test('of gãtvė reads Pradžia / Žodynas / G / gatvė, marks gatvė as the current page, and Pradžia opens the home page', async ({ page, baseURL }) => {
+	test('of gãtvė reads Pradžia / G / gatvė, marks gatvė as the current page, and Pradžia opens the home page', async ({ page, baseURL }) => {
 		await page.goto('noun/gatve.html');
 		await expect(trail(page).getByRole('listitem')).toHaveText(GATVE_TRAIL);
 		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('gatvė');
-		await expect(trail(page).getByRole('link')).toHaveCount(3);
+		await expect(trail(page).getByRole('link')).toHaveCount(2);
 		await trail(page).getByRole('link', { name: 'Pradžia' }).click();
 		await expect(page).toHaveURL(new URL('/', baseURL).href);
 	});

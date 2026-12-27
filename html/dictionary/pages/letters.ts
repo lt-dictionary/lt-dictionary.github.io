@@ -1,6 +1,4 @@
-import { CASES_PAGE } from '../case-links';
-import { categoryPath, type Classification, NO_CLASSIFICATION } from '../categories';
-import { CASE_LABELS, partOfSpeech } from '../labels';
+import { partOfSpeech } from '../labels';
 import { type Crumb, href, html, page, SITE_NAME } from '../html';
 import { entryPath } from './entry';
 
@@ -29,43 +27,6 @@ export function beginningPath(letter: string, text: string): string {
 
 export function upper(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-export function indexPage(letters: Letter[], baseUrl?: string, { schemes, categories }: Classification = NO_CLASSIFICATION, builder = false, cases = false): string {
-	const path = 'index.html';
-	return page({
-		path,
-		title: `${SITE_NAME}: žodžiai su visomis formomis`,
-		description: `Lietuvių kalbos žodynas su linksniavimo ir asmenavimo lentelėmis. Žodžių: ${countWords(letters)}.`,
-		here: 'Žodynas',
-		baseUrl,
-		main: html`<h1 id="content" tabindex="-1">${SITE_NAME}</h1>
-<p>Lietuvių kalbos žodžiai su visomis kaitymo formomis. Pasirinkite raidę, kuria prasideda žodis.</p>
-${cases ? html`<p><a href="${href(path, CASES_PAGE)}">${CASE_LABELS.title}</a></p>
-` : ''}<ul class="letters">${letters.map(
-			(letter) => html`<li><a href="${href(path, letter.path)}">${upper(letter.letter)}</a></li>`
-		)}</ul>
-${schemes.map(
-			(scheme) => html`<h2 id="${scheme.id}">${scheme.name}</h2>
-<ul class="categories-list">${categories
-				.filter((category) => category.scheme === scheme.id)
-				.map(
-					(category) =>
-						html`<li><a href="${href(path, categoryPath(scheme.id, category.id))}">${category.name}</a> <span class="note">${category.members.length}</span></li>`
-				)}</ul>
-`
-		)}${
-	builder
-		? html`<h2>Sakiniai</h2>
-<p><a href="${href(path, 'sakiniai/index.html')}">Sakinių konstruktorius</a>: sudarykite sakinį su veiksmažodžiu ir įrašykite praleistą žodį.</p>
-`
-		: ''
-}`
-	});
-}
-
-function countWords(letters: Letter[]): number {
-	return letters.reduce((sum, letter) => sum + letter.entries.length, 0);
 }
 
 function entryList(path: string, entries: ListedEntry[]): ReturnType<typeof html> {

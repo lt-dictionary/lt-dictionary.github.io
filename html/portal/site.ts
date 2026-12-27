@@ -1,5 +1,7 @@
-import { type MenuTopic } from '../../shared/menu';
-import { absolute, escape, page, SITE_NAME } from './html';
+import type { DictionaryIndex } from '../../shared/dictionary-index';
+import { inlineScript } from '../../shared/inline-script';
+import { MENU_LABELS, type MenuTopic } from '../../shared/menu';
+import { absolute, escape, href, page, SITE_NAME } from './html';
 
 /** Where the dictionary website is published, relative to the portal. */
 export const DICTIONARY_PATH = 'zodynas/';
@@ -18,39 +20,70 @@ export const DECKS_PATH = 'practice/#/decks';
  */
 export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 'participle', 'verb'];
 
-/** `notFoundCss` is `css` with addresses from the site's root, since the not-found page holds it inline at any address. */
-export type PortalOptions = { css: string; notFoundCss: string; script: string; sessionsScript: string; baseUrl?: string; topics?: MenuTopic[] };
+/**
+ * `notFoundCss` is `css` with addresses from the site's root, since the not-found page holds it inline at
+ * any address. `sessionsScript` is a classic script, which the home page runs right after the list it fills:
+ * run later, it would add the list above letters already shown and move them.
+ */
+export type PortalOptions = { css: string; notFoundCss: string; script: string; sessionsScript: string; index: DictionaryIndex; baseUrl?: string; topics?: MenuTopic[] };
+
+/**
+ * Keeps the search field's room from the first paint, so that the letters below it do not move when
+ * search.js fills it. A classic script in ECMAScript 5; in a browser without module scripts, where
+ * search.js does not run, it does nothing and the page has no empty place.
+ */
+export const SEARCH_PLACE_SCRIPT = `if('noModule'in HTMLScriptElement.prototype)document.documentElement.setAttribute('data-search','')`;
 
 const HOME_HEADING = 'Lietuvių kalbos žodynas ir pratybos';
 
-function homePage(baseUrl: string | undefined, topics: MenuTopic[]): string {
+const item = (path: string, text: string, after = '') => `<li><a href="${escape(path)}">${escape(text)}</a>${after}</li>`;
+
+/** The letters, the case page, the ways to practise and the topics: every way into the site below the search. */
+function indexSections({ letters, schemes, casesPath, buildersPath }: DictionaryIndex): string {
+	const practice = [
+		item(PRACTICE_PATH, MENU_LABELS.sentences),
+		item(DECKS_PATH, MENU_LABELS.decks),
+		...(buildersPath ? [item(href(buildersPath), 'Sakinių konstruktorius', ': sudarykite sakinį su veiksmažodžiu ir įrašykite praleistą žodį.')] : [])
+	];
+	return [
+		`<ul class="letters alphabet" aria-label="Žodžiai pagal pirmąją raidę">${letters.map(({ text, path }) => item(href(path), text)).join('')}</ul>`,
+		...(casesPath ? [`<p><a href="${escape(href(casesPath))}">${MENU_LABELS.cases}</a></p>`] : []),
+		`<h2>${MENU_LABELS.practice}</h2>\n<ul class="link-list">${practice.join('')}</ul>`,
+		...schemes.map(
+			({ id, name, categories }) =>
+				`<h2 id="${escape(id)}">${escape(name)}</h2>\n<ul class="link-list link-columns">${categories.map(({ text, path, count }) => item(href(path), text, ` <span class="note">${count}</span>`)).join('')}</ul>`
+		)
+	].join('\n');
+}
+
+function homePage({ sessionsScript, index, baseUrl, topics = [] }: PortalOptions): string {
 	return page({
 		path: 'index.html',
 		topics,
 		title: `${HOME_HEADING} – ${SITE_NAME}`,
 		description: 'Įrankiai lietuvių kalbai mokytis: žodynas su visomis žodžių formomis ir kirčiavimu, taip pat sakinių pratybos.',
 		baseUrl,
-		head: '<script type="module" src="search.js"></script>\n<script type="module" src="sessions.js"></script>\n',
+		footer: true,
+		earlyScript: SEARCH_PLACE_SCRIPT,
+		head: '<script type="module" src="search.js"></script>\n',
 		main: `<h1 id="content" tabindex="-1">${HOME_HEADING}</h1>
-<div id="search" class="search" hidden></div>
+<div id="search" class="search"></div>
 <section id="sessions" class="sessions" aria-labelledby="sessions-heading" hidden>
 <h2 id="sessions-heading">Nebaigtos pratybos</h2>
 <ul id="sessions-list"></ul>
 </section>
-<p class="dictionary"><a href="${DICTIONARY_PATH}">Žodynas</a></p>
-<p class="dictionary"><a href="${PRACTICE_PATH}">Pratybos</a></p>
-<p class="dictionary"><a href="${DECKS_PATH}">Kaladės</a></p>`
+<script>${inlineScript(sessionsScript)}</script>
+${indexSections(index)}`
 	});
 }
 
 /**
- * Sends a former dictionary address to the same path, query and fragment under zodynas/, and the page
- * of the topics, categories/topic.html, published until 2026-12, to their list on the index. Plain ES5:
+ * Sends a former dictionary address to the same path, query and fragment under zodynas/. Plain ES5:
  * it runs in every browser that runs scripts, and es-check reads only .js files.
  */
 export function forwardingScript(root: string): string {
 	const folders = FORWARDED_FOLDERS.join('|');
-	return `<script>(function(){var r=${JSON.stringify(root)},d=r+${JSON.stringify(DICTIONARY_PATH)},p=location.pathname,t='categories/topic.html';if(p===r+t||p===d+t)location.replace(d+'index.html#topic');else if(p.indexOf(r)===0&&/^(${folders})\\//.test(p.slice(r.length)))location.replace(d+p.slice(r.length)+location.search+location.hash);})();</script>\n`;
+	return `<script>(function(){var r=${JSON.stringify(root)},p=location.pathname;if(p.indexOf(r)===0&&/^(${folders})\\//.test(p.slice(r.length)))location.replace(r+${JSON.stringify(DICTIONARY_PATH)}+p.slice(r.length)+location.search+location.hash);})();</script>\n`;
 }
 
 /** The site's root as an address without the host, for a page served at any depth. */
@@ -64,7 +97,6 @@ export const rootPath = (baseUrl?: string) => (baseUrl ? new URL(baseUrl).pathna
 function notFoundPage(css: string, baseUrl: string | undefined, topics: MenuTopic[]): string {
 	const root = rootPath(baseUrl);
 	const home = baseUrl ? absolute(baseUrl, '') : root;
-	const dictionary = baseUrl ? absolute(baseUrl, DICTIONARY_PATH) : root + DICTIONARY_PATH;
 	return page({
 		path: '404.html',
 		title: `Puslapis nerastas – ${SITE_NAME}`,
@@ -75,10 +107,9 @@ function notFoundPage(css: string, baseUrl: string | undefined, topics: MenuTopi
 		topics,
 		head: forwardingScript(root),
 		main: `<h1 id="content" tabindex="-1">Puslapis nerastas</h1>
-<p>Šiuo adresu puslapio nėra. Žodyno puslapiai dabar yra adresu ${escape(dictionary)}.</p>
+<p>Šiuo adresu puslapio nėra.</p>
 <ul>
 <li><a href="${escape(home)}">Pradžia</a></li>
-<li><a href="${escape(dictionary)}">Žodynas</a></li>
 </ul>`
 	});
 }
@@ -96,13 +127,13 @@ function sitemap(baseUrl: string, pages: string[]): string {
 }
 
 /** Every file of the portal, path to content. */
-export function planPortal({ css, notFoundCss, script, sessionsScript, baseUrl, topics = [] }: PortalOptions): Map<string, string> {
+export function planPortal(options: PortalOptions): Map<string, string> {
+	const { css, notFoundCss, script, baseUrl, topics = [] } = options;
 	const files = new Map<string, string>();
-	files.set('index.html', homePage(baseUrl, topics));
+	files.set('index.html', homePage(options));
 	files.set('404.html', notFoundPage(notFoundCss, baseUrl, topics));
 	files.set('site.css', css);
 	files.set('search.js', script);
-	files.set('sessions.js', sessionsScript);
 	files.set('.nojekyll', '');
 	files.set('robots.txt', robotsTxt(baseUrl));
 	if (baseUrl) {

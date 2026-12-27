@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { builderScript } from '../../build';
+import { NO_CLASSIFICATION } from '../../html/dictionary/categories';
 import type { SentenceFile } from '../../html/dictionary/data';
+import { homeIndex } from '../../html/dictionary/home-index';
 import { DATA_ID, exampleSentences } from '../../html/dictionary/pages/builder';
 import { readSentences } from '../../html/dictionary/release';
 import { planSite } from '../../html/dictionary/site';
@@ -73,14 +75,14 @@ describe('index of the builder pages', () => {
 		]);
 	});
 
-	test('the home page links to it', () => {
-		expect(pageOf('index.html')).toContain('<a href="sakiniai/index.html">Sakinių konstruktorius</a>');
+	test('the home page gets its address', () => {
+		expect(homeIndex({ entries: realEntries(), classification: NO_CLASSIFICATION, sentences: [fileOf('verb/eiti')] }, 'zodynas/').buildersPath).toBe('zodynas/sakiniai/index.html');
 	});
 
-	test('a site without sentence files has no builder pages and no link on the home page', () => {
+	test('a site without sentence files has no builder pages, and the home page gets no address', () => {
 		const plain = planSite(realEntries(), { css });
 		expect([...plain.keys()].filter((path) => path.startsWith('sakiniai/'))).toEqual([]);
-		expect(plain.get('index.html')).not.toContain('sakiniai/');
+		expect(homeIndex({ entries: realEntries(), classification: NO_CLASSIFICATION, sentences: [] }, 'zodynas/').buildersPath).toBeUndefined();
 	});
 });
 

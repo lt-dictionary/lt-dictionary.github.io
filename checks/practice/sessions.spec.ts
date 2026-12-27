@@ -42,10 +42,10 @@ test.describe('the breadcrumb trail', () => {
 		await expect(page).toHaveURL(new URL('/', baseURL).href);
 	});
 
-	test('the foot links to Kaladės and Žodynas and not to Pradžia', async ({ page }) => {
+	test('the foot links to Kaladės and neither to Pradžia nor to the former index of the dictionary', async ({ page }) => {
 		await page.goto('./');
 		const links = page.locator('main p.links:visible a');
-		await expect(links).toHaveText(['Kaladės', 'Žodynas']);
+		await expect(links).toHaveText(['Kaladės']);
 	});
 });
 

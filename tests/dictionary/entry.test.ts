@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { readCases, readSentences, toEntry } from '../../html/dictionary/release';
 import { planSite } from '../../html/dictionary/site';
+import { HOME_ICON } from '../../shared/trail';
 import { cleanUp, css, readFixture, realDictionary, realEntries } from './helpers';
 
 afterAll(cleanUp);
@@ -50,7 +51,7 @@ describe('addresses', () => {
 	});
 
 	test('the release has no function words, so there is no preposition/po.html and no particle/taip-pat.html', () => {
-		pageOf('index.html');
+		pageOf('letters/a.html');
 		expect(real!.has('preposition/po.html')).toBe(false);
 		expect(real!.has('particle/taip-pat.html')).toBe(false);
 	});
@@ -137,8 +138,8 @@ describe('aiškùs', () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test('links back to the index and to its letter page', () => {
-		expect(page()).toContain('<a href="../index.html">Žodynas</a>');
+	test('links back to the home page and to its letter page', () => {
+		expect(page()).toContain(`<a href="../../">${HOME_ICON}Pradžia</a>`);
 		expect(page()).toContain('<a href="../letters/a.html">A</a>');
 	});
 
@@ -265,7 +266,7 @@ describe('no review mark', () => {
 	});
 
 	test('no page of the real release carries a review mark', () => {
-		pageOf('index.html');
+		pageOf('letters/a.html');
 		for (const [path, content] of real!) {
 			if (!path.endsWith('.html')) continue;
 			expect(content, path).not.toMatch(/not checked/i);
@@ -275,7 +276,7 @@ describe('no review mark', () => {
 
 describe('sources', () => {
 	test('no page of the fixture release carries an attribution or links outside the site and the data repository', () => {
-		fixturePage('index.html');
+		fixturePage('letters/a.html');
 		for (const [path, content] of fixture!) {
 			const outside = [...content.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]).filter((url) => !url.startsWith('https://github.com/lt-dictionary/'));
 			expect(outside, path).toEqual([]);
@@ -294,14 +295,14 @@ describe('footer', () => {
 	});
 
 	test('every page ends with the footer', () => {
-		pageOf('index.html');
+		pageOf('letters/a.html');
 		for (const [path, content] of real!) if (path.endsWith('.html')) expect(content, path).toMatch(/<\/footer>\n<\/body>\n<\/html>\n$/);
 	});
 });
 
 describe('language marks', () => {
 	test('no page marks Lithuanian text separately: the page itself declares lt', () => {
-		for (const path of ['adjective/aiskus.html', 'verb/ryskinti.html', 'preposition/po.html', 'letters/a.html', 'index.html']) {
+		for (const path of ['adjective/aiskus.html', 'verb/ryskinti.html', 'preposition/po.html', 'letters/a.html']) {
 			const page = fixturePage(path);
 			expect(page, path).toContain('<html lang="lt">');
 			expect(page.slice(page.indexOf('<body>')), path).not.toContain('lang="lt"');

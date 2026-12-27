@@ -6,7 +6,8 @@ import { planWholeSite } from '../build';
 import { ICON_PATHS, iconLinks } from '../shared/favicon';
 import { buildFonts } from '../shared/font-files';
 import { assetVersion, resolveReference } from '../shared/versions';
-import { cleanUp, realCategories, realDictionary, tempDir } from './dictionary/helpers';
+import { published } from '../html/dictionary/categories';
+import { cleanUp, realCategories, realClassification, realDictionary, realEntries, tempDir } from './dictionary/helpers';
 
 afterAll(cleanUp);
 
@@ -35,9 +36,10 @@ function sites() {
 describe('the whole site', () => {
 	test('holds the portal at the root, the dictionary in zodynas/ and the practice app in practice/, with one not-found page', () => {
 		const files = sites().withAddress;
-		for (const path of ['index.html', '404.html', '.nojekyll', 'robots.txt', 'zodynas/index.html', 'zodynas/noun/gatve.html', 'zodynas/paieska.json', 'practice/index.html']) {
+		for (const path of ['index.html', '404.html', '.nojekyll', 'robots.txt', 'zodynas/noun/gatve.html', 'zodynas/paieska.json', 'practice/index.html']) {
 			expect(files.has(path), path).toBe(true);
 		}
+		expect(files.has('zodynas/index.html')).toBe(false);
 		expect([...files.keys()].filter((path) => path.endsWith('404.html'))).toEqual(['404.html']);
 		expect([...files.keys()].filter((path) => path.endsWith('.nojekyll'))).toEqual(['.nojekyll']);
 	});
@@ -118,14 +120,13 @@ function trailOf(page: string): string[] {
 }
 
 describe('the breadcrumb trails', () => {
-	test('the dictionary pages run from Pradžia through Žodynas to the page itself', () => {
+	test('the dictionary pages run from Pradžia to the page itself', () => {
 		const files = sites().withAddress;
-		expect(trailOf(files.get('zodynas/index.html')!)).toEqual(['Pradžia→../', 'Žodynas']);
-		expect(trailOf(files.get('zodynas/letters/g.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G']);
-		expect(trailOf(files.get('zodynas/noun/gatve.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'G→../letters/g.html', 'gatvė']);
-		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Žodynas→../../index.html', 'Temos→../../index.html#topic', 'Spalvos']);
-		expect(trailOf(files.get('zodynas/sakiniai/vaziuoti.html')!)).toEqual(['Pradžia→../../', 'Žodynas→../index.html', 'Sakinių konstruktorius→../sakiniai/index.html', 'važiúoti']);
-		expect(trailOf(files.get('zodynas/cases.html')!)).toEqual(['Pradžia→../', 'Žodynas→index.html', 'Linksniai']);
+		expect(trailOf(files.get('zodynas/letters/g.html')!)).toEqual(['Pradžia→../../', 'G']);
+		expect(trailOf(files.get('zodynas/noun/gatve.html')!)).toEqual(['Pradžia→../../', 'G→../letters/g.html', 'gatvė']);
+		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Temos→../../../#topic', 'Spalvos']);
+		expect(trailOf(files.get('zodynas/sakiniai/vaziuoti.html')!)).toEqual(['Pradžia→../../', 'Sakinių konstruktorius→../sakiniai/index.html', 'važiúoti']);
+		expect(trailOf(files.get('zodynas/cases.html')!)).toEqual(['Pradžia→../', 'Linksniai']);
 	});
 
 	test('every dictionary page has a trail, and the home and not-found pages none', () => {
@@ -177,7 +178,7 @@ describe('the site menu', () => {
 
 	test('the three parts list the same 20 topics, Spalvos among them', () => {
 		const files = sites().withAddress;
-		const topics = (page: string) => [...page.matchAll(/<a href="[^"]*categories\/topic\/[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
+		const topics = (page: string) => [.../<nav class="menu".*?<\/nav>/s.exec(page)![0].matchAll(/<a href="[^"]*categories\/topic\/[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
 		const home = topics(files.get('index.html')!);
 		expect(home).toHaveLength(20);
 		expect(home).toContain('Spalvos');
@@ -187,6 +188,22 @@ describe('the site menu', () => {
 
 	test('the menu script is written once at the root', () => {
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('menu.js'))).toEqual(['menu.js']);
+	});
+});
+
+describe('crawling by links', () => {
+	test('following links from the home page reaches every entry page and every published category page', () => {
+		const files = sites().withAddress;
+		const seen = new Set<string>();
+		const queue = ['index.html'];
+		while (queue.length) {
+			const path = queue.pop()!;
+			if (seen.has(path) || !files.has(path)) continue;
+			seen.add(path);
+			for (const [, target] of files.get(path)!.matchAll(/<a href="([^"#:]+\.html)"/g)) queue.push(decodeURIComponent(new URL(target, `https://site.test/${path}`).pathname.slice(1)));
+		}
+		for (const entry of realEntries()) expect(seen.has(`zodynas/${entry.key}.html`), entry.key).toBe(true);
+		for (const category of published(realClassification()).categories) expect(seen.has(`zodynas/categories/${category.scheme}/${category.id}.html`), category.id).toBe(true);
 	});
 });
 

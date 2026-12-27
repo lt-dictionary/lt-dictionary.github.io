@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { type Classification, published } from '../../html/dictionary/categories';
 import type { Entry } from '../../html/dictionary/data';
+import { homeIndex } from '../../html/dictionary/home-index';
 import { readClassification } from '../../html/dictionary/release';
 import { planSite } from '../../html/dictionary/site';
+import { HOME_ICON } from '../../shared/trail';
 import { cleanUp, css, readFixture, realCategories, realClassification, realEntries } from './helpers';
 
 let all: Classification;
@@ -84,18 +86,21 @@ const pageAt = (path: string, from = files) => {
 	return content;
 };
 
-describe('the topics on the index', () => {
-	test('lists Spalvos before Mėnesiai under Temos, and Šalys with its count', () => {
-		const index = pageAt('index.html');
-		expect(index).toContain('<h2 id="topic">Temos</h2>');
-		expect(index.indexOf('>Spalvos</a>')).toBeGreaterThan(index.indexOf('<ul class="letters">'));
-		expect(index.indexOf('>Spalvos</a>')).toBeLessThan(index.indexOf('>Mėnesiai</a>'));
-		expect(index).toContain('href="categories/topic/colors.html"');
-		expect(index).toContain('>Šalys</a> <span class="note">40</span>');
+describe('the topics of the home page', () => {
+	const topics = (classification: Classification, from: Entry[]) => homeIndex({ entries: from, classification, sentences: [] }, 'zodynas/').schemes;
+
+	test('Temos lists Spalvos before Mėnesiai, and Šalys with its count', () => {
+		const [scheme, ...others] = topics(all, entries);
+		expect(others).toEqual([]);
+		expect([scheme.id, scheme.name]).toEqual(['topic', 'Temos']);
+		const names = scheme.categories.map((category) => category.text);
+		expect(names.indexOf('Spalvos')).toBeGreaterThanOrEqual(0);
+		expect(names.indexOf('Spalvos')).toBeLessThan(names.indexOf('Mėnesiai'));
+		expect(scheme.categories).toContainEqual({ text: 'Šalys', path: 'zodynas/categories/topic/countries.html', count: 40 });
 	});
 
-	test('does not list Šalys when no country has an entry', () => {
-		expect(pageAt('index.html', partial.files)).not.toContain('>Šalys<');
+	test('Šalys is left out when no country has an entry', () => {
+		expect(topics(partial.all, partial.entries)[0].categories.map((category) => category.text)).not.toContain('Šalys');
 	});
 
 	test('the topics have no page of their own', () => {
@@ -130,10 +135,10 @@ describe('category pages', () => {
 		expect(page.slice(page.indexOf('<body>'))).not.toContain('lang="lt"');
 	});
 
-	test('a category page links back to the index and its scheme', () => {
+	test('a category page links back to the home page and to its scheme there', () => {
 		const colors = pageAt('categories/topic/colors.html');
-		expect(colors).toContain('<a href="../../index.html">Žodynas</a>');
-		expect(colors).toContain('<a href="../../index.html#topic">Temos</a>');
+		expect(colors).toContain(`<a href="../../../">${HOME_ICON}Pradžia</a>`);
+		expect(colors).toContain('<a href="../../../#topic">Temos</a>');
 	});
 
 	test('no page exists for an unpublished category', () => {
@@ -193,26 +198,5 @@ describe('search engine indexing', () => {
 	test('every title is still distinct', () => {
 		const titles = [...files].filter(([path]) => path.endsWith('.html')).map(([, content]) => content.match(/<title>([^<]*)<\/title>/)![1]);
 		expect(new Set(titles).size).toBe(titles.length);
-	});
-
-	test('following links from the index reaches every published category page', () => {
-		const seen = new Set<string>();
-		const queue = ['index.html'];
-		while (queue.length) {
-			const path = queue.shift()!;
-			if (seen.has(path) || !files.has(path)) continue;
-			seen.add(path);
-			const folder = path.split('/').slice(0, -1);
-			for (const [, target] of files.get(path)!.matchAll(/<a href="([^"#:]+\.html)"/g)) {
-				const parts = [...folder];
-				for (const segment of decodeURIComponent(target).split('/')) {
-					if (segment === '..') parts.pop();
-					else parts.push(segment);
-				}
-				queue.push(parts.join('/'));
-			}
-		}
-		const shown = published(all);
-		for (const category of shown.categories) expect(seen.has(`categories/${category.scheme}/${category.id}.html`), category.id).toBe(true);
 	});
 });

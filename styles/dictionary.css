@@ -7,6 +7,9 @@
 @import 'components/spelling.css';
 @import 'components/crumbs.css';
 @import 'components/icon.css';
+@import 'components/section-heading.css';
+@import 'components/letters.css';
+@import 'components/link-list.css';
 @import 'layout.css';
 @import 'menu.css';
 
@@ -128,50 +131,6 @@ h1 {
 
 .deck-line:empty {
 	display: none;
-}
-
-h2 {
-	font-size: 1.25rem;
-	margin: 2rem 0 0.5rem;
-	border-bottom: 1px solid var(--divider);
-}
-
-.note {
-	color: var(--muted);
-}
-
-.letters {
-	list-style: none;
-	padding: 0;
-	display: flex;
-	flex-wrap: wrap;
-}
-
-/* Margins, not flex `gap`: flex gap arrived in Chrome 84 and Safari 14.1, after the target browsers. */
-.letters li {
-	margin: 0 0.5rem 0.5rem 0;
-}
-
-.letters a {
-	display: inline-block;
-	min-width: 2.75rem;
-	padding: 0.5rem;
-	text-align: center;
-	font-size: 1.25rem;
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-}
-
-.letters a:hover,
-.letters a:active {
-	color: var(--background);
-	background: var(--link);
-	border-color: var(--link);
-}
-
-.letters a:hover,
-.letters a:focus {
-	text-decoration: none;
 }
 
 .entries {
@@ -397,31 +356,6 @@ thead th.feminine.plural {
 	margin: 0.5rem 0 0;
 	font-size: 0.875rem;
 	color: var(--muted);
-}
-
-.categories-list,
-.members {
-	padding-left: 1.25rem;
-}
-
-.categories-list {
-	columns: 14rem;
-}
-
-.categories-list li,
-.members li {
-	padding: 0.25rem 0;
-}
-
-.members span {
-	color: var(--muted);
-}
-
-.site-footer {
-	margin-top: 3rem;
-	padding-top: 0.5rem;
-	border-top: 1px solid var(--divider);
-	font-size: 0.875rem;
 }
 
 /* A form that opens the window with an example: the cell's text as it was, with a dotted line under it.
