@@ -2,6 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 /** The fonts the browser draws the text of the first `selector` with, as `<family> <site or system>`. The protocol tells them of one element at a time. */
 async function drawnWith(page: Page, selector: string): Promise<string[]> {
+	// Text a check has just added has no fonts until the browser draws it.
+	await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 	const client = await page.context().newCDPSession(page);
 	await client.send('DOM.enable');
 	await client.send('CSS.enable');
