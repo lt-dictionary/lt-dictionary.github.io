@@ -30,6 +30,7 @@ export type Related = { text: string; entry?: string; translations: Translations
 
 export type Participle = { text: string; type: string; entry: string };
 export type Idiom = { text: string; entry: string };
+export type DerivedNoun = { text: string; entry: string };
 
 /** A word of a verb frame, with the key of its entry when the entry is published. */
 export type Linked = { text: string; entry?: string };
@@ -60,6 +61,7 @@ export type ReleaseEntry = {
 	tables: Table[];
 	participles: Participle[];
 	idioms: Idiom[];
+	derivedNouns: DerivedNoun[];
 	categories: CategoryPosition[];
 	frame?: FrameSlot[];
 	usedIn?: FrameUse[];

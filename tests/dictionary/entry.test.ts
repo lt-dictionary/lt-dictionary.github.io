@@ -102,6 +102,7 @@ describe('aiškùs', () => {
 			tables: [],
 			participles: [],
 			idioms: [],
+			derivedNouns: [],
 			categories: []
 		});
 		expect(planSite([proga], { css }).get('noun/proga.html')).toContain(`>${both('progà, próga', 'proga')}</h1>`);
@@ -247,6 +248,21 @@ describe('participles and idioms', () => {
 
 	test('rỹškinti, which heads no idiom, has no Pastovieji junginiai section', () => {
 		expect(pageOf('verb/ryskinti.html')).not.toContain('<h2>Pastovieji junginiai</h2>');
+	});
+});
+
+describe('derived nouns', () => {
+	test('brūkšnẽlis links its base, noun/bruksnys', () => {
+		expect(pageOf('noun/bruksnelis.html')).toContain(`iš <a href="../noun/bruksnys.html">${both('brūkšnỹs', 'brūkšnys')}</a>`);
+	});
+
+	test('brūkšnỹs lists brūkšnẽlis under Vediniai as a link to its page', () => {
+		const section = pageOf('noun/bruksnys.html').split('<h2>Vediniai</h2>')[1].split('</section>')[0];
+		expect(section).toContain(`<a href="../noun/bruksnelis.html">${both('brūkšnẽlis', 'brūkšnelis')}</a>`);
+	});
+
+	test('brūkšnẽlis, from which no noun is made, has no Vediniai section', () => {
+		expect(pageOf('noun/bruksnelis.html')).not.toContain('<h2>Vediniai</h2>');
 	});
 });
 

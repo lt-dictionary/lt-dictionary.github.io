@@ -24,6 +24,7 @@ const entry = (fields: Partial<ReleaseEntry>) =>
 		tables: [],
 		participles: [],
 		idioms: [],
+		derivedNouns: [],
 		categories: [],
 		...fields
 	});

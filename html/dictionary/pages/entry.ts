@@ -85,6 +85,10 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 			'Pastovieji junginiai',
 			display.idioms.map((idiom) => link(idiom.text, idiom.entry))
 		),
+		listSection(
+			'Vediniai',
+			display.derivedNouns.map((noun) => link(noun.text, noun.entry))
+		),
 		frameSection(display.frame, link, builder ? href(path, builder) : undefined),
 		usesSection(display.usedIn, link)
 	];
