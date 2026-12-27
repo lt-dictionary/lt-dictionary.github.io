@@ -315,6 +315,17 @@ test('an open list lies above the page with rounded corners and a shadow, and ma
 	expect(after.textDecorationLine).toBe('none');
 });
 
+test('every icon of the bar and of the scheme list is 20 px wide and high, its line 2 units thick', async ({ page }) => {
+	await page.goto('');
+	await menu(page).locator('.menu-theme:not([data-placeholder]) > summary').click();
+	await settled(page);
+	const icons = await menu(page)
+		.locator('.menu-theme svg')
+		.evaluateAll((all) => all.map((icon) => ({ width: icon.getBoundingClientRect().width, height: icon.getBoundingClientRect().height, line: getComputedStyle(icon).strokeWidth, fill: getComputedStyle(icon).fill })));
+	expect(icons).toHaveLength(7);
+	for (const icon of icons) expect(icon).toEqual({ width: 20, height: 20, line: '2px', fill: 'none' });
+});
+
 test('the bar casts a shadow on the page', async ({ page }) => {
 	await page.goto('');
 	await expect(header(page)).not.toHaveCSS('box-shadow', 'none');

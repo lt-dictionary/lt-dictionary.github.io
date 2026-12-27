@@ -12,6 +12,7 @@ import { type ButtonKind, buttonClass, CHECK, FIELD, SELECT_FIELD } from '../../
 import { buildFonts } from '../../shared/font-files';
 import { fontFaces } from '../../shared/fonts';
 import * as ICONS from '../../shared/icons';
+import { iconHtml } from '../../shared/icons/render';
 import { menu } from '../../shared/menu';
 import { trail } from '../../shared/trail';
 
@@ -21,7 +22,6 @@ const STATES = { usual: '', 'pointed at': 'show-hover', focused: 'show-focus', p
 /** The stylesheet again, with each state's pseudo-class replaced by the class that shows it. */
 const stateRules = (css: string) => css.replace(/:focus-visible|:focus-within|:focus(?![-\w])/g, '.show-focus').replace(/:hover/g, '.show-hover').replace(/:active/g, '.show-active');
 
-const icon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const section = (title: string, content: string) => `<section>\n<h2>${title}</h2>\n${content}\n</section>\n`;
 const row = (items: string[]) => `<p class="button-row">${items.join('\n')}</p>`;
 
@@ -29,13 +29,13 @@ const buttons = (kind: ButtonKind) =>
 	row([
 		...Object.entries(STATES).map(([name, state]) => `<button type="button" class="${buttonClass(kind)} ${state}">${name}</button>`),
 		`<button type="button" class="${buttonClass(kind)}" disabled>disabled</button>`,
-		`<button type="button" class="${buttonClass(kind)}">${icon(ICONS.ADD)}with an icon</button>`,
+		`<button type="button" class="${buttonClass(kind)}">${iconHtml(ICONS.ADD)}with an icon</button>`,
 		`<a class="${buttonClass(kind)}" href="#buttons">link</a>`
 	]);
 
 const iconButtons = row([
-	...Object.entries(STATES).map(([name, state]) => `<button type="button" class="btn icon-button ${state}" aria-label="${name}" title="${name}">${icon(ICONS.TRASH)}</button>`),
-	`<button type="button" class="btn icon-button" aria-label="disabled" title="disabled" disabled>${icon(ICONS.TRASH)}</button>`
+	...Object.entries(STATES).map(([name, state]) => `<button type="button" class="btn icon-button ${state}" aria-label="${name}" title="${name}">${iconHtml(ICONS.TRASH)}</button>`),
+	`<button type="button" class="btn icon-button" aria-label="disabled" title="disabled" disabled>${iconHtml(ICONS.TRASH)}</button>`
 ]);
 
 const fields = [
@@ -48,7 +48,7 @@ const fields = [
 
 /** As `searchField` of shared/search-field.ts builds it, which needs a document. */
 const search = (name: string, { value = '', frame = '', cross }: { value?: string; frame?: string; cross?: string }) =>
-	`<div class="search-box kit-search"><div class="${FIELD} search-field ${frame}">${icon(ICONS.SEARCH)}<input type="text" aria-label="${name}" placeholder="${name}" value="${value}">${cross === undefined ? '' : `<button type="button" class="btn icon-button search-cross ${cross}" aria-label="Clear: ${name}" title="Clear: ${name}">${icon(ICONS.CLOSE)}</button>`}</div></div>`;
+	`<div class="search-box kit-search"><div class="${FIELD} search-field ${frame}">${iconHtml(ICONS.SEARCH)}<input type="text" aria-label="${name}" placeholder="${name}" value="${value}">${cross === undefined ? '' : `<button type="button" class="btn icon-button search-cross ${cross}" aria-label="Clear: ${name}" title="Clear: ${name}">${iconHtml(ICONS.CLOSE)}</button>`}</div></div>`;
 
 const searches = [
 	search('empty', {}),
@@ -83,14 +83,14 @@ const lists = `<div class="kit-menu">${menu('#', [{ name: 'Spalvos', path: '' }]
 	.replace('<li><a ', '<li><a class="show-hover" ')}</div>
 ${trail([{ text: 'usual', href: '#trail' }, { text: 'pointed at', href: '#pointed' }, { text: 'current page' }]).replace('<a href="#pointed"', '<a class="show-hover" href="#pointed"')}
 <ul class="letters"><li><a href="#letters">A</a></li><li><a class="show-hover" href="#letters">B</a></li></ul>
-<div class="kit-actions"><div class="action-menu"><button type="button" class="btn icon-button" aria-label="Actions" aria-expanded="true">${icon(ICONS.MORE)}</button><ul class="action-list"><li><button type="button" class="action">${icon(ICONS.WRITE)}Rename</button></li><li><button type="button" class="action show-hover">${icon(ICONS.TRASH)}pointed at</button></li></ul></div></div>
+<div class="kit-actions"><div class="action-menu"><button type="button" class="btn icon-button" aria-label="Actions" aria-expanded="true">${iconHtml(ICONS.MORE)}</button><ul class="action-list"><li><button type="button" class="action">${iconHtml(ICONS.WRITE)}Rename</button></li><li><button type="button" class="action show-hover">${iconHtml(ICONS.TRASH)}pointed at</button></li></ul></div></div>
 <div class="suggestions" role="listbox" aria-label="Suggestions"><a role="option" aria-selected="false" href="#suggestions"><span class="word">gãtvė</span> <span class="pos">daiktavardis</span></a><a role="option" aria-selected="true" href="#suggestions"><span class="word">gãtvės</span> <span class="pos">chosen</span></a></div>`;
 
 const notices = `<p>Deck <span class="current-mark">current</span> <span class="mark mastered">mastered</span> <span class="mark difficult">difficult</span></p>
 <div class="confirm"><p>A question before an action.</p>${row([`<button type="button" class="${buttonClass('filled')}">Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">Cancel</button>`])}</div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
 
-const popup = `<div class="kit-popup"><div class="popup"><div class="popup-title"><strong>Title</strong> <span class="note">a note beside it</span><button type="button" class="btn icon-button popup-close" aria-label="Close" title="Close">${icon(ICONS.CLOSE)}</button></div><p>The content of the popup.</p></div></div>`;
+const popup = `<div class="kit-popup"><div class="popup"><div class="popup-title"><strong>Title</strong> <span class="note">a note beside it</span><button type="button" class="btn icon-button popup-close" aria-label="Close" title="Close">${iconHtml(ICONS.CLOSE)}</button></div><p>The content of the popup.</p></div></div>`;
 
 /** Placed in the page instead of at the top of the window, and stopped where a load of a second has brought it. */
 const loading = `<div class="kit-loading"><div class="loading-bar" role="progressbar" aria-label="Loading"></div></div>

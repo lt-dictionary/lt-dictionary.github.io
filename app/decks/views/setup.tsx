@@ -16,7 +16,7 @@ function Radios<T extends string>({ name, legend, options, icons, chosen, onChoo
 			<legend>{legend}</legend>
 			{(Object.keys(options) as T[]).map((value) => (
 				<Choice key={value} type="radio" name={name} value={value} checked={value === chosen} onChange={() => onChoose(value)}>
-					<Icon path={icons[value]} />
+					<Icon icon={icons[value]} />
 					{options[value]}
 				</Choice>
 			))}

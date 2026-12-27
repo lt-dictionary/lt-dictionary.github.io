@@ -2,16 +2,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { buildSync } from 'esbuild';
+import { buildSync, type Loader } from 'esbuild';
 
 import { realDictionary } from './dictionary/helpers';
 
 const SITE_DIR = resolve(__dirname, '..');
 const scripts = (JSON.parse(readFileSync(resolve(SITE_DIR, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
 
-/** Each esbuild bundle an npm script makes: its entry, externals and aliases, with the dictionary folder filled in. */
-function bundles(): { script: string; entry: string; external: string[]; alias: Record<string, string> }[] {
-	const result: { script: string; entry: string; external: string[]; alias: Record<string, string> }[] = [];
+type Bundle = { script: string; entry: string; external: string[]; alias: Record<string, string>; loader: Record<string, Loader> };
+
+/** Each esbuild bundle an npm script makes: its entry, externals, aliases and loaders, with the dictionary folder filled in. */
+function bundles(): Bundle[] {
+	const result: Bundle[] = [];
 	for (const [script, command] of Object.entries(scripts)) {
 		for (const part of command.split('&&').map((p) => p.trim())) {
 			const words = part.replace(/\$\{SITE_DICTIONARY:-[^}]+\}/g, realDictionary()).split(/\s+/);
@@ -20,7 +22,10 @@ function bundles(): { script: string; entry: string; external: string[]; alias: 
 			const alias = Object.fromEntries(
 				words.filter((w) => w.startsWith('--alias:')).map((w) => w.slice('--alias:'.length).split('=') as [string, string])
 			);
-			result.push({ script, entry: words[1], external, alias });
+			const loader = Object.fromEntries(
+				words.filter((w) => w.startsWith('--loader:')).map((w) => w.slice('--loader:'.length).split('=') as [string, Loader])
+			);
+			result.push({ script, entry: words[1], external, alias, loader });
 		}
 	}
 	return result;
@@ -33,8 +38,8 @@ describe('every esbuild bundle of the site takes lt-sentence from the dictionary
 		expect(bundles().map((b) => b.entry).sort()).toEqual(['app/scripts/releases.ts', 'build.ts', 'checks/budgets.ts', 'checks/kit/page.ts']);
 	});
 
-	test.each(bundles())('$script ($entry) reads no file under packages/', ({ entry, external, alias }) => {
-		const result = buildSync({ absWorkingDir: SITE_DIR, entryPoints: [entry], bundle: true, platform: 'node', format: 'esm', external, alias, metafile: true, write: false, logLevel: 'silent' });
+	test.each(bundles())('$script ($entry) reads no file under packages/', ({ entry, external, alias, loader }) => {
+		const result = buildSync({ absWorkingDir: SITE_DIR, entryPoints: [entry], bundle: true, platform: 'node', format: 'esm', external, alias, loader, metafile: true, write: false, logLevel: 'silent' });
 		expect(Object.keys(result.metafile.inputs).filter((path) => /(^|\/)packages\//.test(path))).toEqual([]);
 	});
 
@@ -45,6 +50,7 @@ describe('every esbuild bundle of the site takes lt-sentence from the dictionary
 			bundle: true,
 			format: 'esm',
 			alias: { 'lt-sentence': resolve(realDictionary(), 'sentence/index.ts') },
+			loader: { '.svg': 'text' },
 			metafile: true,
 			write: false,
 			logLevel: 'silent'

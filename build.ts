@@ -52,6 +52,7 @@ export function buildScript(entry: string, dictionaryDir?: string, format: 'esm'
 		minify: true,
 		jsx: 'automatic',
 		jsxImportSource: 'preact',
+		loader: { '.svg': 'text' },
 		write: false,
 		metafile: true,
 		logLevel: 'warning'

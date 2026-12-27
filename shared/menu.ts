@@ -1,7 +1,9 @@
 /**
  * The site's menu bar, shared by the home page, the dictionary website and the practice app. It must
- * stay free of other imports: `menu-script.ts` imports it into the browser.
+ * import nothing but icons: `menu-script.ts` imports it into the browser.
  */
+import { CHECK_MARK, HALF_CIRCLE, MENU, MOON, SUN } from './icons';
+import { iconHtml } from './icons/render';
 
 /** A topic of the topic scheme, its path relative to the site's root. */
 export type MenuTopic = { name: string; path: string };
@@ -30,15 +32,14 @@ export const MENU_LABELS = {
 
 const PATHS = { cases: 'zodynas/cases.html', practice: 'practice/', decks: 'practice/#/decks' };
 
-const svg = (body: string) =>
-	`<svg class="menu-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const menuIcon = (icon: string) => iconHtml(icon, 'menu-icon');
 
 export const ICONS: Record<Theme | 'tick' | 'menu', string> = {
-	light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
-	dark: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
-	auto: svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
-	tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-	menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>')
+	light: menuIcon(SUN),
+	dark: menuIcon(MOON),
+	auto: menuIcon(HALF_CIRCLE),
+	tick: menuIcon(CHECK_MARK),
+	menu: menuIcon(MENU)
 };
 
 /**

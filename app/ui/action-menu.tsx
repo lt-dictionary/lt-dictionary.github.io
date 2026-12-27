@@ -39,7 +39,7 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
 			}}
 		>
 			<button type="button" class="btn icon-button" aria-label={label} title={label} aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>
-				<Icon path={MORE} />
+				<Icon icon={MORE} />
 			</button>
 			{open ? (
 				<ul class="action-list">
@@ -55,7 +55,7 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
 									onChoose();
 								}}
 							>
-								<Icon path={icon} />
+								<Icon icon={icon} />
 								{text}
 							</button>
 						</li>

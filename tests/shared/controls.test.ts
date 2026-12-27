@@ -2,12 +2,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { button, buttonClass, iconButton } from '../../shared/controls';
 import { ADD, CLOSE } from '../../shared/icons';
+import { shapesOf } from '../../shared/icons/render';
 
 /** As much of an element as the helper uses. */
 class FakeElement {
 	type = '';
 	className = '';
 	title = '';
+	innerHTML = '';
 	attributes: Record<string, string> = {};
 	children: (FakeElement | string)[] = [];
 	constructor(readonly tag: string) {}
@@ -50,7 +52,7 @@ describe('a button made by a script', () => {
 	test('has its icon before the text, hidden from screen readers', () => {
 		const [icon, text] = made('filled', 'Pridėti', { icon: ADD }).children as [FakeElement, string];
 		expect(icon.attributes).toMatchObject({ class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
-		expect((icon.children[0] as FakeElement).attributes.d).toBe(ADD);
+		expect(icon.innerHTML).toBe(shapesOf(ADD));
 		expect(text).toBe('Pridėti');
 	});
 });
@@ -63,6 +65,6 @@ describe('a button that shows only an icon', () => {
 		expect(made.children).toHaveLength(1);
 		const [icon] = made.children as [FakeElement];
 		expect(icon.attributes).toMatchObject({ class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
-		expect((icon.children[0] as FakeElement).attributes.d).toBe(CLOSE);
+		expect(icon.innerHTML).toBe(shapesOf(CLOSE));
 	});
 });

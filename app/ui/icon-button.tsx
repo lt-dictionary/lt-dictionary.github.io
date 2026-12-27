@@ -9,7 +9,7 @@ type IconButtonProps = { icon: string; label: string; onClick: () => void; id?: 
 export function IconButton({ icon, label, onClick, id }: IconButtonProps) {
 	return (
 		<button type="button" id={id} class="btn icon-button" aria-label={label} title={label} onClick={onClick}>
-			<Icon path={icon} />
+			<Icon icon={icon} />
 		</button>
 	);
 }

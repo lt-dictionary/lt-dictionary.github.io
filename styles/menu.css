@@ -112,6 +112,13 @@ html {
 
 .menu-icon {
 	flex: none;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 /* Every list's button shows a down arrow, turned up while the list is open. */

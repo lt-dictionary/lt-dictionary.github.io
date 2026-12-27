@@ -23,7 +23,7 @@ export const PRONOUNS = [
 export function PronounSelect({ id, onChoose }: { id: string; onChoose: (entry: string) => void }) {
 	return (
 		<span class="pronoun-select">
-			<Icon path={ADD} />
+			<Icon icon={ADD} />
 			<select
 				id={id}
 				class="add-pronoun"

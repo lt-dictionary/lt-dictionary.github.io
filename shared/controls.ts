@@ -3,6 +3,8 @@
  * their controls with the DOM. The practice app's components in app/ui/ use the same classes.
  */
 
+import { ICON_ATTRIBUTES, shapesOf } from './icons/render';
+
 /** `filled` for the main action, at most one on a page; `outlined` for the others; `text` for an action inside a line of words. */
 export type ButtonKind = 'filled' | 'outlined' | 'text';
 
@@ -13,20 +15,16 @@ export const FIELD = 'form-control';
 export const SELECT_FIELD = 'form-select';
 export const CHECK = 'form-check-input';
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-/** An icon of `icons.ts`, which screen readers skip. */
-export function iconImage(path: string): SVGSVGElement {
-	const svg = document.createElementNS(SVG, 'svg');
-	const attributes: Record<string, string> = { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' };
-	for (const name of Object.keys(attributes)) svg.setAttribute(name, attributes[name]);
-	const line = document.createElementNS(SVG, 'path');
-	line.setAttribute('d', path);
-	svg.appendChild(line);
+/** An icon of `icons/`, which screen readers skip. */
+export function iconImage(icon: string): SVGSVGElement {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.setAttribute('class', 'icon');
+	for (const [name, value] of Object.entries(ICON_ATTRIBUTES)) svg.setAttribute(name, value);
+	svg.innerHTML = shapesOf(icon);
 	return svg;
 }
 
-/** A button with its text and, before it, an icon of `icons.ts`, which screen readers skip: the text names the button. */
+/** A button with its text and, before it, an icon of `icons/`, which screen readers skip: the text names the button. */
 export function button(kind: ButtonKind, text: string, { icon, type = 'button' }: { icon?: string; type?: 'button' | 'submit' } = {}): HTMLButtonElement {
 	const node = document.createElement('button');
 	node.type = type;

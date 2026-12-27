@@ -8,7 +8,7 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'class' | 'className' | 'icon'
 export function Button({ kind, icon, class: extra, innerRef, children, type = 'button', ...rest }: ButtonProps) {
 	return (
 		<button {...rest} type={type} ref={innerRef} class={extra ? `${buttonClass(kind)} ${extra}` : buttonClass(kind)}>
-			{icon ? <Icon path={icon} /> : null}
+			{icon ? <Icon icon={icon} /> : null}
 			{children}
 		</button>
 	);
