@@ -2,6 +2,8 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { readCases, readSentences, toEntry } from '../../html/dictionary/release';
 import { planSite } from '../../html/dictionary/site';
+import { FEMININE, MASCULINE } from '../../shared/icons';
+import { iconHtml } from '../../shared/icons/render';
 import { HOME_ICON } from '../../shared/trail';
 import { cleanUp, css, readFixture, realDictionary, realEntries } from './helpers';
 
@@ -182,6 +184,20 @@ describe('translations and senses', () => {
 		const page = pageOf('noun/stotis.html');
 		expect(page).not.toContain('<h2>Vertimai</h2>');
 		expect(page).not.toContain('class="translations"');
+	});
+});
+
+describe('the gender in the line of facts', () => {
+	const factsOf = (path: string) => fixturePage(path).match(/<p class="facts">(.*)<\/p>/)![1];
+	const fact = (gender: string, icon: string, text: string) => `<span class="gender gender-${gender}">${iconHtml(icon)}${text}</span>`;
+
+	test('of a noun has its sign directly before the text', () => {
+		expect(factsOf('noun/suo.html')).toBe(`daiktavardis · ${fact('masculine', MASCULINE, 'vyr. g.')}`);
+		expect(factsOf('noun/kate.html')).toBe(`daiktavardis · ${fact('feminine', FEMININE, 'mot. g.')}`);
+	});
+
+	test('has a sign that screen readers skip', () => {
+		for (const path of ['noun/suo.html', 'noun/kate.html']) expect(factsOf(path).match(/<svg [^>]*>/g), path).toEqual([expect.stringContaining('aria-hidden="true"')]);
 	});
 });
 

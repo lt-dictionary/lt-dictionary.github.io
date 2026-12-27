@@ -20,6 +20,9 @@
 	/* The plural's shade of each gender: a little stronger, as the singular's and the plural's cells sit side by side. */
 	--masculine-plural: light-dark(#d6e4f7, #24344d);
 	--feminine-plural: light-dark(#f5d6e4, #47293a);
+	/* The sign of each gender beside its name: a line on --background, which needs 3:1 or more; the tints are too pale for it. */
+	--masculine-sign: light-dark(#2f7de1, #6ea8fe);
+	--feminine-sign: light-dark(#d6408a, #f27db3);
 }
 
 h1 {
@@ -131,6 +134,24 @@ h1 {
 
 .deck-line:empty {
 	display: none;
+}
+
+/* A narrow screen breaks the line of facts before the sign, not between the sign and its text. */
+.gender {
+	white-space: nowrap;
+}
+
+/* Closer than other icons to their text: ♀ fills only the middle of its box, which widens the gap. */
+.gender .icon {
+	margin-right: 0.25em;
+}
+
+.gender-masculine .icon {
+	color: var(--masculine-sign);
+}
+
+.gender-feminine .icon {
+	color: var(--feminine-sign);
 }
 
 .entries {

@@ -5,9 +5,11 @@ export { default as CHECK_MARK } from './check-mark.svg';
 export { default as CLOSE } from './close.svg';
 export { default as DECK } from './deck.svg';
 export { default as DOWNLOAD } from './download.svg';
+export { default as FEMININE } from './feminine.svg';
 export { default as FLASHCARDS } from './flashcards.svg';
 export { default as HALF_CIRCLE } from './half-circle.svg';
 export { default as HOME } from './home.svg';
+export { default as MASCULINE } from './masculine.svg';
 export { default as MENU } from './menu.svg';
 export { default as MOON } from './moon.svg';
 /** Three small circles, each a ring so narrow that its line fills it. */

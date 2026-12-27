@@ -6,6 +6,8 @@ import { EXAMPLES_ID, type ExampleData } from '../examples/data';
 import { type Crumb, href, html, Html, join, page, scriptJson } from '../html';
 import { bothSpellings, spelled, spelledForms } from '../spelled';
 import { DECK_LABELS } from '../deck/labels';
+import { FEMININE, MASCULINE } from '../../../shared/icons';
+import { iconHtml } from '../../../shared/icons/render';
 import { withoutStress } from '../../../shared/spelling';
 import { STRESS_SCRIPT } from '../../../shared/stress';
 
@@ -94,7 +96,9 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 				? html`${label(fact.key).text} ${link(fact.text ?? '', fact.entry)}`
 				: fact.cases
 					? html`${label(fact.key).text} ${join(fact.cases.map((c) => governedCase(c, caseLink)), ', ')}`
-					: html`${label(fact.key).text}`
+					: fact.key === 'masculine' || fact.key === 'feminine'
+						? genderFact(fact.key)
+						: html`${label(fact.key).text}`
 		)
 	];
 
@@ -135,6 +139,12 @@ ${categories.map(
 )}${sections}${notes.length ? caseNotesTemplate(notes) : ''}${exampleData ? html`<script type="application/json" id="${EXAMPLES_ID}">${scriptJson(exampleData)}</script>
 ` : ''}`
 	});
+}
+
+const GENDER_SIGNS = { masculine: MASCULINE, feminine: FEMININE };
+
+function genderFact(gender: keyof typeof GENDER_SIGNS): Html {
+	return html`<span class="gender gender-${gender}">${new Html(iconHtml(GENDER_SIGNS[gender]))}${label(gender).text}</span>`;
 }
 
 function examplesOf(display: Display, path: string, { phrases, builderOf }: FormExamples): ExampleData {

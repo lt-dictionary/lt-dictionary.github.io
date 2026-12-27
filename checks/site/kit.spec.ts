@@ -4,25 +4,13 @@ import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { contrastsWithPage } from '../contrast';
+
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const KEY = 'practice-decks';
 
 /** `npm run check:static` writes the kit page; it is not part of the site. */
 const kit = (scheme: string) => pathToFileURL(resolve('.tmp/kit', `${scheme}.html`)).href;
-
-/** The lowest contrast of each field's border with the page. */
-const borderContrasts = (page: Page, selector: string) =>
-	page.locator(selector).evaluateAll((fields) => {
-		const luminance = (color: string) => {
-			const [r, g, b] = color.match(/[\d.]+/g)!.map((c) => (Number(c) / 255 <= 0.03928 ? Number(c) / 255 / 12.92 : ((Number(c) / 255 + 0.055) / 1.055) ** 2.4));
-			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-		};
-		const page = luminance(getComputedStyle(document.body).backgroundColor);
-		return fields.map((field) => {
-			const border = luminance(getComputedStyle(field).borderTopColor);
-			return (Math.max(border, page) + 0.05) / (Math.min(border, page) + 0.05);
-		});
-	});
 
 const FIELDS = '.form-control, .form-select, .form-check-input';
 
@@ -39,7 +27,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		});
 
 		test('draws the borders of fields and checks at 3:1 or more', async ({ page }) => {
-			const contrasts = await borderContrasts(page, `:is(${FIELDS}):not(.show-focus)`);
+			const contrasts = await contrastsWithPage(page, `:is(${FIELDS}):not(.show-focus)`, 'borderTopColor');
 			expect(contrasts.length).toBeGreaterThan(10);
 			expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3);
 		});
@@ -73,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const) {
 	test(`the search field's border keeps 3:1 in the ${scheme} scheme`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.goto('');
-		const [contrast] = await borderContrasts(page, '.search-field');
+		const [contrast] = await contrastsWithPage(page, '.search-field', 'borderTopColor');
 		expect(contrast).toBeGreaterThanOrEqual(3);
 	});
 }
