@@ -23,6 +23,7 @@ export const MENU_LABELS = {
 	dictionary: 'Žodynas',
 	grammar: 'Gramatika',
 	cases: 'Linksniai',
+	conjugation: 'Asmenavimas',
 	practice: 'Pratybos',
 	sentences: 'Sakinių pratybos',
 	decks: 'Kaladės',
@@ -30,7 +31,7 @@ export const MENU_LABELS = {
 	themes: { light: 'Šviesi', dark: 'Tamsi', auto: 'Automatinė' } as Record<Theme, string>
 };
 
-const PATHS = { cases: 'zodynas/cases.html', practice: 'practice/', decks: 'practice/#/decks' };
+const PATHS = { cases: 'zodynas/cases.html', conjugation: 'zodynas/conjugation.html', practice: 'practice/', decks: 'practice/#/decks' };
 
 const menuIcon = (icon: string) => iconHtml(icon, 'menu-icon');
 
@@ -67,7 +68,7 @@ export function menu(root: string, topics: MenuTopic[]): string {
 	const L = MENU_LABELS;
 	const links = [
 		...(topics.length ? [list(L.dictionary, topics.map((topic) => link(root + topic.path, topic.name)).join(''))] : []),
-		list(L.grammar, link(root + PATHS.cases, L.cases)),
+		list(L.grammar, link(root + PATHS.cases, L.cases) + link(root + PATHS.conjugation, L.conjugation)),
 		list(L.practice, link(root + PATHS.practice, L.sentences) + link(root + PATHS.decks, L.decks))
 	];
 	return `<header class="site-header"><nav class="menu" aria-label="${L.menu}"><div class="menu-bar">

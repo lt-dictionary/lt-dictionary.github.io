@@ -106,3 +106,19 @@ export type CaseReferenceEntry = {
 	adjectives: { key: string; example: CaseExample; masculine: CaseEndings; feminine: CaseEndings }[];
 };
 export type CaseReference = { cases: CaseReferenceEntry[] };
+
+export type Person = 'firstSingular' | 'secondSingular' | 'thirdSingular' | 'firstPlural' | 'secondPlural' | 'thirdPlural';
+/** A list for each person that has one, the main ending or form first. */
+export type ByPerson = Partial<Record<Person, string[]>>;
+export type ExampleVerb = { infinitive: string; entry?: string };
+export type VerbType = { key: string; endings: ByPerson; examples: (ExampleVerb & { forms: ByPerson })[] };
+export type InfinitiveTense = { key: 'pastFrequent' | 'future' | 'conditional' | 'imperative'; endings: ByPerson; forms: ByPerson };
+export type ConsonantChange = { before: string; after: string; place: 'softening' | 'future' | 'imperative'; from: string; to: string; entry?: string };
+/** The release's grammar/conjugation.json. */
+export type ConjugationReference = {
+	verbs: (ExampleVerb & { present: string; past: string })[];
+	present: VerbType[];
+	past: VerbType[];
+	infinitive: { example: ExampleVerb; tenses: InfinitiveTense[] };
+	changes: ConsonantChange[];
+};

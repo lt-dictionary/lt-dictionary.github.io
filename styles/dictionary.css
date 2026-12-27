@@ -204,7 +204,9 @@ h1 {
 	border-left: 3px solid var(--divider);
 }
 
+/* Relative, so that visually hidden text in a cell is placed in the box and does not widen the page. */
 .table-scroll {
+	position: relative;
 	overflow-x: auto;
 	margin: 1rem 0;
 }
@@ -345,6 +347,11 @@ thead th.feminine.plural {
 /* With the cell before's right border, 3 px between the genders. */
 .case-table .start {
 	border-left-width: 2px;
+}
+
+/* The arrow of a consonant change stands between two texts, with a space on each side. */
+.case-table .icon {
+	margin-right: 0;
 }
 
 .case-table .example {

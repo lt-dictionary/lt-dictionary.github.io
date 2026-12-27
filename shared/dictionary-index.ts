@@ -6,6 +6,8 @@ export type DictionaryIndex = {
 	schemes: { id: string; name: string; categories: (Link & { count: number })[] }[];
 	/** Absent when the release has no case reference. */
 	casesPath?: string;
+	/** Absent when the release has no conjugation reference. */
+	conjugationPath?: string;
 	/** Absent when the release has no sentence files. */
 	buildersPath?: string;
 };

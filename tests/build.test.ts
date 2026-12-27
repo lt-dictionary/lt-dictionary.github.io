@@ -127,6 +127,7 @@ describe('the breadcrumb trails', () => {
 		expect(trailOf(files.get('zodynas/categories/topic/colors.html')!)).toEqual(['Pradžia→../../../', 'Temos→../../../#topic', 'Spalvos']);
 		expect(trailOf(files.get('zodynas/sakiniai/vaziuoti.html')!)).toEqual(['Pradžia→../../', 'Sakinių konstruktorius→../sakiniai/index.html', 'važiúoti']);
 		expect(trailOf(files.get('zodynas/cases.html')!)).toEqual(['Pradžia→../', 'Linksniai']);
+		expect(trailOf(files.get('zodynas/conjugation.html')!)).toEqual(['Pradžia→../', 'Asmenavimas']);
 	});
 
 	test('every dictionary page has a trail, and the home and not-found pages none', () => {

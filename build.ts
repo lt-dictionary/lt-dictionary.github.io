@@ -16,7 +16,7 @@ import { linksOf, readReleases } from './app/releases';
 import { planPractice } from './app/site';
 import { categoryPath, type Classification, published } from './html/dictionary/categories';
 import { homeIndex } from './html/dictionary/home-index';
-import { readCases, readReleases as readDictionary, readSentences } from './html/dictionary/release';
+import { readCases, readConjugation, readReleases as readDictionary, readSentences } from './html/dictionary/release';
 import { planSite } from './html/dictionary/site';
 import { planPortal, rootPath } from './html/portal/site';
 import { type Asset, asset, buildCss, SITE_DIR } from './shared/assets';
@@ -91,13 +91,14 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, f
 	const { entries, classification } = readDictionary(dictionary, categories);
 	const sentences = readSentences(dictionary);
 	const cases = readCases(dictionary);
+	const conjugation = readConjugation(dictionary);
 	const topics = menuTopics(classification);
 
 	add(
 		'',
 		planPortal({
 			topics,
-			index: homeIndex({ entries, classification, sentences, cases }, DICTIONARY_DIR),
+			index: homeIndex({ entries, classification, sentences, cases, conjugation }, DICTIONARY_DIR),
 			css: codeOf(buildCss('portal.css', 'controls.scss', servedFaces(fonts, ''))),
 			notFoundCss: codeOf(buildCss('portal.css', 'controls.scss', servedFaces(fonts, rootPath(base)))),
 			script: codeOf(buildScript('html/portal/search.ts')),
@@ -117,6 +118,7 @@ export function planWholeSite({ dictionary, categories, releases: releasesDir, f
 			builderScript: sentences.length ? codeOf(builderScript(dictionary)) : undefined,
 			deckScript: codeOf(buildScript('html/dictionary/deck/script.ts')),
 			cases,
+			conjugation,
 			casesScript: codeOf(buildScript('html/dictionary/cases/tooltip.ts')),
 			examplesScript: codeOf(buildScript('html/dictionary/examples/script.ts', dictionary))
 		})

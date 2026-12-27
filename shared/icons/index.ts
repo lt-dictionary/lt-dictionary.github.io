@@ -1,6 +1,7 @@
 /** One export each, so that a script holds only the icons it names. */
 export { default as ADD } from './add.svg';
 export { default as ADD_SELECTED } from './add-selected.svg';
+export { default as ARROW_RIGHT } from './arrow-right.svg';
 export { default as CHECK_MARK } from './check-mark.svg';
 export { default as CLOSE } from './close.svg';
 export { default as DECK } from './deck.svg';

@@ -136,6 +136,29 @@ export const CASE_LABELS = {
 	more: 'Plačiau: linksnių lentelė'
 };
 
+/** The words of the conjugation page. */
+export const CONJUGATION_LABELS = {
+	title: 'Asmenavimas',
+	principalParts: 'Pagrindinės formos',
+	infinitive: 'Bendratis',
+	present: 'Esamasis laikas',
+	past: 'Būtasis kartinis laikas',
+	fromInfinitive: 'Formos iš bendraties',
+	tenses: {
+		pastFrequent: 'Būtasis dažninis laikas',
+		future: 'Būsimasis laikas',
+		conditional: 'Tariamoji nuosaka',
+		imperative: 'Liepiamoji nuosaka'
+	},
+	noForm: 'nėra',
+	becomes: 'virsta',
+	changes: 'Priebalsių pokyčiai',
+	changeColumn: 'Pokytis',
+	placeColumn: 'Kur',
+	exampleColumn: 'Pavyzdys',
+	places: { softening: 'prieš -iu, -iau', future: 'būsimasis laikas', imperative: 'liepiamoji nuosaka' }
+};
+
 /** The questions of a case as one line: the noun question, then the adjective questions (`ko? kokio? kokios?`). */
 export function caseQuestionLine(key: string): string {
 	if (key === 'vocative') return '';

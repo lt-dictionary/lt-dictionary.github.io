@@ -31,6 +31,7 @@ test.describe('with JavaScript turned off', () => {
 		const main = page.locator('main');
 		await expect(main.getByRole('link', { name: 'G', exact: true })).toHaveAttribute('href', 'zodynas/letters/g.html');
 		await expect(main.getByRole('link', { name: 'Linksniai', exact: true })).toHaveAttribute('href', 'zodynas/cases.html');
+		await expect(main.getByRole('link', { name: 'Asmenavimas', exact: true })).toHaveAttribute('href', 'zodynas/conjugation.html');
 		await expect(main.getByRole('link', { name: 'Spalvos', exact: true })).toHaveAttribute('href', 'zodynas/categories/topic/colors.html');
 		await expect(main.getByRole('link', { name: 'Sakinių pratybos', exact: true })).toHaveAttribute('href', 'practice/');
 		await expect(page.locator('footer')).toContainText('licencija MIT');

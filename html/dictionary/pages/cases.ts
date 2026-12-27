@@ -4,6 +4,7 @@ import { CASES_PAGE, type CaseNote } from '../case-links';
 import { abbreviated, CASE_LABELS, caseQuestionLine, heading } from '../labels';
 import { href, html, Html, join, page, SITE_NAME } from '../html';
 import { entryPath } from './entry';
+import { endings, tableBlock, withSharedColumns } from './reference-tables';
 
 type Gender = 'masculine' | 'feminine';
 type NumberKey = 'singular' | 'plural';
@@ -11,9 +12,6 @@ const NUMBERS: NumberKey[] = ['singular', 'plural'];
 
 /** A column of an endings table: its gender, its header, and its endings in each case and number. */
 type Column = { gender: Gender; head: Html; cell: (entry: CaseReferenceEntry, number: NumberKey) => string };
-
-/** Endings as the page shows them, each once: `-o`, two of them as `-o / -io`. */
-const endings = (list: string[]) => [...new Set(list)].map((ending) => `-${ending}`).join(' / ');
 
 /** A case's name as a heading: `Kilmininkas`. */
 export const caseName = (key: string) => heading(key);
@@ -23,21 +21,6 @@ const TABLE_IDS = { cases: 'cases', nouns: 'nouns', adjectives: 'adjectives', nu
 
 function exampleOf(path: string, word: CaseExample): Html {
 	return word.entry ? html`<a href="${href(path, entryPath(word.entry))}">${word.baseForm}</a>` : html`${word.baseForm}`;
-}
-
-/**
- * The columns that share another's column, by key: the soft variants of a declension or adjective
- * type (`ias` with `as`, `ius` with `us`, `ia` with `a`), and the -is declension of širdìs with the
- * -ė declension of gãtvė.
- */
-const SHARED_COLUMNS: Record<string, string> = { ias: 'as', ius: 'us', ia: 'a', ies: 'e' };
-
-/** Each column with the column that shares it, if any; a column that shares another's is not listed on its own. */
-function withSharedColumns<C extends { key: string }>(columns: C[]): [C, C | undefined][] {
-	const keys = new Set(columns.map((column) => column.key));
-	return columns
-		.filter((column) => !(column.key in SHARED_COLUMNS && keys.has(SHARED_COLUMNS[column.key])))
-		.map((column) => [column, columns.find((other) => SHARED_COLUMNS[other.key] === column.key)]);
 }
 
 function head(path: string, nominatives: string[], examples: CaseExample[]): Html {
@@ -76,16 +59,6 @@ function adjectiveColumns(path: string, reference: CaseReference): Column[] {
 
 /** The class a plural row's cells add, which gives them the stronger shade of their gender's tint. */
 const plural = (number: NumberKey) => (number === 'plural' ? ' plural' : '');
-
-/** A heading outside the scrolling box, not a caption: a caption would scroll out of view with the table. */
-function tableBlock(id: string, title: string, table: Html): Html {
-	return html`<h2 id="${id}">${title}</h2>
-<div class="table-scroll" role="region" aria-labelledby="${id}" tabindex="0">
-<table class="case-table ${id}" aria-labelledby="${id}">
-${table}</table>
-</div>
-`;
-}
 
 /**
  * The body of a table by case and number: two rows per case, its singular then its plural. The case's

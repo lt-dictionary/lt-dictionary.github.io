@@ -11,6 +11,7 @@ const index: DictionaryIndex = {
 	],
 	schemes: [{ id: 'topic', name: 'Temos', categories: [{ text: 'Spalvos', path: 'zodynas/categories/topic/colors.html', count: 17 }] }],
 	casesPath: 'zodynas/cases.html',
+	conjugationPath: 'zodynas/conjugation.html',
 	buildersPath: 'zodynas/sakiniai/index.html'
 };
 const parts = { css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'listSessions();', index };
@@ -75,9 +76,9 @@ describe('the sections of the home page', () => {
 		return home.slice(home.indexOf('<main>'));
 	};
 
-	test('stand in the order letters, Linksniai, Pratybos, Temos, credit of the data', () => {
+	test('stand in the order letters, Linksniai, Asmenavimas, Pratybos, Temos, credit of the data', () => {
 		const main = mainOf(withAddress);
-		const places = ['class="letters alphabet"', '>Linksniai</a>', '<h2>Pratybos</h2>', '<h2 id="topic">Temos</h2>', '<footer'].map((part) => main.indexOf(part));
+		const places = ['class="letters alphabet"', '>Linksniai</a>', '>Asmenavimas</a>', '<h2>Pratybos</h2>', '<h2 id="topic">Temos</h2>', '<footer'].map((part) => main.indexOf(part));
 		expect(places).not.toContain(-1);
 		expect(places).toEqual([...places].sort((a, b) => a - b));
 	});
@@ -88,16 +89,16 @@ describe('the sections of the home page', () => {
 
 	test('Pratybos links the sentence exercises, the decks and the sentence builder', () => {
 		const links = [...mainOf(withAddress).matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`);
-		expect(links).toEqual(expect.arrayContaining(['Linksniai→zodynas/cases.html', 'Sakinių pratybos→practice/', 'Kaladės→practice/#/decks', 'Sakinių konstruktorius→zodynas/sakiniai/index.html']));
+		expect(links).toEqual(expect.arrayContaining(['Linksniai→zodynas/cases.html', 'Asmenavimas→zodynas/conjugation.html', 'Sakinių pratybos→practice/', 'Kaladės→practice/#/decks', 'Sakinių konstruktorius→zodynas/sakiniai/index.html']));
 	});
 
 	test('a topic shows its number of words', () => {
 		expect(mainOf(withAddress)).toContain('<a href="zodynas/categories/topic/colors.html">Spalvos</a> <span class="note">17</span>');
 	});
 
-	test('a release without a case reference, sentence files and topics leaves their links and headings out', () => {
+	test('a release without a case and a conjugation reference, sentence files and topics leaves their links and headings out', () => {
 		const main = mainOf(planPortal({ ...parts, index: { letters: index.letters, schemes: [] } }));
-		for (const absent of ['Linksniai', 'Sakinių konstruktorius', 'Temos']) expect(main).not.toContain(absent);
+		for (const absent of ['Linksniai', 'Asmenavimas', 'Sakinių konstruktorius', 'Temos']) expect(main).not.toContain(absent);
 		expect(main).toContain('Kaladės');
 	});
 });

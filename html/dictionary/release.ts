@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 import { classify, type Classification } from './categories';
-import type { CaseReference, Display, Entry, ReleaseCategory, ReleaseEntry, ReleaseScheme, SentenceFile } from './data';
+import type { CaseReference, ConjugationReference, Display, Entry, ReleaseCategory, ReleaseEntry, ReleaseScheme, SentenceFile } from './data';
 
 function jsonFiles(dir: string, prefix = ''): string[] {
 	return readdirSync(join(dir, prefix))
@@ -88,19 +88,22 @@ export function readSentences(dir: string): SentenceFile[] {
 	return files;
 }
 
-/** The case reference of the dictionary release, validated against the release's own schema. */
-export function readCases(dir: string): CaseReference {
-	const file = join(dir, 'grammar/cases.json');
-	const schema = join(dir, 'schema/cases.schema.json');
-	if (!existsSync(file) || !existsSync(schema)) throw new Error(`The dictionary release at ${dir} has no case reference: it needs grammar/cases.json and schema/cases.schema.json`);
+/** A file of the release's grammar/, validated against the release's own schema. */
+function readReference(dir: string, name: string, what: string): unknown {
+	const file = join(dir, `grammar/${name}.json`);
+	const schema = join(dir, `schema/${name}.schema.json`);
+	if (!existsSync(file) || !existsSync(schema)) throw new Error(`The dictionary release at ${dir} has no ${what}: it needs grammar/${name}.json and schema/${name}.schema.json`);
 	const validate = new Ajv2020({ strict: true, allErrors: true }).compile(readJson(schema) as object);
 	const json = readJson(file);
 	if (!validate(json)) {
-		const problems = (validate.errors ?? []).map((error) => `  grammar/cases.json${error.instancePath} ${error.message}`);
-		throw new Error(`The dictionary release at ${dir} has a case reference the website cannot read:\n${problems.join('\n')}`);
+		const problems = (validate.errors ?? []).map((error) => `  grammar/${name}.json${error.instancePath} ${error.message}`);
+		throw new Error(`The dictionary release at ${dir} has a ${what} the website cannot read:\n${problems.join('\n')}`);
 	}
-	return json as CaseReference;
+	return json;
 }
+
+export const readCases = (dir: string) => readReference(dir, 'cases', 'case reference') as CaseReference;
+export const readConjugation = (dir: string) => readReference(dir, 'conjugation', 'conjugation reference') as ConjugationReference;
 
 /** Both releases: the entries, and the classification whose membership and order come from the entries. */
 export function readReleases(dictionaryDir: string, categoriesDir: string): { entries: Entry[]; classification: Classification } {

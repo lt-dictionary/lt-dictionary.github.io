@@ -39,15 +39,19 @@ const HOME_HEADING = 'Lietuvių kalbos žodynas ir pratybos';
 const item = (path: string, text: string, after = '') => `<li><a href="${escape(path)}">${escape(text)}</a>${after}</li>`;
 
 /** The letters, the case page, the ways to practise and the topics: every way into the site below the search. */
-function indexSections({ letters, schemes, casesPath, buildersPath }: DictionaryIndex): string {
+function indexSections({ letters, schemes, casesPath, conjugationPath, buildersPath }: DictionaryIndex): string {
 	const practice = [
 		item(PRACTICE_PATH, MENU_LABELS.sentences),
 		item(DECKS_PATH, MENU_LABELS.decks),
 		...(buildersPath ? [item(href(buildersPath), 'Sakinių konstruktorius', ': sudarykite sakinį su veiksmažodžiu ir įrašykite praleistą žodį.')] : [])
 	];
+	const grammar = [
+		...(casesPath ? [`<a href="${escape(href(casesPath))}">${MENU_LABELS.cases}</a>`] : []),
+		...(conjugationPath ? [`<a href="${escape(href(conjugationPath))}">${MENU_LABELS.conjugation}</a>`] : [])
+	];
 	return [
 		`<ul class="letters alphabet" aria-label="Žodžiai pagal pirmąją raidę">${letters.map(({ text, path }) => item(href(path), text)).join('')}</ul>`,
-		...(casesPath ? [`<p><a href="${escape(href(casesPath))}">${MENU_LABELS.cases}</a></p>`] : []),
+		...(grammar.length ? [`<p>${grammar.join(' · ')}</p>`] : []),
 		`<h2>${MENU_LABELS.practice}</h2>\n<ul class="link-list">${practice.join('')}</ul>`,
 		...schemes.map(
 			({ id, name, categories }) =>
