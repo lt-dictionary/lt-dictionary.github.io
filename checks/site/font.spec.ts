@@ -55,7 +55,7 @@ test('letters with a mark of their own under the stress mark, and Russian, come 
 
 test('a page fetches each Latin file once, and the Cyrillic one only for Russian text', async ({ page }) => {
 	const requests = fontRequests(page);
-	await open(page, 'zodynas/noun/gatve.html');
+	await open(page, 'zodynas/noun/abadas.html');
 	expect([...requests].sort()).toEqual(LATIN);
 	requests.length = 0;
 	await open(page, 'zodynas/adjective/aiskus.html');

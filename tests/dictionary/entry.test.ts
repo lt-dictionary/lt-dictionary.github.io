@@ -181,8 +181,8 @@ describe('translations and senses', () => {
 		expect(page).not.toContain('<h2>Reikšmės</h2>');
 	});
 
-	test('stotìs, whose release entry has no translations, has no translation block and no empty heading for one', () => {
-		const page = pageOf('noun/stotis.html');
+	test('abãdas, whose release entry has no translations, has no translation block and no empty heading for one', () => {
+		const page = pageOf('noun/abadas.html');
 		expect(page).not.toContain('<h2>Vertimai</h2>');
 		expect(page).not.toContain('class="translations"');
 	});
@@ -383,11 +383,18 @@ describe('usage sections', () => {
 		expect(place).toMatch(/^Vieta <span class="note">\(kur\?\)<\/span>: <a href="\.\.\/noun\/vilnius\.html"><span class="stressed">Vìlniuje<\/span><span class="plain"> Vilniuje<\/span><\/a>, /);
 	});
 
-	test('the page of sėdė́ti asks ant ko? and leaves griñdų, which has no page, without a link', () => {
+	test('the page of sėdė́ti asks ant ko?, and links griñdų only when grindys has a page', () => {
+		const ant = both('añt', 'ant');
+		const table = `${ant} <a href="../noun/stalas.html">${both('stãlo', 'stalo')}</a>`;
+		const floor = both('griñdų', 'grindų');
 		const [place] = slotsOf('verb/sedeti.html');
 		expect(place).toMatch(/^Vieta <span class="note">\(ant ko\?\)<\/span>: <span class="stressed">añt<\/span><span class="plain"> ant<\/span> <a /);
-		const ant = both('añt', 'ant');
-		expect(place.endsWith(`${ant} <a href="../noun/stalas.html">${both('stãlo', 'stalo')}</a>, ${ant} ${both('griñdų', 'grindų')}`)).toBe(true);
+		expect(place.endsWith(`${table}, ${ant} <a href="../noun/grindys.html">${floor}</a>`)).toBe(true);
+
+		const sedeti = structuredClone(realEntries().find((entry) => entry.key === 'verb/sedeti')!);
+		delete sedeti.display.frame[0].fillers.at(-1)!.entry;
+		const page = planSite([sedeti], { css }).get('verb/sedeti.html')!;
+		expect(page).toContain(`${table}, ${ant} ${floor}</li>`);
 	});
 
 	test('the way of eĩti is labelled Kelias', () => {
