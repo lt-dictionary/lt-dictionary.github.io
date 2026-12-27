@@ -1,6 +1,7 @@
 import type { DictionaryIndex } from '../../shared/dictionary-index';
 import { inlineScript } from '../../shared/inline-script';
 import { MENU_LABELS, type MenuTopic } from '../../shared/menu';
+import { SEARCH_PLACE_SCRIPT } from '../../shared/search-place';
 import { absolute, escape, href, page, SITE_NAME } from './html';
 
 /** Where the dictionary website is published, relative to the portal. */
@@ -27,19 +28,12 @@ export const FORWARDED_FOLDERS = ['adjective', 'categories', 'letters', 'noun', 
  */
 export type PortalOptions = { css: string; notFoundCss: string; script: string; sessionsScript: string; index: DictionaryIndex; baseUrl?: string; topics?: MenuTopic[] };
 
-/**
- * Keeps the search field's room from the first paint, so that the letters below it do not move when
- * search.js fills it. A classic script in ECMAScript 5; in a browser without module scripts, where
- * search.js does not run, it does nothing and the page has no empty place.
- */
-export const SEARCH_PLACE_SCRIPT = `if('noModule'in HTMLScriptElement.prototype)document.documentElement.setAttribute('data-search','')`;
-
 const HOME_HEADING = 'Lietuvių kalbos žodynas ir pratybos';
 
 const item = (path: string, text: string, after = '') => `<li><a href="${escape(path)}">${escape(text)}</a>${after}</li>`;
 
 /** The letters, the case page, the ways to practise and the topics: every way into the site below the search. */
-function indexSections({ letters, schemes, casesPath, conjugationPath, buildersPath }: DictionaryIndex): string {
+function indexSections({ letters, schemes, casesPath, conjugationPath, diminutivesPath, buildersPath }: DictionaryIndex): string {
 	const practice = [
 		item(PRACTICE_PATH, MENU_LABELS.sentences),
 		item(DECKS_PATH, MENU_LABELS.decks),
@@ -47,7 +41,8 @@ function indexSections({ letters, schemes, casesPath, conjugationPath, buildersP
 	];
 	const grammar = [
 		...(casesPath ? [`<a href="${escape(href(casesPath))}">${MENU_LABELS.cases}</a>`] : []),
-		...(conjugationPath ? [`<a href="${escape(href(conjugationPath))}">${MENU_LABELS.conjugation}</a>`] : [])
+		...(conjugationPath ? [`<a href="${escape(href(conjugationPath))}">${MENU_LABELS.conjugation}</a>`] : []),
+		...(diminutivesPath ? [`<a href="${escape(href(diminutivesPath))}">${MENU_LABELS.diminutives}</a>`] : [])
 	];
 	return [
 		`<ul class="letters alphabet" aria-label="Žodžiai pagal pirmąją raidę">${letters.map(({ text, path }) => item(href(path), text)).join('')}</ul>`,

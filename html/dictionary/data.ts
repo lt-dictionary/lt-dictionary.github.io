@@ -124,3 +124,25 @@ export type ConjugationReference = {
 	infinitive: { example: ExampleVerb; tenses: InfinitiveTense[] };
 	changes: ConsonantChange[];
 };
+
+/** `young`: the word names the young of its base's animal. */
+export type DiminutiveWord = { text: string; entry?: string; young?: true };
+export type NounGender = 'masculine' | 'feminine';
+/** The stressed ending of every cell, by cell path (`declension.singular.genitive`), for one nominative ending. */
+export type DiminutiveDeclension = { ending: string; gender: NounGender; cells: Record<string, string> };
+/** The release's grammar/diminutives.json. */
+export type DiminutiveReference = {
+	suffixes: {
+		suffix: string;
+		endings: Partial<Record<NounGender, string>>;
+		stem: 'oneSyllable' | 'longer' | 'any';
+		softens: boolean;
+		accentClass: string;
+		examples: { base: DiminutiveWord; diminutive: DiminutiveWord }[];
+	}[];
+	declensions: DiminutiveDeclension[];
+	nouns: { text: string; entry?: string; gender: NounGender; diminutives: (DiminutiveWord & { suffix: string })[] }[];
+};
+/** The release's grammar/formed-diminutives.json: by entry key and suffix, the words the rules form that the reference does not hold. */
+export type FormedDiminutives = Record<string, Record<string, string>>;
+export type Diminutives = { reference: DiminutiveReference; formed: FormedDiminutives };

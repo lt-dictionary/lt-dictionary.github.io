@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { forwardingScript, planPortal, SEARCH_PLACE_SCRIPT } from '../../html/portal/site';
+import { forwardingScript, planPortal } from '../../html/portal/site';
+import { SEARCH_PLACE_SCRIPT } from '../../shared/search-place';
 import type { DictionaryIndex } from '../../shared/dictionary-index';
 
 const BASE = 'https://lt-dictionary.github.io/';
@@ -12,6 +13,7 @@ const index: DictionaryIndex = {
 	schemes: [{ id: 'topic', name: 'Temos', categories: [{ text: 'Spalvos', path: 'zodynas/categories/topic/colors.html', count: 17 }] }],
 	casesPath: 'zodynas/cases.html',
 	conjugationPath: 'zodynas/conjugation.html',
+	diminutivesPath: 'zodynas/diminutives.html',
 	buildersPath: 'zodynas/sakiniai/index.html'
 };
 const parts = { css: 'body{margin:0}', notFoundCss: 'body{margin:0}', script: 'export{};', sessionsScript: 'listSessions();', index };
@@ -89,16 +91,16 @@ describe('the sections of the home page', () => {
 
 	test('Pratybos links the sentence exercises, the decks and the sentence builder', () => {
 		const links = [...mainOf(withAddress).matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[2]}→${m[1]}`);
-		expect(links).toEqual(expect.arrayContaining(['Linksniai→zodynas/cases.html', 'Asmenavimas→zodynas/conjugation.html', 'Sakinių pratybos→practice/', 'Kaladės→practice/#/decks', 'Sakinių konstruktorius→zodynas/sakiniai/index.html']));
+		expect(links).toEqual(expect.arrayContaining(['Linksniai→zodynas/cases.html', 'Asmenavimas→zodynas/conjugation.html', 'Mažybiniai žodžiai→zodynas/diminutives.html', 'Sakinių pratybos→practice/', 'Kaladės→practice/#/decks', 'Sakinių konstruktorius→zodynas/sakiniai/index.html']));
 	});
 
 	test('a topic shows its number of words', () => {
 		expect(mainOf(withAddress)).toContain('<a href="zodynas/categories/topic/colors.html">Spalvos</a> <span class="note">17</span>');
 	});
 
-	test('a release without a case and a conjugation reference, sentence files and topics leaves their links and headings out', () => {
+	test('a release without a case and a conjugation reference, diminutives, sentence files and topics leaves their links and headings out', () => {
 		const main = mainOf(planPortal({ ...parts, index: { letters: index.letters, schemes: [] } }));
-		for (const absent of ['Linksniai', 'Asmenavimas', 'Sakinių konstruktorius', 'Temos']) expect(main).not.toContain(absent);
+		for (const absent of ['Linksniai', 'Asmenavimas', 'Mažybiniai žodžiai', 'Sakinių konstruktorius', 'Temos']) expect(main).not.toContain(absent);
 		expect(main).toContain('Kaladės');
 	});
 });

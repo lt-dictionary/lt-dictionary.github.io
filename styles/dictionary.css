@@ -10,6 +10,9 @@
 @import 'components/section-heading.css';
 @import 'components/letters.css';
 @import 'components/link-list.css';
+@import 'components/suggestions.css';
+@import 'components/search-field.css';
+@import 'components/search-place.css';
 @import 'layout.css';
 @import 'menu.css';
 
@@ -352,6 +355,64 @@ thead th.feminine.plural {
 /* The arrow of a consonant change stands between two texts, with a space on each side. */
 .case-table .icon {
 	margin-right: 0;
+}
+
+/* Words wrap here and only the endings and the examples do not: the table then fits the page's column. */
+.case-table.suffixes td:nth-child(2) {
+	white-space: normal;
+}
+
+/* The endings of a column, which would break after a hyphen. */
+.case-table:is(.masculine-nouns, .feminine-nouns) thead th {
+	white-space: nowrap;
+}
+
+.generator {
+	display: none;
+}
+
+:root[data-search] .generator {
+	display: block;
+}
+
+/* The result reads as the noun, then groups of words: --group-gap parts the groups, --line-gap a heading
+   from its words, and what a word opens from the word and from the next one. */
+.generator {
+	--group-gap: 1rem;
+	--line-gap: 0.25rem;
+}
+
+.generator .search {
+	margin: var(--group-gap) 0;
+}
+
+.generator h3 {
+	font-size: 1.25rem;
+	margin: var(--group-gap) 0 0;
+}
+
+.generator h4 {
+	margin: var(--group-gap) 0 var(--line-gap);
+}
+
+.generator h4 + p {
+	margin: 0 0 var(--line-gap);
+}
+
+.generated-words {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.generated-words summary {
+	padding: var(--line-gap) 0;
+	cursor: pointer;
+}
+
+/* Under the word, past the triangle that opens it. */
+.generated-words details > :not(summary) {
+	margin: var(--line-gap) 0 calc(2 * var(--line-gap)) 1rem;
 }
 
 .case-table .example {

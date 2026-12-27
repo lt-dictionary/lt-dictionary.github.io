@@ -19,7 +19,12 @@ type SearchFieldOptions = {
 	onClose?: () => void;
 };
 
-export type SearchField = { element: HTMLElement; focus(): void };
+export type SearchField = {
+	element: HTMLElement;
+	focus(): void;
+	/** For a page that keeps the field after a choice: puts its text in the field and closes the list. */
+	setChoice(text: string): void;
+};
 
 /**
  * A combobox: the input keeps the focus, and the arrow keys and the mouse move one highlight through
@@ -152,6 +157,15 @@ export function searchField({ id, label, crossLabel, messages, load, accept, cho
 		input.focus();
 	};
 
+	const setChoice = (text: string) => {
+		// A search still under way must not open the list again.
+		request++;
+		input.value = text;
+		cross.hidden = !onClose && !text;
+		suggestAll([]);
+		say('', false);
+	};
+
 	input.addEventListener('focus', () => {
 		load().catch(() => say(messages.unavailable, true));
 	});
@@ -198,5 +212,5 @@ export function searchField({ id, label, crossLabel, messages, load, accept, cho
 		if (index >= 0 && index !== active) highlight(index);
 	});
 
-	return { element, focus: () => input.focus() };
+	return { element, focus: () => input.focus(), setChoice };
 }

@@ -1,5 +1,10 @@
-/** What the tables of the case page and of the conjugation page have in common. */
-import { html, type Html } from '../html';
+/** What the tables of the reference pages, such as the case page and the conjugation page, have in common. */
+import { ARROW_RIGHT } from '../../../shared/icons';
+import { iconHtml } from '../../../shared/icons/render';
+import { html, Html } from '../html';
+
+/** An arrow between two texts. A picture, since the site's font has no arrow; a screen reader reads `virsta`. */
+export const ARROW = html` ${new Html(iconHtml(ARROW_RIGHT))}<span class="visually-hidden">virsta</span> `;
 
 /** Endings as the page shows them, each once: `-o`, two of them as `-o / -io`. */
 export const endings = (list: string[]) => [...new Set(list)].map((ending) => `-${ending}`).join(' / ');

@@ -8,6 +8,8 @@ export type DictionaryIndex = {
 	casesPath?: string;
 	/** Absent when the release has no conjugation reference. */
 	conjugationPath?: string;
+	/** Absent when the release has no diminutives. */
+	diminutivesPath?: string;
 	/** Absent when the release has no sentence files. */
 	buildersPath?: string;
 };

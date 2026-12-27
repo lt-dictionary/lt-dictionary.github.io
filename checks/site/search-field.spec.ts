@@ -161,3 +161,18 @@ test('at 320 CSS pixels the page with open suggestions does not scroll sideways'
 	await type(page, 's');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test('on a page that keeps the field, a choice puts its word there and closes the list, and nothing opens it until the text changes', async ({ page }) => {
+	await page.goto('zodynas/diminutives.html');
+	await type(page, 'katin');
+	await page.getByRole('option').first().click();
+	await expect(input(page)).toHaveValue('kãtinas');
+	await expect(input(page)).toBeFocused();
+	await expect(input(page)).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('.search-status')).toHaveText('');
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('listbox')).toBeHidden();
+	await page.keyboard.press('Backspace');
+	await expect(page.getByRole('listbox')).toBeVisible();
+	await expect(cross(page)).toBeVisible();
+});

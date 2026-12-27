@@ -35,9 +35,10 @@ for (const path of PAGES) {
 			expect(byText.get('Spalvos')).toBe('/zodynas/categories/topic/colors.html');
 			expect(byText.get('Linksniai')).toBe('/zodynas/cases.html');
 			expect(byText.get('Asmenavimas')).toBe('/zodynas/conjugation.html');
+			expect(byText.get('Mažybiniai žodžiai')).toBe('/zodynas/diminutives.html');
 			expect(byText.get('Sakinių pratybos')).toBe('/practice/');
 			expect(byText.get('Kaladės')).toBe('/practice/#/decks');
-			expect(links.length).toBe(5 + 20);
+			expect(links.length).toBe(6 + 20);
 			for (const link of links) expect((await request.get(link.url)).status(), link.url).toBe(200);
 		});
 

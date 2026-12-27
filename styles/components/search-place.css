@@ -1,0 +1,29 @@
+/* The place of a page's own search field: shown, at the height of the field, only where the script that
+   fills it runs (SEARCH_PLACE_SCRIPT). */
+.search {
+	--search-size: 1.25rem;
+	--search-padding: 0.5rem;
+	--search-border: 1px;
+	display: none;
+	min-height: calc(1.5 * var(--search-size) + 2 * (var(--search-padding) + var(--search-border)));
+	margin: 1.5rem 0 1rem;
+}
+
+:root[data-search] .search {
+	display: block;
+}
+
+.search .search-field {
+	--field-padding: var(--search-padding);
+	border-width: var(--search-border);
+	font-size: var(--search-size);
+}
+
+.suggestions .word {
+	font-size: 1.125rem;
+}
+
+/* In the flow, unlike the suggestions: a message may send the reader to what stands below it. */
+.search-status:not(.visually-hidden) {
+	margin-top: var(--under-frame);
+}

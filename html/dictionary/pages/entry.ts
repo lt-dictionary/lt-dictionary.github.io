@@ -6,6 +6,7 @@ import { EXAMPLES_ID, type ExampleData } from '../examples/data';
 import { type Crumb, href, html, Html, join, page, scriptJson } from '../html';
 import { bothSpellings, spelled, spelledForms } from '../spelled';
 import { DECK_LABELS } from '../deck/labels';
+import { type CaseLink, cellKey, paradigmTable } from './paradigm-table';
 import { FEMININE, MASCULINE } from '../../../shared/icons';
 import { iconHtml } from '../../../shared/icons/render';
 import { withoutStress } from '../../../shared/spelling';
@@ -38,9 +39,6 @@ export type EntryPage = {
 
 /** `phrases`: by case, a phrase with a gap. `builderOf`: the site path of a verb's builder page, when it has one. */
 export type FormExamples = { phrases: Record<string, string>; builderOf: (verb: string) => string | undefined };
-
-/** A case name as a link to its row of the case page, or as it is when the site has no case page. */
-type CaseLink = (key: string, text: Html | string) => Html;
 
 /** The files of the deck script and the example script at the website's root, and the practice app beside the website with the route of its deck list. */
 export const DECK_SCRIPT = 'decks.js';
@@ -241,32 +239,6 @@ function tableTitle(table: Table): Html {
 	return table.titleText ? html`${title}<span class="title-word">: ${spelledForms(table.titleText)}</span>` : html`${title}`;
 }
 
-/** A row's header: a person's pronoun and its note, a case's short name with the full name as its title, or the label. */
-function rowHeader(key: string, caseLink: CaseLink): Html {
-	const { text, pronoun } = label(key);
-	if (pronoun) return html`${pronoun} <span class="note">${text}</span>`;
-	return caseLink(key, abbreviated(key));
-}
-
-/**
- * The gender of a table's column, which tints its cells: the column's own (`feminine.plural`), or for
- * a column without one the noun's (`singular` of gãtvė is feminine).
- */
-function genderOf(column: string, nounGender: string | undefined): string | undefined {
-	const own = column.split('.')[0];
-	return own === 'masculine' || own === 'feminine' ? own : nounGender;
-}
-
-/** The tint of a column's cells: its gender, and `plural` for a plural column, which takes the gender's stronger shade. */
-function tintClass(column: string, nounGender: string | undefined): Html | '' {
-	const gender = genderOf(column, nounGender);
-	if (!gender) return '';
-	return column.split('.').includes('plural') ? html` class="${gender} plural"` : html` class="${gender}"`;
-}
-
-/** The key of a paradigm cell, the same for an entry's every release: `declension.plural.genitive`. */
-export const cellKey = (table: Table, column: string, row: string) => `${table.title}.${column}.${row}`;
-
 /**
  * The section is marked with the entry and its cells with their keys, which the deck script and the
  * practice app read. They split a cell into forms at `, `, as the release joins them.
@@ -304,19 +276,15 @@ function tablesSection(tables: Table[], { entry, base, gender }: { entry: string
 		tables.map(
 			(table, index) => html`<h3 id="${id(index)}">${tableTitle(table)}</h3>
 <div class="table-scroll" role="region" aria-labelledby="${headingId} ${id(index)}" tabindex="0">
-<table class="paradigm-table" aria-labelledby="${id(index)}">
-<thead><tr><td></td>${table.columns.map((column) => html`<th scope="col"${tintClass(column, gender)}>${abbreviated(column)}</th>`)}</tr></thead>
-<tbody>
-${table.rows.map(
-	(row) => html`<tr><th scope="row">${rowHeader(row, caseLink)}</th>${table.columns.map((column) => {
+${paradigmTable(table, {
+	labelledBy: id(index),
+	gender,
+	caseLink,
+	content: (column, row) => {
 		const form = table.cells[column]?.[row];
-		const tint = tintClass(column, gender);
-		if (!form) return html`<td${tint}></td>`;
-		return html`<td data-cell="${cellKey(table, column, row)}"${tint}>${spelledForms(form)}</td>`;
-	})}</tr>
-`
-)}</tbody>
-</table>
+		return form ? spelledForms(form) : undefined;
+	}
+})}
 </div>
 `
 		),

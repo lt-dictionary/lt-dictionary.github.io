@@ -151,12 +151,26 @@ export const CONJUGATION_LABELS = {
 		imperative: 'Liepiamoji nuosaka'
 	},
 	noForm: 'nėra',
-	becomes: 'virsta',
 	changes: 'Priebalsių pokyčiai',
 	changeColumn: 'Pokytis',
 	placeColumn: 'Kur',
 	exampleColumn: 'Pavyzdys',
 	places: { softening: 'prieš -iu, -iau', future: 'būsimasis laikas', imperative: 'liepiamoji nuosaka' }
+};
+
+/** The words of the diminutives page's tables; the generator's own are in diminutives/labels.ts. */
+export const DIMINUTIVE_LABELS = {
+	title: 'Mažybiniai žodžiai',
+	suffixes: 'Priesagos',
+	masculine: 'Vyriškosios giminės žodžiai',
+	feminine: 'Moteriškosios giminės žodžiai',
+	suffixColumn: 'Priesaga',
+	stemColumn: 'Kamienas',
+	consonantColumn: 'Priebalsiai',
+	accentClassColumn: 'Kirčiuotė',
+	examplesColumn: 'Pavyzdžiai',
+	nounColumn: 'Daiktavardis',
+	stems: { oneSyllable: 'vieno skiemens', longer: 'dviejų ar daugiau skiemenų', any: 'bet koks' }
 };
 
 /** The questions of a case as one line: the noun question, then the adjective questions (`ko? kokio? kokios?`). */

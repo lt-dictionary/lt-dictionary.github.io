@@ -43,10 +43,15 @@ describe('inline scripts', () => {
 	});
 });
 
-describe('search index budget', () => {
+describe('budgets of the files a field fetches', () => {
 	test('fails an incompressible index over 150 KB with gzip, naming the file and its size', () => {
 		const dir = site({ 'zodynas/paieska.json': incompressible(151 * 1024) });
 		expect(overBudget(dir)).toEqual([expect.stringMatching(/^zodynas\/paieska\.json: 1\d\d\.\d KB with gzip, over 150\.0 KB$/)]);
+	});
+
+	test('fails the data of the diminutives generator over 100 KB with gzip, naming the size and the budget', () => {
+		const dir = site({ 'zodynas/diminutives.json': incompressible(105 * 1024) });
+		expect(overBudget(dir)).toEqual([expect.stringMatching(/^zodynas\/diminutives\.json: 1\d\d\.\d KB with gzip, over 100\.0 KB$/)]);
 	});
 
 	test('does not weigh pages, stylesheets or scripts: a heavy page passes', () => {

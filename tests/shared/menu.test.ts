@@ -22,6 +22,7 @@ describe('the menu bar', () => {
 			...TOPICS.map((topic) => topic.path),
 			'zodynas/cases.html',
 			'zodynas/conjugation.html',
+			'zodynas/diminutives.html',
 			'practice/',
 			'practice/#/decks'
 		]);
@@ -35,12 +36,12 @@ describe('the menu bar', () => {
 		for (const href of hrefs(menu('/', TOPICS))) expect(href.startsWith('/'), href).toBe(true);
 	});
 
-	test('lists Žodynas with the topics directly in it, Gramatika with Linksniai and Asmenavimas, and Pratybos with Sakinių pratybos and Kaladės', () => {
+	test('lists Žodynas with the topics directly in it, Gramatika with Linksniai, Asmenavimas and Mažybiniai žodžiai, and Pratybos with Sakinių pratybos and Kaladės', () => {
 		const html = menu('', TOPICS);
 		const summaries = [...html.matchAll(/<summary[^>]*>(.*?)<\/summary>/g)].map((m) => m[1].replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ''));
 		expect(summaries).toEqual(['Meniu', 'Žodynas', 'Gramatika', 'Pratybos', '']);
 		expect(html).toContain('<summary>Žodynas</summary><ul><li><a href="zodynas/categories/topic/t0.html">Spalvos</a></li>');
-		expect(html).toContain('<a href="zodynas/cases.html">Linksniai</a></li><li><a href="zodynas/conjugation.html">Asmenavimas</a>');
+		expect(html).toContain('<a href="zodynas/cases.html">Linksniai</a></li><li><a href="zodynas/conjugation.html">Asmenavimas</a></li><li><a href="zodynas/diminutives.html">Mažybiniai žodžiai</a>');
 		expect(html).toContain('<a href="practice/">Sakinių pratybos</a></li><li><a href="practice/#/decks">Kaladės</a>');
 	});
 

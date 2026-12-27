@@ -1,5 +1,5 @@
 import { menu, type MenuTopic } from '../../shared/menu';
-import type { CaseReference, ConjugationReference, Entry, SentenceFile } from './data';
+import type { CaseReference, ConjugationReference, Diminutives, Entry, SentenceFile } from './data';
 
 import { beginning, compareEntries, compareText, firstLetter } from './alphabet';
 import { categoryPath, type Classification, NO_CLASSIFICATION, published } from './categories';
@@ -10,6 +10,8 @@ import { CASES_PAGE, CASES_SCRIPT } from './case-links';
 import { caseNotes, casesPage } from './pages/cases';
 import { categoryPage } from './pages/categories';
 import { CONJUGATION_PAGE, conjugationPage } from './pages/conjugation';
+import { GENERATOR_DATA } from './diminutives/data';
+import { DIMINUTIVES_PAGE, DIMINUTIVES_SCRIPT, diminutivesPage, generatorData } from './pages/diminutives';
 import { type CategoryLine, DECK_SCRIPT, entryPage, entryPath, EXAMPLES_SCRIPT } from './pages/entry';
 import { beginningPage, beginningPath, type Letter, LETTER_LIMIT, letterPage, letterPath, upper } from './pages/letters';
 import { SEARCH_INDEX_PATH, searchIndex } from './search-index';
@@ -59,6 +61,10 @@ export type SiteOptions = {
 	cases?: CaseReference;
 	/** The release's conjugation reference; given, the site has the conjugation page. */
 	conjugation?: ConjugationReference;
+	/** The release's diminutives; given, the site has the diminutives page. */
+	diminutives?: Diminutives;
+	/** The diminutives page's generator; left out, the page has its tables only. */
+	diminutivesScript?: string;
 	/** The topics the site's menu lists under Žodynas, their paths relative to the site's root. */
 	topics?: MenuTopic[];
 	/** The case links' tooltip script, one file the entry pages with described cases load. */
@@ -70,7 +76,7 @@ export type SiteOptions = {
 /** Every file of the site, path to content. */
 export function planSite(
 	entries: Entry[],
-	{ css, baseUrl, letterLimit, sitemapLimit, classification = NO_CLASSIFICATION, sentences = [], builderScript, deckScript, cases, conjugation, casesScript, examplesScript, topics = [] }: SiteOptions
+	{ css, baseUrl, letterLimit, sitemapLimit, classification = NO_CLASSIFICATION, sentences = [], builderScript, deckScript, cases, conjugation, diminutives, diminutivesScript, casesScript, examplesScript, topics = [] }: SiteOptions
 ): Map<string, string> {
 	const missing = missingLabels(entries);
 	if (missing.length) throw new Error(`No English text for these label keys: ${missing.join(', ')}`);
@@ -103,6 +109,11 @@ export function planSite(
 	const notes = cases ? caseNotes(cases) : undefined;
 	if (cases) files.set(CASES_PAGE, casesPage(cases, baseUrl));
 	if (conjugation) files.set(CONJUGATION_PAGE, conjugationPage(conjugation, baseUrl));
+	if (diminutives) files.set(DIMINUTIVES_PAGE, diminutivesPage(diminutives.reference, { generator: diminutivesScript !== undefined, baseUrl }));
+	if (diminutives && diminutivesScript !== undefined) {
+		files.set(DIMINUTIVES_SCRIPT, diminutivesScript);
+		files.set(GENERATOR_DATA, `${JSON.stringify(generatorData(diminutives))}\n`);
+	}
 	if (cases && casesScript !== undefined) files.set(CASES_SCRIPT, casesScript);
 	if (cases && examplesScript !== undefined) files.set(EXAMPLES_SCRIPT, examplesScript);
 	const examples = cases && examplesScript !== undefined ? { phrases: Object.fromEntries(cases.cases.map((entry) => [entry.case, entry.phrase])), builderOf: (verb: string) => builderOf.get(verb) } : undefined;

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 import { classify, type Classification } from './categories';
-import type { CaseReference, ConjugationReference, Display, Entry, ReleaseCategory, ReleaseEntry, ReleaseScheme, SentenceFile } from './data';
+import type { CaseReference, ConjugationReference, Diminutives, Display, Entry, ReleaseCategory, ReleaseEntry, ReleaseScheme, SentenceFile } from './data';
 
 function jsonFiles(dir: string, prefix = ''): string[] {
 	return readdirSync(join(dir, prefix))
@@ -104,6 +104,7 @@ function readReference(dir: string, name: string, what: string): unknown {
 
 export const readCases = (dir: string) => readReference(dir, 'cases', 'case reference') as CaseReference;
 export const readConjugation = (dir: string) => readReference(dir, 'conjugation', 'conjugation reference') as ConjugationReference;
+export const readDiminutives = (dir: string) => ({ reference: readReference(dir, 'diminutives', 'list of diminutives'), formed: readReference(dir, 'formed-diminutives', 'list of formed diminutives') }) as Diminutives;
 
 /** Both releases: the entries, and the classification whose membership and order come from the entries. */
 export function readReleases(dictionaryDir: string, categoriesDir: string): { entries: Entry[]; classification: Classification } {

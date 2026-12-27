@@ -1,11 +1,9 @@
-import { ARROW_RIGHT } from '../../../shared/icons';
-import { iconHtml } from '../../../shared/icons/render';
 import type { ConjugationReference, ExampleVerb, Person, VerbType } from '../data';
 
-import { href, html, Html, join, page, SITE_NAME } from '../html';
+import { href, html, type Html, join, page, SITE_NAME } from '../html';
 import { CONJUGATION_LABELS as L, label } from '../labels';
 import { entryPath } from './entry';
-import { endings, tableBlock, withSharedColumns } from './reference-tables';
+import { ARROW, endings, tableBlock, withSharedColumns } from './reference-tables';
 
 /** The conjugation page at the website's root. */
 export const CONJUGATION_PAGE = 'conjugation.html';
@@ -86,9 +84,6 @@ function infinitiveTable({ infinitive: { example, tenses } }: ConjugationReferen
 ${personRows((person) => tenses.map((tense) => cell([tense.endings[person]], [tense.forms[person]])))}`
 	);
 }
-
-/** An arrow between two texts. A picture, since the site's font has no arrow; a screen reader reads `virsta`. */
-const ARROW = html` ${new Html(iconHtml(ARROW_RIGHT))}<span class="visually-hidden">${L.becomes}</span> `;
 
 function changesTable({ changes }: ConjugationReference): Html {
 	return tableBlock(

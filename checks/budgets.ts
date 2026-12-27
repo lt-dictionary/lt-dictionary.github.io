@@ -1,9 +1,9 @@
 /**
- * Fails when the search index of the built site is over its budget (`website/search-index`) or a page
- * references a stylesheet, script or font without its version (`site/hosting`) or shows a character the
- * site's font lacks (`site/appearance`), and writes the inline scripts
- * out for the language level check. Pages are judged by their loading budgets in `lighthouserc.cjs`,
- * not by their size.
+ * Fails when the search index of the built site (`website/search-index`) or the data of the diminutives
+ * generator (`website/diminutives`) is over its budget, or a page references a stylesheet, script or
+ * font without its version (`site/hosting`) or shows a character the site's font lacks
+ * (`site/appearance`), and writes the inline scripts out for the language level check. Pages are judged
+ * by their loading budgets in `lighthouserc.cjs`, not by their size.
  *
  * Run with:  make site-check
  */
@@ -12,16 +12,18 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
+import { GENERATOR_DATA } from '../html/dictionary/diminutives/data';
 import { SEARCH_INDEX_PATH } from '../html/dictionary/search-index';
 import { DICTIONARY_PATH } from '../html/portal/site';
 import { assetReferences, assetVersion, isAsset, resolveReference } from '../shared/versions';
 import { listFiles } from '../shared/write';
 import { charactersWithoutFont } from './characters';
 
-export const BUDGETS = {
-	/** The portal fetches the whole index on the search field's first focus; past this it has to be split. */
-	searchIndex: 150 * 1024
-};
+/** The files a page fetches whole on the first focus of its field, with the most each may weigh with gzip; past it the file has to be split. */
+export const BUDGETS: { name: string; path: string; limit: number }[] = [
+	{ name: 'Search index', path: DICTIONARY_PATH + SEARCH_INDEX_PATH, limit: 150 * 1024 },
+	{ name: 'Data of the diminutives generator', path: DICTIONARY_PATH + GENERATOR_DATA, limit: 100 * 1024 }
+];
 
 const gzipped = (file: string) => gzipSync(readFileSync(file), { level: 9 }).length;
 
@@ -35,17 +37,17 @@ export function inlineScripts(content: string): string[] {
 		.map((m) => m[2]);
 }
 
-/** The size of the search index with gzip, or undefined when the site has none. */
-export function searchIndexSize(dir: string): number | undefined {
-	const file = join(dir, DICTIONARY_PATH + SEARCH_INDEX_PATH);
-	return existsSync(file) ? gzipped(file) : undefined;
+/** The files of BUDGETS that the site has, with their size with gzip. */
+function weighed(dir: string) {
+	return BUDGETS.filter(({ path }) => existsSync(join(dir, path))).map((budget) => ({ ...budget, size: gzipped(join(dir, budget.path)) }));
 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 export function overBudget(dir: string): string[] {
-	const size = searchIndexSize(dir);
-	return size !== undefined && size > BUDGETS.searchIndex ? [`${DICTIONARY_PATH + SEARCH_INDEX_PATH}: ${kb(size)} with gzip, over ${kb(BUDGETS.searchIndex)}`] : [];
+	return weighed(dir)
+		.filter(({ size, limit }) => size > limit)
+		.map(({ path, size, limit }) => `${path}: ${kb(size)} with gzip, over ${kb(limit)}`);
 }
 
 /** Writes each distinct inline script of the site into [out] as a file, for the language level check. */
@@ -102,6 +104,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		process.exit(1);
 	}
 	console.log('Every character comes from the font of the site');
-	const size = searchIndexSize(dir);
-	console.log(size === undefined ? 'No search index to weigh' : `Search index within budget at ${kb(size)} with gzip`);
+	for (const { name, size, limit } of weighed(dir)) console.log(`${name} within its budget of ${kb(limit)} at ${kb(size)} with gzip`);
 }
