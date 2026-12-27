@@ -4,7 +4,8 @@
  * released form.
  */
 const VOWELS = 'aąeęėiįyouųū';
-const DIPHTHONGS = ['ai', 'au', 'ei', 'ui', 'ie', 'uo'];
+const DIPHTHONGS = ['ai', 'au', 'ei', 'eu', 'ui', 'ie', 'uo'];
+const BACK_VOWELS = 'aąouųū';
 const DOUBLE_CONSONANTS = ['ch', 'dz', 'dž'];
 const STRESS_MARK = /[\u0300\u0301\u0303]/;
 const GRAVE = '\u0300';
@@ -30,10 +31,12 @@ function nucleiOf(letters: Letter[]): Nucleus[] {
 	for (let i = 0; i < letters.length; i++) {
 		if (!isVowel(i)) continue;
 		const pair = letters[i].base + (letters[i + 1]?.base ?? '');
-		// Before another vowel an i only softens the consonant: kiaušìnis, važiúoti. The exception is the diphthong ie.
-		if (letters[i].base === 'i' && isVowel(i + 1) && pair !== 'ie') continue;
+		// Before a back vowel an i only softens the consonant: kiaušìnis, važiúoti.
+		if (letters[i].base === 'i' && isVowel(i + 1) && BACK_VOWELS.includes(letters[i + 1].base)) continue;
+		// After a prefix, e and u are two syllables: te-uždaro, ne-užimtas, te-uostė.
+		const apart = pair === 'eu' && ((i === 1 && letters[0].base === 't') || ['ž', 'o'].includes(letters[i + 2]?.base));
 		// A grave never stands on the second letter of a diphthong, so there it marks two syllables: paìmti.
-		if (DIPHTHONGS.includes(pair) && letters[i + 1].mark !== GRAVE) nuclei.push([i, ++i]);
+		if (DIPHTHONGS.includes(pair) && !apart && letters[i + 1].mark !== GRAVE) nuclei.push([i, ++i]);
 		else nuclei.push([i, i]);
 	}
 	return nuclei;
