@@ -11,6 +11,8 @@ import type { NonEmpty, ShowContext, Task } from './task';
 export interface AnswerEvents {
 	/** A whole number from 0 to `below - 1`. */
 	random(below: number): number;
+	/** Whether an answer that is typed gets its letters as buttons too. */
+	letterKeys: boolean;
 	onChooseWord(set: string, word: string): void;
 	/** Called once, with the learner's answer. The session shows the button to the next card and moves the focus to it. */
 	onAnswer(result: AnswerResult): void;

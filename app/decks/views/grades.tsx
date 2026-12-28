@@ -14,7 +14,7 @@ export function Grades({ focused, onGrade }: { focused?: Grade; onGrade: (grade:
 		<div class="grades" role="group" aria-labelledby="grades-label">
 			<p id="grades-label">{L.howItWent}</p>
 			{GRADES.map((grade) => (
-				<Button kind="outlined" key={grade} innerRef={grade === focused ? target : undefined} onClick={() => onGrade(grade)}>
+				<Button kind="outlined" class={`grade ${grade}`} key={grade} innerRef={grade === focused ? target : undefined} onClick={() => onGrade(grade)}>
 					{L.grades[grade]}
 				</Button>
 			))}

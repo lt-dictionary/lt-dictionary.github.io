@@ -10,5 +10,8 @@ export type Grade = 'again' | 'hard' | 'good' | 'easy';
 export type AnswerResult = { right: boolean; revealed: number; self?: Grade; answeredAt?: string };
 
 export type NewCard = { key: string; exercise: string; input: string; params: unknown };
-/** `results`: the first answer in each of the deck's last sessions that included the card, oldest first. */
-export type StoredCard = NewCard & { addedAt: string; results: AnswerResult[] };
+/**
+ * `results`: the first answer in each of the deck's last sessions that included the card, oldest first.
+ * `retiredAt`: when the learner took the card out of study by hand; no new session takes it.
+ */
+export type StoredCard = NewCard & { addedAt: string; results: AnswerResult[]; retiredAt?: string };

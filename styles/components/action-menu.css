@@ -19,6 +19,32 @@
 	box-shadow: var(--shadow);
 }
 
+/* Settings above the actions: the frame is then the box around both. */
+.action-list > ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.action-settings {
+	margin-bottom: 0.25rem;
+	padding-bottom: 0.25rem;
+	border-bottom: 1px solid var(--divider);
+}
+
+.action-settings .choice {
+	display: flex;
+	align-items: center;
+	min-height: 2.5rem;
+	padding: 0 0.5rem;
+	white-space: nowrap;
+}
+
+.action-settings .form-check-input {
+	flex: none;
+	margin-right: 0.5rem;
+}
+
 .action {
 	display: flex;
 	align-items: center;

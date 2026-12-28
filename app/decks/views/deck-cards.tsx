@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 
 import type { StoredCard } from '../../../shared/decks/cards';
 import type { Deck, Decks } from '../../../shared/decks/store';
@@ -12,13 +12,15 @@ import { entryOf, type WordKind } from '../word-kinds';
 import { collapseRow } from '../collapse';
 import { type Group, groupsOf, idOf, typedCards } from '../groups';
 import { cardWords, commonWords, isPronoun, isVocative, joinWords, MAX_ADJECTIVES, rebuild, replaceCards, setCards, type Word } from '../phrase';
-import { removeCard } from '../store';
+import { taskOf } from '../cards';
+import { editDeck, isStudied, removeCard, returning } from '../store';
 import { cellsOf, loadWords } from '../words';
-import { CLOSE, TRASH } from '../../../shared/icons';
+import { CLOSE, TRASH, TURN_BACK } from '../../../shared/icons';
 import { Button } from '../../ui/button';
 import { Choice } from '../../ui/choice';
 import { IconButton } from '../../ui/icon-button';
 import { Mark } from './card-text';
+import { CardDisplay } from './display';
 import { AddWord, PronounSelect } from './word-search';
 
 /** Applies a change to the stored decks, redraws the page and, when given, focuses the element with that id. False when the change could not be stored. */
@@ -155,6 +157,7 @@ export function DeckCards({ deck, act, say }: Props) {
 						group={group}
 						editing={editable(group) ? { words: together ? words : null, joining: joining === group.entry } : null}
 						remove={remove}
+						returnToStudy={(card) => act((s) => editDeck(s, deck.id, returning(card.key, today())), removeId(card))}
 						check={(on) => check(group, on)}
 						confirmJoin={() => confirmJoin(group)}
 						cancelJoin={() => cancelJoin(group)}
@@ -196,6 +199,7 @@ type GroupProps = {
 	/** Null for a group whose words cannot change; `words` are the group's, or null when each card shows its own. */
 	editing: Editing | null;
 	remove: (card: StoredCard, focusAfter: string) => void;
+	returnToStudy: (card: StoredCard) => void;
 	check: (on: boolean) => void;
 	confirmJoin: () => void;
 	cancelJoin: () => void;
@@ -203,9 +207,11 @@ type GroupProps = {
 	changeCard: (card: TypedCard, entries: string[], focus: (key: string) => string) => void;
 };
 
-function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, changeAll, changeCard }: GroupProps) {
+function WordGroup({ group, editing, remove, returnToStudy, check, confirmJoin, cancelJoin, changeAll, changeCard }: GroupProps) {
 	const headingId = idOf('word', group.entry);
 	const C = L.columns;
+	const display = useContext(CardDisplay);
+	const heading = display.spell(group.heading);
 	const together = editing?.words ?? null;
 	const typedOnes = typedCards(group);
 	const hasVocative = typedOnes.some(isVocative);
@@ -224,7 +230,7 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 					/>
 				) : null}
 				<h3 id={headingId} tabIndex={-1} lang="lt">
-					{group.heading}
+					{heading}
 				</h3>
 			</div>
 			{editing ? (
@@ -235,7 +241,7 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 				</p>
 			) : null}
 			{editing?.joining ? <JoinConfirm group={group} confirm={confirmJoin} cancel={cancelJoin} /> : null}
-			<div class="table-scroll" role="region" tabindex={0} aria-label={`${L.cardsHeading}: ${group.heading}`}>
+			<div class="table-scroll" role="region" tabindex={0} aria-label={`${L.cardsHeading}: ${heading}`}>
 				<table class="cards">
 					<thead>
 						<tr>
@@ -253,8 +259,10 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 							// The focus goes to the card that takes the removed one's place in this table, or to the one before it.
 							const next = group.cards[index + 1] ?? group.cards[index - 1];
 							const focusAfter = next ? removeId(next.card) : DECK_HEADING;
-							const { label, answer } = open.row;
+							const { label } = open.row;
+							const answer = taskOf(open, display).right;
 							const note = inputNote(open);
+							const name = `${answer.join(', ')} (${note ? `${label}, ${lowerFirst(note)}` : label})`;
 							return (
 								<tr key={card.key}>
 									<td>
@@ -292,11 +300,12 @@ function WordGroup({ group, editing, remove, check, confirmJoin, cancelJoin, cha
 									<td>
 										<div class="cell">
 											<Mark card={card} />
+											{isStudied(card) ? null : <IconButton icon={TURN_BACK} label={`${L.returnToStudy}: ${name}`} onClick={() => returnToStudy(card)} />}
 										</div>
 									</td>
 									<td>
 										<div class="cell">
-											<IconButton icon={TRASH} id={removeId(card)} label={`${L.remove}: ${answer.join(', ')} (${note ? `${label}, ${lowerFirst(note)}` : label})`} onClick={() => remove(card, focusAfter)} />
+											<IconButton icon={TRASH} id={removeId(card)} label={`${L.remove}: ${name}`} onClick={() => remove(card, focusAfter)} />
 										</div>
 									</td>
 								</tr>
@@ -321,17 +330,18 @@ type WordsProps = {
 
 /** The words before the noun, each with its remove button, and the buttons to add a pronoun and an adjective or participle. */
 function Words({ scope, words, pronounSlot, onChange }: WordsProps) {
+	const { spell } = useContext(CardDisplay);
 	const held = entries(words);
 	const pronoun = words.filter((word) => isPronoun(word.entry))[0];
 	const others = words.filter((word) => !isPronoun(word.entry));
 	const chip = (word: Word) => (
 		<span class="word-chip" key={word.entry}>
-			<span lang="lt">{word.shown}</span>
+			<span lang="lt">{spell(word.shown)}</span>
 			{onChange ? (
 				<IconButton
 					icon={TRASH}
 					id={dropId(scope, word.entry)}
-					label={`${L.removeWord}: ${word.shown}`}
+					label={`${L.removeWord}: ${spell(word.shown)}`}
 					onClick={() => onChange(held.filter((entry) => entry !== word.entry), (next) => addId(next, isPronoun(word.entry) ? 'pronoun' : 'adjective'))}
 				/>
 			) : null}
@@ -360,11 +370,12 @@ function Words({ scope, words, pronounSlot, onChange }: WordsProps) {
 }
 
 function JoinConfirm({ group, confirm, cancel }: { group: Group; confirm: () => void; cancel: () => void }) {
+	const { spell } = useContext(CardDisplay);
 	const join = joinWords(typedCards(group));
 	const textId = idOf('join', group.entry);
 	const button = useRef<HTMLButtonElement>(null);
 	useEffect(() => button.current?.focus(), []);
-	const words = join.lost.map((loss) => `${loss.word.shown} (${cardCount(loss.cards)})`).join(', ');
+	const words = join.lost.map((loss) => `${spell(loss.word.shown)} (${cardCount(loss.cards)})`).join(', ');
 	return (
 		<div class="join" role="group" aria-labelledby={textId}>
 			<p id={textId}>

@@ -36,7 +36,15 @@ function validResult(value: unknown): value is AnswerResult {
  */
 function readCard(value: unknown): StoredCard | null {
 	const card = value as StoredCard;
-	const valid = !!card && isString(card.key) && isString(card.exercise) && isString(card.input) && isString(card.addedAt) && Array.isArray(card.results) && card.results.every(validResult);
+	const valid =
+		!!card &&
+		isString(card.key) &&
+		isString(card.exercise) &&
+		isString(card.input) &&
+		isString(card.addedAt) &&
+		(card.retiredAt === undefined || isString(card.retiredAt)) &&
+		Array.isArray(card.results) &&
+		card.results.every(validResult);
 	return valid ? card : null;
 }
 

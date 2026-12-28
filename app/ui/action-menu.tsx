@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { MORE } from '../../shared/icons';
@@ -7,9 +8,10 @@ export type Action = { text: string; icon: string; onChoose: () => void };
 
 /**
  * A button with three dots that opens a list of actions over the page, as the menu bar's lists do.
- * Escape, a click outside and moving the focus out close it.
+ * Escape, a click outside and moving the focus out close it. `children`: settings above the actions, whose
+ * change leaves it open.
  */
-export function ActionMenu({ label, actions }: { label: string; actions: Action[] }) {
+export function ActionMenu({ label, actions, children }: { label: string; actions: Action[]; children?: ComponentChildren }) {
 	const [open, setOpen] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const toggle = useRef<HTMLButtonElement>(null);
@@ -22,6 +24,28 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
 		document.addEventListener('click', onClick);
 		return () => document.removeEventListener('click', onClick);
 	}, [open]);
+
+	const list = (listClass?: string) => (
+		<ul class={listClass}>
+			{actions.map(({ text, icon, onChoose }) => (
+				<li key={text}>
+					<button
+						type="button"
+						class="action"
+						onClick={() => {
+							setOpen(false);
+							// Before the action, which may move the focus on: this button is about to go.
+							toggle.current?.focus();
+							onChoose();
+						}}
+					>
+						<Icon icon={icon} />
+						{text}
+					</button>
+				</li>
+			))}
+		</ul>
+	);
 
 	return (
 		<div
@@ -41,27 +65,14 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
 			<button type="button" class="btn icon-button" aria-label={label} title={label} aria-expanded={open} ref={toggle} onClick={() => setOpen(!open)}>
 				<Icon icon={MORE} />
 			</button>
-			{open ? (
-				<ul class="action-list">
-					{actions.map(({ text, icon, onChoose }) => (
-						<li key={text}>
-							<button
-								type="button"
-								class="action"
-								onClick={() => {
-									setOpen(false);
-									// Before the action, which may move the focus on: this button is about to go.
-									toggle.current?.focus();
-									onChoose();
-								}}
-							>
-								<Icon icon={icon} />
-								{text}
-							</button>
-						</li>
-					))}
-				</ul>
-			) : null}
+			{!open ? null : children ? (
+				<div class="action-list">
+					<div class="action-settings">{children}</div>
+					{list()}
+				</div>
+			) : (
+				list('action-list')
+			)}
 		</div>
 	);
 }

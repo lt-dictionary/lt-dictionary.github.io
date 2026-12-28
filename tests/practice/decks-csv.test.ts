@@ -29,6 +29,11 @@ describe('the CSV table of a deck', () => {
 		expect(rows([stored(typedCard(GENITIVE), [WRONG, WRONG])])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;Sunki`]);
 	});
 
+	test('a card taken out of study says so in place of the mark its results give', () => {
+		const retired = { ...stored(typedCard(GENITIVE), [WRONG, WRONG]), retiredAt: '2026-12-28' };
+		expect(rows([retired])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;"Išmokta, nebekartojama"`]);
+	});
+
 	test('two forms of a cell are one field, in quotes for its comma', () => {
 		const abatija = form('declension.singular.nominative', 'Linksniavimas: Vardininkas, Vienaskaita', ['abatijà', 'abãtija'], 'noun/abatija', 'abatijà');
 		expect(rows([stored(typedCard(abatija))])[0].split(';')[3]).toBe('"abatijà, abãtija"');

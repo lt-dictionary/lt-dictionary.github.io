@@ -15,13 +15,17 @@ import { trail } from '../../shared/trail';
 import { Button } from '../ui/button';
 import { Message } from '../ui/message';
 import type { OpenCard } from '../practice/exercise';
-import { finished, type Session } from '../practice/session';
+import { asNew, finished, type Session, withoutCard } from '../practice/session';
 import { openCard } from './cards';
-import { change, load, sessions } from './page';
-import { recordResults } from './store';
+import { change, load, sessions, settings as settingsKept } from './page';
+import { displayOf, type Settings, SETTINGS_KEY } from './settings';
+import { type DeckEdit, editDeck, erasingResults, recordResults, removing, retiring } from './store';
 import { AddCards, OPEN_ADD_CARDS } from './views/add-cards';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
+import type { CardAct } from './views/card-menu';
+import { CardDisplay } from './views/display';
 import { DeckHead, type Editing, Updated } from './views/deck-head';
+import { DeckProgress } from './views/deck-progress';
 import { DeckList } from './views/deck-list';
 import { SessionCard } from './views/session-card';
 import { SessionBlock } from './views/setup';
@@ -61,11 +65,21 @@ function routed(): Page {
 	return { view: { kind: 'deck', deck, current: deck.id === state.current }, message: '' };
 }
 
+const CARD_ACTS: Record<CardAct, { edit: (key: string, today: string) => DeckEdit; after: (session: Session, key: string) => Session }> = {
+	retire: { edit: retiring, after: (session, key) => withoutCard(session, key, false) },
+	erase: { edit: erasingResults, after: asNew },
+	remove: { edit: removing, after: (session, key) => withoutCard(session, key, true) }
+};
+
+/** The message again, changed by a space nobody sees: a live region does not announce the text it already holds. */
+const anew = (text: string, before: string) => (text === before ? `${text}\u00a0` : text);
+
 /** Numbers the cards a session shows, so that each one is a new component with a fresh answer field. */
 let step = 0;
 
 function DecksPage() {
 	const [{ view: current, message }, setPage] = useState<Page>(routed);
+	const [settings, setSettings] = useState<Settings>(settingsKept.load);
 	const [focusAfter, setFocusAfter] = useState<string | null>(null);
 	const shown = useRef(current.kind);
 	shown.current = current.kind;
@@ -80,6 +94,7 @@ function DecksPage() {
 			setFocusAfter(DECK_HEADING);
 		};
 		const onStorage = (event: StorageEvent) => {
+			if (event.key === SETTINGS_KEY) return setSettings(settingsKept.load());
 			if ((event.key !== STORAGE_KEY && event.key !== null) || shown.current === 'card' || shown.current === 'summary') return;
 			const next = routed();
 			setPage((page) => ({ view: next.view, message: next.message || page.message }));
@@ -100,6 +115,13 @@ function DecksPage() {
 		intro.hidden = deckName !== null;
 	}, [deckName]);
 
+	// The trail above names the deck while a card is shown; the heading stays for screen readers.
+	const cardShown = current.kind === 'card';
+	useLayoutEffect(() => {
+		heading.classList.toggle('visually-hidden', cardShown);
+		return () => heading.classList.remove('visually-hidden');
+	}, [cardShown]);
+
 	useLayoutEffect(() => {
 		if (!focusAfter) return;
 		const target = document.getElementById(focusAfter);
@@ -119,12 +141,11 @@ function DecksPage() {
 		return !problem;
 	};
 
-	const show = (deck: Deck) => (session: Session) => {
-		const setView = (view: View) => setPage((page) => ({ ...page, view }));
+	const show = (deck: Deck, said = '') => (session: Session) => {
 		if (finished(session)) {
 			sessions.clear(deck.id);
 			const { state, problem } = change((decks) => recordResults(decks, deck.id, session.first, today()));
-			return setPage((page) => ({ view: state ? { kind: 'summary', deck, session } : { kind: 'none' }, message: problem || page.message }));
+			return setPage({ view: state ? { kind: 'summary', deck, session } : { kind: 'none' }, message: problem || said });
 		}
 		sessions.save(session);
 		const next = deck.cards.filter((card) => card.key === session.queue[0])[0];
@@ -134,7 +155,27 @@ function DecksPage() {
 			setFocusAfter(DECK_HEADING);
 			return setPage(routed());
 		}
-		setView({ kind: 'card', deck, card, session, step: ++step });
+		setPage({ view: { kind: 'card', deck, card, session, step: ++step }, message: said });
+	};
+
+	const changeSettings = (next: Settings) => {
+		settingsKept.save(next);
+		setSettings(next);
+	};
+
+	const actOnCard = (deck: Deck, key: string) => (act: CardAct, session: Session) => {
+		const { edit, after } = CARD_ACTS[act];
+		const applied = edit(key, today());
+		const { problem } = change((decks) => editDeck(decks, deck.id, applied));
+		if (problem) return say(problem);
+		const next = after(session, key);
+		const said = anew(L.did[act], message);
+		// The session's own copy and not the stored deck: another tab's changes must not reach a session.
+		if (next.cards.length) return show(applied(deck), said)(next);
+		sessions.clear(deck.id);
+		const page = routed();
+		setPage({ ...page, message: page.message || said });
+		setFocusAfter(DECK_HEADING);
 	};
 
 	const back = () => {
@@ -143,7 +184,7 @@ function DecksPage() {
 	};
 
 	return (
-		<>
+		<CardDisplay.Provider value={displayOf(settings)}>
 			<Message text={message} />
 			{current.kind === 'none' ? null : (
 				<section id="decks" class="decks">
@@ -152,13 +193,22 @@ function DecksPage() {
 					) : current.kind === 'deck' ? (
 						<DeckView key={current.deck.id} deck={current.deck} current={current.current} act={act} focus={setFocusAfter} say={say} onShow={show(current.deck)} />
 					) : current.kind === 'card' ? (
-						<SessionCard key={current.step} card={current.card} session={current.session} onShow={show(current.deck)} />
+						<SessionCard
+							step={current.step}
+							card={current.card}
+							session={current.session}
+							settings={settings}
+							onSettings={changeSettings}
+							onWords={(session) => setPage((page) => (page.view.kind === 'card' ? { ...page, view: { ...page.view, session } } : page))}
+							onShow={show(current.deck)}
+							onAct={actOnCard(current.deck, current.session.queue[0])}
+						/>
 					) : (
 						<Summary deck={current.deck} session={current.session} onShow={show(current.deck)} onBack={back} />
 					)}
 				</section>
 			)}
-		</>
+		</CardDisplay.Provider>
 	);
 }
 
@@ -194,6 +244,7 @@ function DeckView({ deck, current, act, focus, say, onShow }: DeckViewProps) {
 				/>
 			)}
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
+			<DeckProgress deck={deck} />
 			{deck.cards.some(openCard) ? <SessionBlock deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
 			<DeckCards deck={deck} act={act} say={say} />
 		</>

@@ -3,6 +3,7 @@
 @import 'components/field.css';
 @import 'components/controls.css';
 @import 'components/action-menu.css';
+@import 'components/progress.css';
 @import 'components/crumbs.css';
 @import 'components/icon.css';
 @import 'components/loading.css';
@@ -17,6 +18,7 @@
 :root {
 	--mastered: light-dark(#1a6b32, #7ee2a8);
 	--difficult: light-dark(#a8251b, #ff9b8f);
+	--hard: light-dark(#8a5200, #f2b84b);
 	--result-gap: 0.75rem;
 }
 
@@ -125,6 +127,32 @@
 	flex-basis: 100%;
 	margin: 0;
 	color: var(--muted);
+}
+
+/* An outlined button in the grade's own colour. */
+.grade {
+	--bs-btn-color: var(--grade);
+	--bs-btn-border-color: var(--grade);
+	--bs-btn-hover-bg: var(--grade);
+	--bs-btn-hover-border-color: var(--grade);
+	--bs-btn-active-bg: var(--grade);
+	--bs-btn-active-border-color: var(--grade);
+}
+
+.grade.again {
+	--grade: var(--difficult);
+}
+
+.grade.hard {
+	--grade: var(--hard);
+}
+
+.grade.good {
+	--grade: var(--mastered);
+}
+
+.grade.easy {
+	--grade: var(--link);
 }
 
 /* The options of a card answered by choosing. Margins and not a flex box, which a fieldset cannot be in Chrome before 86. */
@@ -328,6 +356,120 @@
 	display: block;
 }
 
+/* A card in a session: its parts stand in the middle of the column. The sentence exercises, which share
+   some of these parts, keep theirs at the left. */
+.study-card {
+	text-align: center;
+}
+
+.study-card :is(.grades, .answer-actions, .letter-boxes, .letter-word) {
+	justify-content: center;
+}
+
+.study-card .option {
+	text-align: center;
+}
+
+.study-card .options.list .option {
+	margin-right: auto;
+	margin-left: auto;
+}
+
+/* The menu's button stands on the right; the padding on the left keeps the bar in the middle. */
+.session-bar {
+	--bar-gap: 0.5rem;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bar-gap);
+	margin: 1rem 0;
+	padding-left: calc(var(--icon-button-size) + var(--bar-gap));
+	text-align: left;
+}
+
+.session-progress {
+	flex: 1;
+	min-width: 0;
+}
+
+/* As high as the menu's button with its margins, so that the bar stands on the button's middle line. */
+.session-progress .progress-bar {
+	margin-top: calc((var(--icon-button-size) - var(--bar-height)) / 2);
+}
+
+.session-progress .progress-counts {
+	justify-content: center;
+}
+
+.deck-progress {
+	margin-bottom: 1rem;
+}
+
+.case-question {
+	color: var(--muted);
+}
+
+/* The field and the button that opens a letter keep together where the line wraps. */
+.answer-place {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	vertical-align: middle;
+}
+
+.answer-place > :first-child {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.answer-place .icon-button {
+	flex: none;
+}
+
+/* Nine keys with their gaps fill the 288 px that a phone 320 px wide leaves. */
+.letter-keys {
+	--key-gap: 0.25rem;
+	display: flex;
+	justify-content: center;
+	gap: var(--key-gap);
+	margin: 0 0 var(--result-gap);
+}
+
+.letter-key {
+	--bs-btn-padding-x: 0;
+	--bs-btn-padding-y: 0;
+	flex: 0 1 2.5rem;
+	min-width: 1.75rem;
+	height: 2.5rem;
+	font-size: 1.125rem;
+}
+
+.study-card .result.right {
+	color: var(--mastered);
+}
+
+.study-card .result.wrong {
+	color: var(--difficult);
+}
+
+.study-card .result:is(.right, .wrong) {
+	padding: 0;
+	border: 0;
+}
+
+.study-card .result .answer {
+	color: var(--text);
+}
+
+.study-card .result .result-warning {
+	color: var(--difficult);
+}
+
+.study-card .comparison {
+	grid-template-columns: auto auto;
+	justify-content: center;
+	text-align: left;
+}
+
 /* The typed answer above the right one, in one column, so that their letters stand under each other. */
 .comparison {
 	display: grid;
@@ -423,6 +565,12 @@
 	margin-top: calc((var(--icon-button-size) - 1.5em) / 2);
 }
 
+/* Two words, which may break: the table is wide without them. */
+.cards .mark.retired {
+	white-space: normal;
+}
+
+.mark.retired,
 .mark.mastered {
 	color: var(--mastered);
 }

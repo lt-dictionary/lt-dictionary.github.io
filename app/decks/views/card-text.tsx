@@ -1,11 +1,14 @@
+import { useContext } from 'preact/hooks';
+
 import type { StoredCard } from '../../../shared/decks/cards';
 import { DECK_LABELS as L } from '../../labels';
 import type { OpenCard } from '../../practice/exercise';
 import { taskOf } from '../cards';
 import { markOf } from '../store';
+import { CardDisplay } from './display';
 
 export function CardText({ card }: { card: OpenCard }) {
-	const { prompt, right } = taskOf(card);
+	const { prompt, right } = taskOf(card, useContext(CardDisplay));
 	return (
 		<>
 			<span lang="lt" class="base">

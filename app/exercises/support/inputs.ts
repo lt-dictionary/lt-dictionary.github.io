@@ -1,11 +1,14 @@
 /** The ways of answering, with the texts of the site and the rules by which a Lithuanian answer is right. */
 import { check, compare, type Exercise } from 'lt-sentence';
+import { h } from 'preact';
 
 import { WAY_NAMES } from '../../../shared/decks/labels';
+import { CHECK_MARK, HINT } from '../../../shared/icons';
 import { withoutStress } from '../../../shared/spelling';
 import { DECK_LABELS as L } from '../../labels';
 import { createEnterAnswer, type EnterAnswerOptions } from '../../practice/inputs/enter-answer';
 import { createSelectOption } from '../../practice/inputs/select-option';
+import { Icon } from '../../ui/icon';
 
 const texts = { lang: 'lt', chooseWord: L.chooseWord, randomWord: L.randomWord, right: L.right, wrong: L.wrong, answer: L.answer };
 
@@ -15,8 +18,11 @@ export const promptTexts = texts;
 const exerciseOf = (right: readonly string[]) => ({ answer: [right] }) as unknown as Exercise;
 
 const typing: Omit<EnterAnswerOptions, 'id' | 'title' | 'boxes'> = {
+	letters: ['ą', 'č', 'ę', 'ė', 'į', 'š', 'ų', 'ū', 'ž'],
+	icons: { check: () => h(Icon, { icon: CHECK_MARK }), open: () => h(Icon, { icon: HINT }) },
 	texts: {
 		...texts,
+		letters: L.letters,
 		prompt: L.prompt,
 		check: L.check,
 		typed: L.typed,

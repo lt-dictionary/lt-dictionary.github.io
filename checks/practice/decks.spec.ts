@@ -1,169 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { hintOf } from '../../app/exercises/support/hints';
-import { FIRST_WORDS, promptText } from '../../app/practice/task';
-import { type AnswerResult, type StoredCard } from '../../shared/decks/cards';
-import { choiceCard, type Forms, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
-
-const KEY = 'practice-decks';
-const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-const CASES: [string, string][] = [
-	['nominative', 'Vardininkas'],
-	['genitive', 'Kilmininkas'],
-	['dative', 'Naudininkas'],
-	['accusative', 'Galininkas'],
-	['instrumental', 'Įnagininkas'],
-	['locative', 'Vietininkas'],
-	['vocative', 'Šauksmininkas']
-];
-const FORMS: Record<string, string[]> = {
-	singular: ['gãtvė', 'gãtvės', 'gãtvei', 'gãtvę', 'gatvè', 'gãtvėje', 'gãtve'],
-	plural: ['gãtvės', 'gãtvių', 'gãtvėms', 'gatvès', 'gãtvėmis', 'gãtvėse', 'gãtvės']
-};
-
-type FormCard = StoredCard & { params: WordFormParams };
-type StoredDeck = { id: string; name: string; updatedAt: string; cards: StoredCard[] };
-type Stored = { version: number; current: string | null; decks: StoredDeck[] };
-
-const RIGHT: AnswerResult = { right: true, revealed: 0 };
-const WRONG: AnswerResult = { right: false, revealed: 0 };
-const typed = (form: WordFormParams, results: AnswerResult[] = []): FormCard => ({ ...typedCard(form), addedAt: '2026-12-01', results });
-
-const gatveForm = (number: 'singular' | 'plural', i: number): WordFormParams => ({
-	entry: 'noun/gatve',
-	cell: `declension.${number}.${CASES[i][0]}`,
-	baseForm: 'gãtvė',
-	label: `Linksniavimas: ${CASES[i][1]}, ${number === 'singular' ? 'Vienaskaita' : 'Daugiskaita'}`,
-	forms: [FORMS[number][i]]
-});
-const gatve = (number: 'singular' | 'plural', i: number, results: boolean[] = []): FormCard =>
-	typed(
-		gatveForm(number, i),
-		results.map((right) => (right ? RIGHT : WRONG))
-	);
-const ALL_GATVE = CASES.flatMap((_, i) => [gatve('singular', i), gatve('plural', i)]);
-const GEN_PL = gatve('plural', 1);
-const ACC_PL = gatve('plural', 3);
-const DAT_SG = gatve('singular', 2);
-const VAZIUOJA = typed({
-	entry: 'verb/vaziuoti',
-	cell: 'conjugation.present.3',
-	baseForm: 'važiúoti',
-	label: 'Asmenavimas: jis / ji, Esamasis',
-	forms: ['važiúoja']
-});
-const ABATIJA = typed({
-	entry: 'noun/abatija',
-	cell: 'declension.singular.nominative',
-	baseForm: 'abatijà',
-	label: 'Linksniavimas: Vardininkas, Vienaskaita',
-	forms: ['abatijà', 'abãtija']
-});
-const PHRASE = typed({
-	entry: 'noun/gatve',
-	cell: 'declension.plural.genitive',
-	baseForm: 'tà naujà gãtvė',
-	label: 'Linksniavimas: Kilmininkas, Daugiskaita',
-	forms: ['tų̃ naujų̃ gãtvių'],
-	gender: 'feminine',
-	parts: [
-		{ entry: 'pronoun/tas', forms: ['tų̃'] },
-		{ entry: 'adjective/naujas', forms: ['naujų̃'] },
-		{ entry: 'noun/gatve', forms: ['gãtvių'] }
-	]
-});
-/** The card of checks/practice/deck-examples.json with a pronoun and two adjectives. */
-const LONG_PHRASE = typed({
-	...PHRASE.params,
-	baseForm: 'tà naujà platì gãtvė',
-	forms: ['tų̃ naujų̃ plačių̃ gãtvių'],
-	parts: [
-		{ entry: 'pronoun/tas', forms: ['tų̃'] },
-		{ entry: 'adjective/naujas', forms: ['naujų̃'] },
-		{ entry: 'adjective/platus', forms: ['plačių̃'] },
-		{ entry: 'noun/gatve', forms: ['gãtvių'] }
-	]
-});
-
-const deck = (id: string, name: string, updatedAt: string, cards: StoredCard[]): StoredDeck => ({ id, name, updatedAt, cards });
-const state = (current: string, decks: StoredDeck[]): Stored => ({ version: 2, current, decks });
-const GATVE_DECK = state('g1', [deck('g1', 'Gatvė ir kt.', '2026-12-01', ALL_GATVE)]);
-
-async function openWith(page: Page, stored: unknown, hash = ''): Promise<void> {
-	await page.goto('#/decks');
-	await page.evaluate(([key, value]) => {
-		localStorage.clear();
-		if (value !== null) localStorage.setItem(key, value);
-	}, [KEY, stored === null ? null : JSON.stringify(stored)] as const);
-	await page.goto(`#/decks${hash && `/${hash.slice(1)}`}`);
-	await page.reload();
-}
-
-/** Stores the decks, then opens the deck page of `id`. */
-async function openDeck(page: Page, decks: unknown, id: string): Promise<void> {
-	await openWith(page, decks, `#${id}`);
-}
-
-const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY) as Promise<Stored>;
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const deckItem = (page: Page, name: string) => page.locator('article.deck-item').filter({ has: page.getByRole('heading', { name: new RegExp(`^${escapeRegExp(name)}( Dabartinė)?$`) }) });
-
-/** Chooses an action from the menu beside a deck of the list. */
-async function deckAction(item: Locator, action: string): Promise<void> {
-	await item.getByRole('button', { name: /veiksmai$/ }).click();
-	await item.getByRole('button', { name: action, exact: true }).click();
-}
-
-const shapes = (icon: string) => (icon.match(/ d="[^"]+"/g) ?? []).join('');
-/** What the file of an icon draws. Playwright imports no SVG file. */
-const drawn = (name: string) => shapes(readFileSync(resolve(`shared/icons/${name}.svg`), 'utf8'));
-const iconOf = async (button: Locator) => shapes(await button.locator('svg.icon[aria-hidden="true"]').innerHTML());
-
-const CSV_COLUMNS = '\ufeffŽodis;Forma;Užuomina;Atsakymas;Kaip atsakyti;Žymė';
-
-/** Starts a session over every card of the deck shown, with the given mode and order. */
-async function start(page: Page, options: { mode?: string; order?: string } = {}): Promise<void> {
-	if (options.mode) await page.getByRole('radio', { name: options.mode }).check();
-	if (options.order) await page.getByRole('radio', { name: options.order }).check();
-	await page.getByRole('button', { name: /^Pradėti/ }).click();
-}
-
-/** The card's line as text, with `___` where the answer field stands in the hint's blank. */
-const prompt = (page: Page) =>
-	page.locator('p.exercise').evaluate((line) => {
-		const copy = line.cloneNode(true) as HTMLElement;
-		for (const field of copy.querySelectorAll('input')) field.replaceWith('___');
-		return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
-	});
-const lineOf = (form: WordFormParams) => `${form.baseForm} — ${promptText({ subject: form.baseForm, segments: hintOf(form, FIRST_WORDS), label: form.label })}`;
-const formOf = (text: string) => {
-	const card = ALL_GATVE.concat(ABATIJA).filter(({ params }) => text === lineOf(params))[0];
-	return { key: card.key, forms: card.params.forms };
-};
-
-async function write(page: Page, given: string): Promise<void> {
-	await page.getByRole('textbox', { name: 'Įrašykite formą' }).fill(given);
-	await page.getByRole('button', { name: 'Tikrinti' }).click();
-}
-
-const plain = (text: string) => text.normalize('NFD').replace(/[̀́̃]/g, '').normalize('NFC');
-
-/** Answers every card of a write session right, except `wrongOnce` the first time it comes. */
-async function finishWrite(page: Page, wrongOnce: string[] = []): Promise<void> {
-	const missed = new Set<string>();
-	while (await page.locator('p.exercise').count()) {
-		const card = formOf(await prompt(page));
-		const wrong = wrongOnce.includes(card.key) && !missed.has(card.key);
-		if (wrong) missed.add(card.key);
-		await write(page, wrong ? 'x' : plain(card.forms[0]));
-		await page.locator('button.next').click();
-	}
-}
+import type { StoredCard } from '../../shared/decks/cards';
+import { ABATIJA, ACC_PL, answerField, BOXED_GEN_PL, boxes, chooseWord, chosen, CHOSEN_ACC_PL, CHOSEN_GEN_PL, CSV_COLUMNS, DAT_SG, deck, deckAction, deckItem, DERGEK, drawn, finishWrite, type FormCard, formOf, galva, gatve, GATVE_DECK, GEN_PL, grade, grades, iconOf, inBoxes, KEY, lineOf, LONG_PHRASE, markedBox, oneCard, openButton, openDeck, openLetters, openWith, option, optionGroup, overflow, PHRASE, plain, prompt, RIGHT, start, state, type Stored, stored, STRESS_GEN_PL, stressOf, syllable, syllables, trail, typed, VAZIUOJA, WCAG_22_AA, write, WRONG } from './deck-steps';
 
 test.describe('the deck list', () => {
 	test('lists each deck without its cards and without Mokytis, the current one marked, each name a link to its deck page', async ({ page }) => {
@@ -717,7 +558,7 @@ test.describe('a session', () => {
 	test('in Pratimai, a form typed without stress marks is right, and a wrong letter is wrong with the right form shown', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'G', '2026-12-01', [GEN_PL])]), '#g1');
 		await start(page);
-		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('gãtvė — be (ko?) ___ [2-9]');
 		await write(page, 'gatviu');
 		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: gãtvių');
 		const comparison = page.locator('.comparison');
@@ -748,7 +589,7 @@ test.describe('a session', () => {
 	test('in Kortelės the label is a line under the hint', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'G', '2026-12-01', [GEN_PL])]), '#g1');
 		await start(page, { mode: 'Kortelės' });
-		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('gãtvė — be (ko?) ___ [2-9]');
 		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
 	});
 
@@ -802,7 +643,7 @@ test.describe('a session', () => {
 	test('a phrase is right when each word is one of its forms, and wrong with one word wrong', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'J', '2026-12-01', [PHRASE])]), '#g1');
 		await start(page);
-		expect(await prompt(page)).toBe('tà naujà gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('tà naujà gãtvė — be (ko?) ___ [2-9]');
 		await write(page, 'tų naujos gatvių');
 		await expect(page.locator('.result')).toHaveText('Neteisingai. Teisingas atsakymas: tų̃ naujų̃ gãtvių');
 		await expect(page.locator('.comparison .wrong')).toHaveText(['o', 's']);
@@ -815,7 +656,7 @@ test.describe('a session', () => {
 	test('a phrase of a pronoun and two adjectives is checked word by word', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'J', '2026-12-01', [LONG_PHRASE])]), '#g1');
 		await start(page);
-		expect(await prompt(page)).toBe('tà naujà platì gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('tà naujà platì gãtvė — be (ko?) ___ [2-9]');
 		await write(page, 'tų naujų plačių gatvių');
 		await expect(page.locator('.result')).toHaveText('Teisingai!');
 	});
@@ -925,12 +766,6 @@ test.describe('a session', () => {
 const pastOf = (person: string, form: string): FormCard => typed({ entry: 'verb/vaziuoti', cell: `conjugation.past.${person}`, baseForm: 'važiúoti', label: `Asmenavimas: Būtasis kartinis, ${person}`, forms: [form] });
 const PAST = [pastOf('firstSingular', 'važiavaũ'), pastOf('secondSingular', 'važiavaĩ')];
 
-/** Opens the word of the hint and chooses `word` from its set. */
-async function chooseWord(page: Page, shown: string, word: string): Promise<void> {
-	await page.getByRole('button', { name: shown, exact: true }).click();
-	await page.getByRole('group', { name: 'Pasirinkite žodį' }).getByRole('button', { name: word, exact: true }).click();
-}
-
 test.describe('the words of a hint', () => {
 	test('a past word chosen on one card is shown on the next past card', async ({ page }) => {
 		await openWith(page, state('g1', [deck('g1', 'V', '2026-12-01', PAST)]), '#g1');
@@ -948,10 +783,10 @@ test.describe('the words of a hint', () => {
 		await openWith(page, state('g1', [deck('g1', 'G', '2026-12-01', [gatve('singular', 1), gatve('singular', 4)])]), '#g1');
 		await start(page, { order: 'Kaip kaladėje' });
 		await chooseWord(page, 'be', 'nėra');
-		expect(await prompt(page)).toBe('gãtvė — nėra ___ [1]');
+		expect(await prompt(page)).toBe('gãtvė — nėra (ko?) ___ [1]');
 		await write(page, 'gatvės');
 		await page.locator('button.next').click();
-		expect(await prompt(page)).toBe('gãtvė — su ___ [1]');
+		expect(await prompt(page)).toBe('gãtvė — su (kuo?) ___ [1]');
 	});
 
 	test('changing a word keeps what was typed', async ({ page }) => {
@@ -977,7 +812,7 @@ test.describe('the words of a hint', () => {
 		await start(page, { mode: 'Kortelės', order: 'Kaip kaladėje' });
 		await chooseWord(page, 'be', 'Atsitiktinai');
 		for (let i = 0; i < 3; i++) {
-			expect(await prompt(page)).toMatch(/^gãtvė — (be|nėra|prie|iki) ___ \[(1|2-9)\]$/);
+			expect(await prompt(page)).toMatch(/^gãtvė — (be|nėra|prie|iki|daug) \(ko\?\) ___ \[(1|2-9)\]$/);
 			await page.getByRole('button', { name: 'Rodyti atsakymą' }).click();
 			await page.getByRole('button', { name: 'Gerai' }).click();
 		}
@@ -1006,19 +841,13 @@ test.describe('the words of a hint', () => {
 	});
 });
 
-const chosen = (form: WordFormParams, wrong: Forms, results: AnswerResult[] = []): StoredCard => ({ ...choiceCard(form, wrong), addedAt: '2026-12-01', results });
-const CHOSEN_GEN_PL = chosen({ ...GEN_PL.params, gender: 'feminine' }, ['gãtvėms', 'gãtvėse', 'gãtvės']);
-const CHOSEN_ACC_PL = chosen({ ...ACC_PL.params, gender: 'feminine' }, ['gãtvėms', 'gãtvių', 'gãtvę']);
-const optionGroup = (page: Page) => page.getByRole('group', { name: 'Pasirinkite formą' });
-const option = (page: Page, text: string) => optionGroup(page).getByRole('button', { name: text, exact: true });
-
 test.describe('a card answered by choosing', () => {
 	const ONE = state('g1', [deck('g1', 'G', '2026-12-01', [CHOSEN_GEN_PL])]);
 
 	test('shows the hint with its blank, the label under it and the 4 forms as buttons, with no field', async ({ page }) => {
 		await openDeck(page, ONE, 'g1');
 		await start(page);
-		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('gãtvė — be (ko?) ___ [2-9]');
 		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
 		expect((await optionGroup(page).getByRole('button').allTextContents()).sort()).toEqual(['gãtvių', 'gãtvėms', 'gãtvėse', 'gãtvės'].sort());
 		await expect(page.getByRole('textbox')).toHaveCount(0);
@@ -1030,7 +859,7 @@ test.describe('a card answered by choosing', () => {
 		await start(page);
 		const before = await optionGroup(page).getByRole('button').allTextContents();
 		await chooseWord(page, 'be', 'nėra');
-		expect(await prompt(page)).toBe('gãtvė — nėra ___ [2-9]');
+		expect(await prompt(page)).toBe('gãtvė — nėra (ko?) ___ [2-9]');
 		expect(await optionGroup(page).getByRole('button').allTextContents()).toEqual(before);
 	});
 
@@ -1215,9 +1044,6 @@ test('Dar kartą in Kortelės is recorded as a wrong first answer with its grade
 	expect((await stored(page)).decks[0].cards[0].results).toEqual([{ right: false, revealed: 0, self: 'again', answeredAt }]);
 });
 
-const grades = (page: Page) => page.getByRole('group', { name: 'Kaip sekėsi?' });
-const grade = (page: Page, name: string) => grades(page).getByRole('button', { name, exact: true });
-
 test.describe('grading a checked answer', () => {
 	const typedCards = (count: number) => state('g1', [deck('g1', 'G', '2026-12-01', [GEN_PL, ACC_PL, DAT_SG, gatve('singular', 0), gatve('singular', 3)].slice(0, count))]);
 	const next = (page: Page) => page.locator('button.next');
@@ -1385,28 +1211,6 @@ test.describe('grading a checked answer', () => {
 	});
 });
 
-const inBoxes = (form: WordFormParams, results: AnswerResult[] = []): StoredCard => ({ ...lettersCard(form), addedAt: '2026-12-01', results });
-const BOXED_GEN_PL = inBoxes(GEN_PL.params);
-const DERGEK: WordFormParams = { entry: 'verb/dergeti', cell: 'imperative.imperative.secondSingular', baseForm: 'dergė́ti', label: 'Liepiamoji nuosaka: tu, Vienaskaita', forms: ['dergė́k', 'dergė́ki'] };
-const answerField = (page: Page) => page.getByRole('textbox', { name: 'Įrašykite formą' });
-const openButton = (page: Page) => page.getByRole('button', { name: /^Rodyti (raidę|dar vieną raidę)$/ });
-const openLetters = async (page: Page, times: number) => {
-	for (let i = 0; i < times; i++) await openButton(page).click();
-};
-/** The boxes by word: `_` for an empty one, `*` after an opened letter. */
-const boxes = (page: Page) =>
-	page.locator('.letter-word').evaluateAll((words) =>
-		words.map((word) => [...word.children].map((box) => (box.textContent || '_') + (box.classList.contains('opened') ? '*' : '')).join('')).join(' ')
-	);
-/** The number of the box marked as the next one, counted from 1, or null where none is drawn as marked. */
-const markedBox = (page: Page) =>
-	page.locator('.letter-box').evaluateAll((all) => {
-		const found = all.findIndex((box) => getComputedStyle(box).outlineStyle !== 'none');
-		return found < 0 ? null : found + 1;
-	});
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const oneCard = (...cards: StoredCard[]) => state('g1', [deck('g1', 'G', '2026-12-01', cards)]);
-
 test.describe('opening the answer letter by letter', () => {
 	const begin = async (page: Page, ...cards: StoredCard[]) => {
 		await openDeck(page, oneCard(...cards), 'g1');
@@ -1418,11 +1222,11 @@ test.describe('opening the answer letter by letter', () => {
 		await begin(page, GEN_PL);
 		await expect(page.locator('.letter-box')).toHaveCount(0);
 		await expect(answerField(page)).toHaveAttribute('placeholder', 'Linksniavimas: Kilmininkas, Daugiskaita');
-		await expect(openButton(page)).toHaveText('Rodyti raidę');
+		await expect(openButton(page)).toHaveAccessibleName('Rodyti raidę');
 		const before = await answerField(page).elementHandle();
 		await openLetters(page, 1);
 		expect(await boxes(page)).toBe('g*_____');
-		await expect(openButton(page)).toHaveText('Rodyti dar vieną raidę');
+		await expect(openButton(page)).toHaveAccessibleName('Rodyti dar vieną raidę');
 		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
 		expect(await answerField(page).evaluate((field, old) => field === old, before)).toBe(true);
 		await openLetters(page, 1);
@@ -1531,12 +1335,8 @@ test.describe('opening the answer letter by letter', () => {
 		await expect.poll(() => markedBox(page)).toBe(4);
 	});
 
-	test('by keyboard: Tab reaches the button after Tikrinti, the letter is announced and the focus goes back to the end of the answer', async ({ page }) => {
+	test('by keyboard: Tab reaches the button right after the answer, the letter is announced and the focus goes back to the end of the answer', async ({ page }) => {
 		await begin(page, GEN_PL);
-		await page.keyboard.press('Tab');
-		// [2-9] of the hint stands between the field and the buttons.
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Tikrinti' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(openButton(page)).toBeFocused();
 		await page.keyboard.press('Enter');
@@ -1638,7 +1438,7 @@ test.describe('opening the answer letter by letter', () => {
 		await page.getByRole('button', { name: 'Tęsti' }).click();
 		await expect(answerField(page)).toHaveValue('');
 		await expect(page.locator('.letter-box')).toHaveCount(0);
-		await expect(openButton(page)).toHaveText('Rodyti raidę');
+		await expect(openButton(page)).toHaveAccessibleName('Rodyti raidę');
 	});
 
 	test('a choice card and Kortelės have no button that opens a letter', async ({ page }) => {
@@ -1742,7 +1542,7 @@ test.describe('a card answered in boxes', () => {
 
 	test('in Kortelės shows no boxes, and its form after the reveal', async ({ page }) => {
 		await begin(page, 'Kortelės');
-		expect(await prompt(page)).toBe('gãtvė — be ___ [2-9]');
+		expect(await prompt(page)).toBe('gãtvė — be (ko?) ___ [2-9]');
 		await expect(page.locator('.letter-box')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Rodyti atsakymą' }).click();
 		await expect(page.locator('.answer')).toHaveText('gãtvių');
@@ -1770,13 +1570,6 @@ test.describe('a card answered in boxes', () => {
 	});
 });
 
-const stressOf = (form: WordFormParams, results: AnswerResult[] = []): StoredCard => ({ ...stressCard(form), addedAt: '2026-12-01', results });
-const STRESS_GEN_PL = stressOf({ ...GEN_PL.params, gender: 'feminine' });
-const galva = (cell: string, label: string, form: string): StoredCard =>
-	stressOf({ entry: 'noun/galva', cell: `declension.${cell}`, baseForm: 'galvà', label: `Linksniavimas: ${label}`, forms: [form], gender: 'feminine' });
-const syllables = (page: Page) => page.getByRole('group', { name: 'Paspauskite kirčiuotą skiemenį' });
-const syllable = (page: Page, text: string) => syllables(page).getByRole('button', { name: text, exact: true });
-
 test.describe('a card on the stress of a form', () => {
 	const begin = async (page: Page, ...cards: StoredCard[]) => {
 		await openDeck(page, oneCard(...cards), 'g1');
@@ -1785,12 +1578,12 @@ test.describe('a card on the stress of a form', () => {
 
 	test('shows the form without its mark in the hint, the label under it and the syllables in order', async ({ page }) => {
 		await begin(page, STRESS_GEN_PL);
-		expect(await prompt(page)).toBe('gatvė — be gatvių [2-9]');
+		expect(await prompt(page)).toBe('gatvė — be (ko?) gatvių [2-9]');
 		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
 		await expect(syllables(page).getByRole('button')).toHaveText(['ga', 'tvių']);
 		await expect(page.getByRole('textbox')).toHaveCount(0);
 		await chooseWord(page, 'be', 'nėra');
-		expect(await prompt(page)).toBe('gatvė — nėra gatvių [2-9]');
+		expect(await prompt(page)).toBe('gatvė — nėra (ko?) gatvių [2-9]');
 	});
 
 	test('shows no stress mark before the answer when it asks for the base form itself', async ({ page }) => {
@@ -1807,11 +1600,11 @@ test.describe('a card on the stress of a form', () => {
 
 	test('two cells spelled the same have different right syllables', async ({ page }) => {
 		await begin(page, galva('singular.genitive', 'Kilmininkas, Vienaskaita', 'galvõs'), galva('plural.nominative', 'Vardininkas, Daugiskaita', 'gálvos'));
-		expect(await prompt(page)).toBe('galva — be galvos [1]');
+		expect(await prompt(page)).toBe('galva — be (ko?) galvos [1]');
 		await syllable(page, 'vos').click();
 		await expect(page.locator('.result')).toHaveText('Teisingai!');
 		await page.locator('button.next').click();
-		expect(await prompt(page)).toBe('galva — čia yra galvos [2-9]');
+		expect(await prompt(page)).toBe('galva — čia yra (kas?) galvos [2-9]');
 		await syllable(page, 'gal').click();
 		await expect(page.locator('.result')).toHaveText('Teisingai!');
 	});
@@ -1874,7 +1667,7 @@ test.describe('a card on the stress of a form', () => {
 	test('in Kortelės shows the form without its mark and no syllables, then the stressed form', async ({ page }) => {
 		await openDeck(page, oneCard(STRESS_GEN_PL), 'g1');
 		await start(page, { mode: 'Kortelės' });
-		expect(await prompt(page)).toBe('gatvė — be gatvių [2-9]');
+		expect(await prompt(page)).toBe('gatvė — be (ko?) gatvių [2-9]');
 		await expect(page.locator('p.form-label')).toHaveText('Linksniavimas: Kilmininkas, Daugiskaita');
 		await expect(syllables(page)).toHaveCount(0);
 		await page.getByRole('button', { name: 'Rodyti atsakymą' }).click();
@@ -1967,6 +1760,16 @@ for (const scheme of ['light', 'dark'] as const) {
 			await start(page);
 			await page.reload();
 			await expect(page.getByRole('button', { name: 'Tęsti' })).toBeVisible();
+			expect(await violations(page)).toEqual([]);
+		});
+
+		test('on a card with its menu open, and on the deck page with a card marked as learned', async ({ page }) => {
+			await openDeck(page, oneCard({ ...ACC_PL, retiredAt: '2026-12-20' }, GEN_PL), 'g1');
+			await expect(page.getByRole('button', { name: /^Grąžinti į kartojimą: / })).toBeVisible();
+			expect(await violations(page)).toEqual([]);
+			await start(page);
+			await page.getByRole('button', { name: 'Kortelės veiksmai ir nustatymai' }).click();
+			await expect(page.getByRole('checkbox')).toHaveCount(3);
 			expect(await violations(page)).toEqual([]);
 		});
 
@@ -2077,8 +1880,6 @@ test('at a viewport 320 CSS pixels wide, the deck page does not scroll sideways 
 	await box.focus();
 	await expect(box).toBeFocused();
 });
-
-const trail = (page: Page) => page.getByRole('navigation', { name: 'Naršymo kelias' });
 
 test.describe('the breadcrumb trail', () => {
 	test('of the deck list reads Pradžia / Kaladės, with Kaladės as the current page', async ({ page }) => {

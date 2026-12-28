@@ -1,5 +1,6 @@
 import type { Display } from './data';
 
+import { CASE_QUESTIONS } from '../../shared/case-questions';
 import { PARTS_OF_SPEECH } from '../../shared/parts-of-speech';
 import { html, type Html } from './html';
 
@@ -77,16 +78,6 @@ export const LANGUAGES: Record<string, string> = {
 	ru: 'rusų',
 	de: 'vokiečių',
 	lt: 'lietuvių'
-};
-
-/** The question of each case a preposition can govern, shown beside the case's name. */
-export const CASE_QUESTIONS: Record<string, string> = {
-	nominative: 'kas?',
-	genitive: 'ko?',
-	dative: 'kam?',
-	accusative: 'ką?',
-	instrumental: 'kuo?',
-	locative: 'kur?'
 };
 
 /** The adjective questions of each case with questions, masculine then feminine; the vocative has none. */

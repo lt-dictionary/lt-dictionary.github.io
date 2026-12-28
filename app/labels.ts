@@ -1,3 +1,4 @@
+import { CASE_QUESTIONS } from '../shared/case-questions';
 import { quoted } from '../shared/decks/labels';
 
 export { cardCount } from '../shared/decks/labels';
@@ -84,7 +85,7 @@ export const DECK_LABELS = {
 	cardsHeading: 'Kortelės',
 	columns: { base: 'Žodis', label: 'Forma', words: 'Žodžiai', forms: 'Atsakymas', mark: 'Žymė', actions: 'Veiksmai' },
 	updated: 'atnaujinta',
-	marks: { mastered: 'Išmokta', difficult: 'Sunki' },
+	marks: { retired: 'Išmokta, nebekartojama', mastered: 'Išmokta', difficult: 'Sunki' },
 	backToDeck: 'Atgal į kaladę',
 	unfinished: 'Turite nebaigtą sesiją.',
 	resume: 'Tęsti',
@@ -105,6 +106,7 @@ export const DECK_LABELS = {
 	expected: 'Turėjo būti:',
 	openFirstLetter: 'Rodyti raidę',
 	openAnotherLetter: 'Rodyti dar vieną raidę',
+	letters: 'Lietuviškos raidės',
 	noLetterToOpen: 'Visos raidės jau įrašytos.',
 	openedLetters: 'Parodyta raidžių:',
 	cardRepeated: 'Kortelė bus pakartota.',
@@ -116,6 +118,21 @@ export const DECK_LABELS = {
 	grades: { again: 'Dar kartą', hard: 'Sunku', good: 'Gerai', easy: 'Lengva' },
 	next: 'Kita kortelė',
 	finish: 'Rezultatas',
+	/** Under the progress bar: `Teisingai: 1`. */
+	progress: { right: 'Teisingai', repeat: 'Kartoti', open: 'Neatsakyta' },
+	deckProgressName: 'Kaladės pažanga',
+	/** Under the bar of a deck: `Išmoktos: 3`. */
+	deckProgress: { learned: 'Išmoktos', learning: 'Mokomos', difficult: 'Sunkios', unseen: 'Nepradėtos' },
+	cardMenu: 'Kortelės veiksmai ir nustatymai',
+	showStress: 'Rodyti kirčius kortelėse',
+	showQuestion: 'Rodyti linksnio klausimą',
+	showLetters: 'Rodyti lietuviškas raides',
+	retire: 'Pažymėti kaip išmoktą',
+	erase: 'Ištrinti pažangą',
+	removeFromDeck: 'Pašalinti iš kaladės',
+	did: { retire: 'Kortelė pažymėta kaip išmokta.', erase: 'Kortelės pažanga ištrinta.', remove: 'Kortelė pašalinta iš kaladės.' },
+	returnToStudy: 'Grąžinti į kartojimą',
+	allRetired: 'Visos kortelės pažymėtos kaip išmoktos.',
 	firstTime: 'Iš pirmo karto:',
 	attempts: 'Bandymų:',
 	exportErrors: 'Eksportuoti klaidas į Anki',
@@ -165,6 +182,9 @@ export const HINT_WORDS = {
 		instrumental: ['su', 'kartu su', 'didžiuojuosi'],
 		locative: ['esu', 'gyvenu', 'dirbu']
 	} as Record<string, WordSet>,
+	/** Follow the words of the case on a card that asks for a plural form: `daug gatvių`, but not `daug gatvės`. */
+	pluralCases: { genitive: ['daug'] } as Record<string, string[]>,
+	questions: CASE_QUESTIONS,
 	/** The hint adds the comma: `labas, ___!`. */
 	vocative: ['labas', 'ačiū', 'atsiprašau'] as WordSet,
 	marks: { singular: '[1]', plural: '[2-9]' } as Record<string, string>,

@@ -8,6 +8,7 @@ import { cardCount, DECK_LABELS as L, willDelete } from '../../labels';
 import { createDeck, deckDroppedByNew, randomId } from '../store';
 import { Button } from '../../ui/button';
 import type { Act } from './deck-cards';
+import { DeckProgress } from './deck-progress';
 import { DeckHead, type Editing, Updated } from './deck-head';
 
 type ListProps = { state: Decks; act: Act; focus: (id: string) => void };
@@ -90,6 +91,7 @@ function DeckItem({ deck, current, editing, setEditing, act, focus }: ItemProps)
 					<Updated deck={deck} />
 				</p>
 			</DeckHead>
+			<DeckProgress deck={deck} />
 		</article>
 	);
 }

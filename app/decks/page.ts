@@ -2,10 +2,12 @@
 import type { Decks } from '../../shared/decks/store';
 import { DECK_LABELS as L } from '../labels';
 import { sessionStore } from '../practice/session';
+import { settingsStore } from './settings';
 import { deckStorage } from './store';
 
 export const decks = deckStorage(() => window.localStorage);
 export const sessions = sessionStore(() => window.localStorage);
+export const settings = settingsStore(() => window.localStorage);
 
 /** `state`: the decks, or null when they cannot be shown; `problem`: what to tell the reader, empty when all went well. */
 export type Outcome = { state: Decks | null; problem: string };

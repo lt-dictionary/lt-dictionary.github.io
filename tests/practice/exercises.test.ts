@@ -7,9 +7,12 @@ import * as exercises from '../../app/exercises';
 import { stress } from '../../app/exercises/stress';
 import { wordForm } from '../../app/exercises/word-form';
 import type { AnyExercise } from '../../app/practice/exercise';
-import { FIRST_WORDS, promptText, type SelectOptionTask } from '../../app/practice/task';
+import { AS_STORED, FIRST_WORDS, firstWords, promptText, type SelectOptionTask } from '../../app/practice/task';
 import type { NewCard } from '../../shared/decks/cards';
 import { choiceCard, type Forms, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
+import { withoutStress } from '../../shared/spelling';
+
+const PLAIN = firstWords({ ...AS_STORED, spell: withoutStress });
 
 const FOLDER = resolve(__dirname, '../../app/exercises');
 
@@ -78,6 +81,15 @@ describe('a form of a word', () => {
 		expect(task.right).toEqual(['abatijà', 'abãtija']);
 	});
 
+	test('without stress marks reads so everywhere, and gives forms that differ in their stress alone once', () => {
+		const task = open(choiceCard(FORM, ['abatìjos', 'abatìjai'])).show(PLAIN).task as SelectOptionTask;
+		expect(task.prompt.subject).toBe('abatija');
+		expect(task.right).toEqual(['abatija']);
+		expect(task.options.map(({ text }) => text)).toEqual(['abatija', 'abatijos', 'abatijai']);
+		const imperative: WordFormParams = { entry: 'verb/dergeti', cell: 'imperative.imperative.secondSingular', baseForm: 'dergė́ti', label: 'Liepiamoji', forms: ['dergė́k', 'dergė́ki'] };
+		expect(open(typedCard(imperative)).show(PLAIN).task.right).toEqual(['dergėk', 'dergėki']);
+	});
+
 	test('typed, in boxes and chosen is one subject in three cards', () => {
 		const cards = [typedCard(FORM), lettersCard(FORM), choiceCard(FORM, ['abatìjos'])];
 		expect(new Set(cards.map(({ key }) => key)).size).toBe(3);
@@ -128,6 +140,8 @@ describe('the stress of a form', () => {
 		]);
 		expect(task.right).toEqual(['gãtvių']);
 		expect(task.layout).toBe('inline');
+		expect((openStress(GATVIU)!.show(PLAIN).task as SelectOptionTask).options).toEqual(task.options);
+		expect(openStress(GATVIU)!.show(PLAIN).task.right).toEqual(['gãtvių']);
 	});
 
 	test('differs for two cells spelled the same', () => {

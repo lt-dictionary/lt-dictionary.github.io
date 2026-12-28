@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, deleteEmptyDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
+import { createDeck, deckDroppedByNew, deckProgress, deckStorage, deleteDeck, deleteEmptyDeck, editDeck, erasingResults, isStudied, markOf, recordResults, removeCard, renameDeck, retiring, returning, setCurrent } from '../../app/decks/store';
 import type { AnswerResult, NewCard } from '../../shared/decks/cards';
 import { addCards, addCardsTo, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
 import { type ChooseFormParams, choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
@@ -42,6 +42,12 @@ function run(example: Example): { after: unknown; result?: { added: number; full
 			return { after: setCurrent(state, action.deck) };
 		case 'removeCard':
 			return { after: removeCard(state, action.deck, action.key, action.today) };
+		case 'retire':
+			return { after: editDeck(state, action.deck, retiring(action.key, action.today)) };
+		case 'return':
+			return { after: editDeck(state, action.deck, returning(action.key, action.today)) };
+		case 'erase':
+			return { after: editDeck(state, action.deck, erasingResults(action.key, action.today)) };
 		case 'record':
 			return { after: recordResults(state, action.deck, action.results, action.today) };
 	}
@@ -164,6 +170,35 @@ describe('mastered and difficult cards', () => {
 	});
 });
 
+describe('a card taken out of study', () => {
+	const RETIRED = '2026-12-28';
+
+	test('has its own mark, whatever its results give', () => {
+		expect(markOf({ ...results(false, false), retiredAt: RETIRED })).toBe('retired');
+		expect(markOf({ ...results(true, true, true), retiredAt: RETIRED })).toBe('retired');
+		expect(isStudied({ retiredAt: RETIRED })).toBe(false);
+	});
+
+	test('a card mastered by its results is still studied', () => {
+		expect(markOf(results(true, true, true))).toBe('mastered');
+		expect(isStudied({})).toBe(true);
+	});
+
+	test('comes back with the mark its results give', () => {
+		const typed = typedCard({ entry: 'noun/gatve', cell: 'declension.plural.accusative', baseForm: 'gãtvė', label: 'Linksniavimas', forms: ['gatvès'] });
+		const before = stateOf({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'A', updatedAt: '2026-12-07', cards: [{ ...typed, addedAt: '2026-12-07', ...results(false, false) }] }] });
+		const retired = editDeck(before, 'a1', retiring(typed.key, RETIRED));
+		expect(markOf(retired.decks[0].cards[0])).toBe('retired');
+		expect(markOf(editDeck(retired, 'a1', returning(typed.key, RETIRED)).decks[0].cards[0])).toBe('difficult');
+	});
+
+	test('a card or a deck that is gone changes nothing', () => {
+		const before = stateOf({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'A', updatedAt: '2026-12-07', cards: [] }] });
+		expect(editDeck(before, 'a1', retiring('noun/gatve#x', RETIRED))).toBe(before);
+		expect(editDeck(before, 'b2', retiring('noun/gatve#x', RETIRED))).toBe(before);
+	});
+});
+
 function memory() {
 	const items = new Map<string, string>();
 	return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key), items };
@@ -195,4 +230,11 @@ describe('decks in local storage', () => {
 		storage.setItem(STORAGE_KEY, 'not json');
 		expect(deckStorage(() => storage).load()).toEqual({ kind: 'unreadable' });
 	});
+});
+
+test('the progress of a deck counts every card once, by its mark or by whether it was ever answered', () => {
+	const card = (rights: boolean[], retiredAt?: string) => ({ results: rights.map((right) => ({ right, revealed: 0 })), retiredAt });
+	const cards = [card([true, true, true]), card([], '2026-12-20'), card([false, false], '2026-12-20'), card([true]), card([false]), card([false, false]), card([])];
+	expect(deckProgress(cards)).toEqual({ learned: 3, learning: 2, difficult: 1, unseen: 1 });
+	expect(deckProgress([])).toEqual({ learned: 0, learning: 0, difficult: 0, unseen: 0 });
 });

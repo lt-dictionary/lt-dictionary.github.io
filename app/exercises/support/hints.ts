@@ -5,7 +5,7 @@
  */
 import type { Gender, WordFormParams } from '../../../shared/decks/word-form';
 import { HINT_WORDS as W } from '../../labels';
-import type { Segment, ShowContext } from '../../practice/task';
+import type { NonEmpty, Segment, ShowContext } from '../../practice/task';
 
 const AGREEING = new Set(['adjective', 'participle', 'pronoun']);
 
@@ -30,15 +30,19 @@ function numeralOf(gender: Gender | undefined, number: string, grammaticalCase: 
 	return masculine === feminine ? masculine : `${masculine} / ${feminine}`;
 }
 
-/** `<case word> <before>___<after>`, or the vocative's `labas, ___!`, followed by the number mark. */
+/** `<case word> (<question>) <before>___<after>`, or the vocative's `labas, ___!`, followed by the number mark. */
 function caseHint(number: string, grammaticalCase: string, gender: Gender | undefined, context: ShowContext, before = '', noun = ''): Segment[] {
 	const mark = W.marks[number];
 	if (!mark || !W.numerals.masculine[number]?.[grammaticalCase]) return [];
-	const after = noun ? ` ${noun}` : '';
-	const end: Segment[] = [text(' '), { kind: 'mark', text: mark, detail: numeralOf(gender, number, grammaticalCase) }];
+	const after = noun ? ` ${context.spell(noun)}` : '';
+	const end: Segment[] = [text(' '), { kind: 'mark', text: mark, detail: context.spell(numeralOf(gender, number, grammaticalCase)) }];
 	if (grammaticalCase === 'vocative') return [context.word('vocative', W.vocative), text(`, ${before}`), blank, text(`${after}!`), ...end];
-	if (!W.cases[grammaticalCase]) return [];
-	return [context.word(`cases.${grammaticalCase}`, W.cases[grammaticalCase]), text(` ${before}`), blank, ...(after ? [text(after)] : []), ...end];
+	const words = W.cases[grammaticalCase];
+	if (!words) return [];
+	// One set for both numbers, so that a word chosen on a singular card holds for the plural ones too.
+	const options: NonEmpty<string> = number === 'plural' ? [...words, ...(W.pluralCases[grammaticalCase] ?? [])] : words;
+	const question: Segment[] = context.questions ? [text(' '), { kind: 'question', text: `(${W.questions[grammaticalCase]})` }] : [];
+	return [context.word(`cases.${grammaticalCase}`, options), ...question, text(` ${before}`), blank, ...(after ? [text(after)] : []), ...end];
 }
 
 function agreeingHint(pos: string, cell: string[], context: ShowContext): Segment[] {

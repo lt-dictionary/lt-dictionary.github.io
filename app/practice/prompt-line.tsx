@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { type ComponentChildren, Fragment } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { moveWithArrows } from './arrow-keys';
@@ -32,6 +32,8 @@ export function PromptLine({ prompt: { subject, segments, given }, texts, onChoo
 							switch (segment.kind) {
 								case 'text':
 									return segment.text;
+								case 'question':
+									return <span class="case-question">{segment.text}</span>;
 								case 'word':
 									return (
 										<button
@@ -54,7 +56,8 @@ export function PromptLine({ prompt: { subject, segments, given }, texts, onChoo
 										</button>
 									);
 								case 'blank':
-									return field ?? given ?? BLANK;
+									// By its key and not its place: a segment before it can come and go, and what was typed must stay.
+									return <Fragment key="blank">{field ?? given ?? BLANK}</Fragment>;
 							}
 						})}
 					</span>

@@ -10,7 +10,8 @@ export const RESULTS_KEPT = 3;
 /** The score of the grade `hard` and of a right answer with half of its letters opened. */
 const HARD_SCORE = 0.5;
 
-export type Mark = 'mastered' | 'difficult' | null;
+/** `retired` is given by the learner, the others by the card's results. */
+export type Mark = 'retired' | 'mastered' | 'difficult' | null;
 
 /** The deck that creating one more would delete, if the limit is reached. */
 export function deckDroppedByNew(state: Decks): Deck | undefined {
@@ -44,24 +45,42 @@ export function setCurrent(state: Decks, id: string): Decks {
 	return state.decks.some((deck) => deck.id === id) ? { ...state, current: id } : state;
 }
 
-export function removeCard(state: Decks, id: string, key: string, today: string): Decks {
+/** A change of one deck, for the stored decks and for the copy of a deck that a session runs over. */
+export type DeckEdit = (deck: Deck) => Deck;
+
+export function editDeck(state: Decks, id: string, edit: DeckEdit): Decks {
 	const deck = state.decks.find((d) => d.id === id);
-	if (!deck || !deck.cards.some((card) => card.key === key)) return state;
-	return replaceDeck(state, { ...deck, updatedAt: today, cards: deck.cards.filter((card) => card.key !== key) });
+	const next = deck && edit(deck);
+	return !next || next === deck ? state : replaceDeck(state, next);
 }
+
+const holds = (deck: Deck, key: string) => deck.cards.some((card) => card.key === key);
+const changing = (key: string, today: string, edit: (card: StoredCard) => StoredCard): DeckEdit => (deck) =>
+	holds(deck, key) ? { ...deck, updatedAt: today, cards: deck.cards.map((card) => (card.key === key ? edit(card) : card)) } : deck;
+
+export const removing = (key: string, today: string): DeckEdit => (deck) => (holds(deck, key) ? { ...deck, updatedAt: today, cards: deck.cards.filter((card) => card.key !== key) } : deck);
+export const retiring = (key: string, today: string) => changing(key, today, (card) => ({ ...card, retiredAt: today }));
+export const returning = (key: string, today: string) => changing(key, today, ({ retiredAt: _, ...card }) => card);
+export const erasingResults = (key: string, today: string) => changing(key, today, (card) => ({ ...card, results: [] }));
+
+export const removeCard = (state: Decks, id: string, key: string, today: string): Decks => editDeck(state, id, removing(key, today));
+
+/** Whether new sessions take the card. */
+export const isStudied = (card: Pick<StoredCard, 'retiredAt'>) => card.retiredAt === undefined;
 
 /** A finished session's results, the first answer to each card, by card key. */
 export function recordResults(state: Decks, id: string, results: Record<string, AnswerResult>, today: string): Decks {
 	const deck = state.decks.find((d) => d.id === id);
 	if (!deck) return state;
-	const cards = deck.cards.map((card) =>
-		card.key in results ? { ...card, results: [...card.results, results[card.key]].slice(-RESULTS_KEPT) } : card
-	);
-	return replaceDeck(state, { ...deck, updatedAt: today, cards });
+	return replaceDeck(state, { ...deck, updatedAt: today, cards: withResults(deck.cards, results) });
 }
 
-/** Mastered by full scores in every kept result, or at once by `easy`, until a result with a lower score follows it. */
-export function markOf(card: Pick<StoredCard, 'results'>): Mark {
+export const withResults = (cards: StoredCard[], results: Record<string, AnswerResult>): StoredCard[] =>
+	cards.map((card) => (card.key in results ? { ...card, results: [...card.results, results[card.key]].slice(-RESULTS_KEPT) } : card));
+
+/** Retired by the learner. Mastered by full scores in every kept result, or at once by `easy`, until a result with a lower score follows it. */
+export function markOf(card: Pick<StoredCard, 'results' | 'retiredAt'>): Mark {
+	if (!isStudied(card)) return 'retired';
 	const last = card.results.slice(-RESULTS_KEPT);
 	let from = last.length;
 	while (from > 0 && score(last[from - 1]) === 1) from--;
@@ -119,4 +138,16 @@ export function randomId(): string {
 	let id = '';
 	for (let i = 0; i < bytes.length; i++) id += (bytes[i] % 36).toString(36);
 	return id;
+}
+
+/** How many cards of a deck stand where: `learned` by results or by hand, `difficult` by their mark, `learning` answered but neither, `unseen` never answered. */
+export type DeckProgress = { learned: number; learning: number; difficult: number; unseen: number };
+
+export function deckProgress(cards: Pick<StoredCard, 'results' | 'retiredAt'>[]): DeckProgress {
+	const progress: DeckProgress = { learned: 0, learning: 0, difficult: 0, unseen: 0 };
+	for (const card of cards) {
+		const mark = markOf(card);
+		progress[mark === 'retired' || mark === 'mastered' ? 'learned' : mark === 'difficult' ? 'difficult' : card.results.length ? 'learning' : 'unseen']++;
+	}
+	return progress;
 }

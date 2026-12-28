@@ -1,5 +1,7 @@
+import type { ComponentType } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { moveWithArrows } from '../arrow-keys';
 import { type AnswerEvents, type AnswerInput, defineInput } from '../exercise';
 import { type Box, boxesOf, boxRows, countOpened, fit, keepOpened, NOTHING_OPENED, openNext } from '../letters';
 import { PromptLine, type PromptTexts } from '../prompt-line';
@@ -14,6 +16,9 @@ export type EnterAnswerOptions = {
 	title: string;
 	/** Boxes for the letters from the start, or in place of the field once a letter is opened. */
 	boxes: 'always' | 'when-opened';
+	/** Letters offered as buttons, for a keyboard that lacks them. */
+	letters: readonly string[];
+	icons: { check: ComponentType; open: ComponentType };
 	texts: PromptTexts &
 		ResultTexts & {
 			prompt: string;
@@ -23,6 +28,7 @@ export type EnterAnswerOptions = {
 			openFirst: string;
 			openAnother: string;
 			nothingToOpen: string;
+			letters: string;
 			openedLetter: (place: number, of: number, letter: string) => string;
 			openedCount: (opened: number, of: number) => string;
 			repeated: string;
@@ -36,9 +42,9 @@ export type EnterAnswerOptions = {
 };
 
 /** The learner types the answer into the blank of the prompt, and may open its letters one by one. */
-export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight, compare, plain }: EnterAnswerOptions): AnswerInput<Task> {
-	function EnterAnswer({ task, onChooseWord, onAnswer }: AnswerEvents & { task: Task }) {
-		const [answered, setAnswered] = useState<{ given: string; right: boolean; note: string } | null>(null);
+export function createEnterAnswer({ id, title, boxes: whenBoxes, letters, icons, texts, isRight, compare, plain }: EnterAnswerOptions): AnswerInput<Task> {
+	function EnterAnswer({ task, letterKeys, onChooseWord, onAnswer }: AnswerEvents & { task: Task }) {
+		const [answered, setAnswered] = useState<{ given: string; right: boolean; note?: string; warning?: string } | null>(null);
 		const [text, setText] = useState('');
 		const [caret, setCaret] = useState(0);
 		const [opened, setOpened] = useState(NOTHING_OPENED);
@@ -70,6 +76,13 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 			setSaid(null);
 			// Changing the text in the middle of a composition breaks it off; compositionend settles the text.
 			write(event.isComposing ? input.current!.value : settled(input.current!.value));
+		};
+		const typeLetter = (letter: string) => {
+			setSaid(null);
+			const field = input.current!;
+			field.setRangeText(letter, field.selectionStart ?? field.value.length, field.selectionEnd ?? field.value.length, 'end');
+			write(settled(field.value));
+			field.focus();
 		};
 		const openLetter = () => {
 			const typed = settled(input.current!.value);
@@ -112,6 +125,15 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 				{boxed ? <LetterBoxes rows={boxRows(fit(plain(text), boxes), caret, boxes, opened)} /> : null}
 			</span>
 		);
+		const openText = opened.places.length ? texts.openAnother : texts.openFirst;
+		const fieldWithHelp = (
+			<span class="answer-place">
+				{field}
+				<button type="button" class="btn icon-button" aria-label={openText} title={openText} disabled={answered !== null} onClick={openLetter}>
+					<icons.open />
+				</button>
+			</span>
+		);
 		return (
 			<>
 				<form
@@ -122,15 +144,17 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 						const given = settled(input.current!.value);
 						const right = isRight(task.right, given);
 						const count = countOpened(opened, right, given, boxes);
-						const notes: string[] = [];
-						if (count.opened) notes.push(texts.openedCount(count.opened, count.of));
-						if (right && count.opened === count.of) notes.push(texts.repeated);
 						setSaid(null);
-						setAnswered({ given, right, note: notes.join(' ') });
+						setAnswered({
+							given,
+							right,
+							note: count.opened ? texts.openedCount(count.opened, count.of) : undefined,
+							warning: right && count.opened === count.of ? texts.repeated : undefined
+						});
 						onAnswer({ right, revealed: count.opened ? count.opened / count.of : 0 });
 					}}
 				>
-					<PromptLine prompt={task.prompt} texts={texts} onChooseWord={onChooseWord} field={field} />
+					<PromptLine prompt={task.prompt} texts={texts} onChooseWord={onChooseWord} field={fieldWithHelp} />
 					{boxed ? (
 						<p id="card-label" class="form-label">
 							{label}
@@ -145,21 +169,45 @@ export function createEnterAnswer({ id, title, boxes: whenBoxes, texts, isRight,
 							{texts.letterCount(letterCount)}
 						</span>
 					) : null}
+					{letterKeys ? <LetterKeys disabled={answered !== null} onPress={typeLetter} /> : null}
 					<div class="answer-actions">
 						<button type="submit" class="btn btn-primary" disabled={answered !== null}>
+							<icons.check />
 							{texts.check}
-						</button>
-						<button type="button" class="btn btn-outline-primary" disabled={answered !== null} onClick={openLetter}>
-							{opened.places.length ? texts.openAnother : texts.openFirst}
 						</button>
 					</div>
 					<p class={said?.visible ? 'letter-message' : 'visually-hidden'} role="status" aria-live="polite">
 						{said?.text}
 					</p>
 				</form>
-				<ResultLine right={answered && answered.right} answers={task.right} texts={texts} note={answered?.note} />
+				<ResultLine right={answered && answered.right} answers={task.right} texts={texts} note={answered?.note} warning={answered?.warning} />
 				{answered && !answered.right ? <Comparison right={task.right} given={answered.given} /> : null}
 			</>
+		);
+	}
+
+	/** One stop of the Tab key, so that the check stays near the field; the arrow keys move between the letters. */
+	function LetterKeys({ disabled, onPress }: { disabled: boolean; onPress: (letter: string) => void }) {
+		const group = useRef<HTMLDivElement>(null);
+		const [stop, setStop] = useState(0);
+		return (
+			// The press must not take the focus from the field, or a phone would close its keyboard.
+			<div class="letter-keys" role="group" aria-label={texts.letters} ref={group} onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => moveWithArrows(event, group.current!)}>
+				{letters.map((letter, i) => (
+					<button
+						type="button"
+						class="btn btn-outline-primary letter-key"
+						key={letter}
+						lang={texts.lang}
+						tabIndex={i === stop ? 0 : -1}
+						disabled={disabled}
+						onFocus={() => setStop(i)}
+						onClick={() => onPress(letter)}
+					>
+						{letter}
+					</button>
+				))}
+			</div>
 		);
 	}
 

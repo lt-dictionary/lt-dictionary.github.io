@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { passed, score } from '../../app/practice/result';
-import { answer, chooseWord, finished, type Session, sessionStore, startSession } from '../../app/practice/session';
+import { answer, asNew, chooseWord, finished, progressOf, type Session, sessionStore, startSession, withoutCard } from '../../app/practice/session';
 import type { AnswerResult } from '../../shared/decks/cards';
 
 const KEYS = ['A', 'B', 'C', 'D', 'E'];
@@ -69,6 +69,61 @@ describe('the score of an answer', () => {
 		expect(graded.queue).toEqual(['B', 'C', 'D', 'E']);
 		expect(graded.attempts.A).toBe(1);
 		expect(graded.first.A).toEqual({ right: false, revealed: 0, self: 'good' });
+	});
+});
+
+describe('a card taken out of the session from its menu', () => {
+	test('leaves the others in their order, with their answers', () => {
+		const session = withoutCard(answer(inOrder(), RIGHT), 'B', false);
+		expect(session).toMatchObject({ cards: ['A', 'C', 'D', 'E'], queue: ['C', 'D', 'E'], attempts: { A: 1, C: 0, D: 0, E: 0 }, first: { A: RIGHT }, deckCards: KEYS });
+	});
+
+	test('takes its earlier answer in the session with it', () => {
+		const session = withoutCard(answer(inOrder(), WRONG), 'A', false);
+		expect(session.first).toEqual({});
+		expect(session.attempts).toEqual({ B: 0, C: 0, D: 0, E: 0 });
+		expect(session.queue).toEqual(['B', 'C', 'D', 'E']);
+	});
+
+	test('the last card left ends the session, and the only card leaves it empty', () => {
+		let session = inOrder();
+		for (let i = 0; i < 4; i++) session = answer(session, RIGHT);
+		const ended = withoutCard(session, 'E', false);
+		expect(finished(ended)).toBe(true);
+		expect(Object.keys(ended.first)).toEqual(['A', 'B', 'C', 'D']);
+		expect(withoutCard(inOrder(['A']), 'A', false).cards).toEqual([]);
+	});
+
+	test('removed from the deck too, the session still resumes, unless another card was added meanwhile', () => {
+		const storage = memory();
+		const store = sessionStore(() => storage);
+		const session = withoutCard(inOrder(), 'A', true);
+		store.save(session);
+		expect(store.load('d1', ['B', 'C', 'D', 'E'])?.queue[0]).toBe('B');
+		expect(store.load('d1', ['B', 'C', 'D', 'E', 'F'])).toBeNull();
+	});
+});
+
+describe('a card whose progress was erased', () => {
+	test('comes next as a card not answered yet', () => {
+		const erased = asNew(answer(inOrder(['A', 'B']), WRONG), 'A');
+		expect(erased).toMatchObject({ queue: ['A', 'B'], attempts: { A: 0, B: 0 }, first: {} });
+		expect(answer(erased, RIGHT)).toMatchObject({ first: { A: RIGHT }, attempts: { A: 1, B: 0 } });
+	});
+});
+
+describe('the progress of a session', () => {
+	const twelve = Array.from({ length: 12 }, (_, i) => `card ${i}`);
+	const start = () => startSession('d1', twelve, twelve, 'own', 'deck', () => 0);
+	const after = (...given: AnswerResult[]) => progressOf(given.reduce(answer, start()));
+
+	test.each<[string, AnswerResult[], ReturnType<typeof progressOf>]>([
+		['nothing answered', [], { right: 0, repeat: 0, open: 12 }],
+		['two wrong, one right', [WRONG, WRONG, RIGHT], { right: 1, repeat: 2, open: 9 }],
+		['the repeated card answered right', [WRONG, RIGHT, RIGHT, RIGHT, RIGHT], { right: 4, repeat: 0, open: 8 }],
+		['a wrong answer graded Gerai', [{ ...WRONG, self: 'good' }], { right: 1, repeat: 0, open: 11 }]
+	])('%s', (_, given, progress) => {
+		expect(after(...given)).toEqual(progress);
 	});
 });
 

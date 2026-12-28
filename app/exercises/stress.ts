@@ -20,7 +20,10 @@ function syllableOptions(forms: Forms): AtLeastTwo<Option> {
 	}) as unknown as AtLeastTwo<Option>;
 }
 
-/** The stressed syllable of a form: `gatvių` is shown as `ga` and `tvių`, and `ga` is right. */
+/**
+ * The stressed syllable of a form: `gatvių` is shown as `ga` and `tvių`, and `ga` is right. The answers keep
+ * their stress marks even for a learner who hides them, since the marks are the answer.
+ */
 export const stress = defineExercise({
 	id: STRESS,
 	title: L.stress,

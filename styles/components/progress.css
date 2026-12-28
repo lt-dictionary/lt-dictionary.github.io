@@ -1,0 +1,58 @@
+/* A bar in coloured parts and the count of each part under it. */
+.progress {
+	--bar-height: 0.5rem;
+	--progress-time: 400ms;
+}
+
+.progress-bar {
+	display: flex;
+	height: var(--bar-height);
+	margin-bottom: 0.25rem;
+	overflow: hidden;
+	background: var(--band);
+	border-radius: var(--radius);
+}
+
+/* One card of many is still seen. */
+.progress-bar span {
+	flex: 0 1 0;
+	min-width: 4px;
+	background: currentColor;
+	transition:
+		flex-grow var(--progress-time) ease-out,
+		min-width var(--progress-time) ease-out;
+}
+
+.progress-bar .empty {
+	min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.progress-bar span {
+		transition: none;
+	}
+}
+
+.progress-counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
+	margin: 0;
+	font-size: 0.875rem;
+}
+
+.progress :is(.right, .learned) {
+	color: var(--mastered);
+}
+
+.progress .learning {
+	color: var(--hard);
+}
+
+.progress :is(.repeat, .difficult) {
+	color: var(--difficult);
+}
+
+.progress :is(.open, .unseen) {
+	color: var(--link);
+}

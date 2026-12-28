@@ -51,6 +51,31 @@ export function answer(session: Session, result: AnswerResult): Session {
 	return { ...session, attempts, first, queue: rest };
 }
 
+/**
+ * The session without a card, as if it had never been in it. `fromDeck`: the card left the deck too, whose
+ * keys the session must match to be resumed. Only that key goes, so that a card another tab added still ends the session.
+ */
+export function withoutCard(session: Session, key: string, fromDeck: boolean): Session {
+	const others = (keys: string[]) => keys.filter((other) => other !== key);
+	const { [key]: _attempts, ...attempts } = session.attempts;
+	const { [key]: _first, ...first } = session.first;
+	return { ...session, cards: others(session.cards), queue: others(session.queue), attempts, first, deckCards: fromDeck ? others(session.deckCards) : session.deckCards };
+}
+
+/** The session with a card back as its next one and not answered yet. */
+export function asNew(session: Session, key: string): Session {
+	const { [key]: _first, ...first } = session.first;
+	return { ...session, queue: [key, ...session.queue.filter((other) => other !== key)], attempts: { ...session.attempts, [key]: 0 }, first };
+}
+
+/** `right`: answered. `repeat`: answered wrongly and still to come back. `open`: not answered yet. */
+export type Progress = { right: number; repeat: number; open: number };
+
+export function progressOf({ cards, queue, attempts }: Pick<Session, 'cards' | 'queue' | 'attempts'>): Progress {
+	const repeat = queue.filter((key) => attempts[key] > 0).length;
+	return { right: cards.length - queue.length, repeat, open: queue.length - repeat };
+}
+
 export const finished = (session: Pick<Session, 'queue'>) => session.queue.length === 0;
 
 /** The session with `word` chosen for the hint word set `set`, for every later card of that set. */

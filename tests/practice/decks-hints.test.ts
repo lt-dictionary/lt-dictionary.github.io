@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import { hintOf } from '../../app/exercises/support/hints';
-import { chosenWords, FIRST_WORDS, type NonEmpty, promptText, RANDOM, type Segment, type ShowContext } from '../../app/practice/task';
+import { AS_STORED, chosenWords, FIRST_WORDS, firstWords, type NonEmpty, promptText, RANDOM, type Segment, type ShowContext } from '../../app/practice/task';
 import type { WordFormParams } from '../../shared/decks/word-form';
+import { withoutStress } from '../../shared/spelling';
 
 const card = (entry: string, cell: string, extra: Partial<WordFormParams> = {}): WordFormParams => ({ entry, cell, baseForm: '', label: 'Etiketė', forms: ['forma'], ...extra });
 const first = (_: string, options: NonEmpty<string>) => options[0];
@@ -149,7 +150,7 @@ describe('a chosen word', () => {
 	});
 
 	test('that is not in its set reads as no choice', () => {
-		expect(hintText(gatve('declension.plural.genitive'), chosenWords({ 'cases.genitive': 'daug' }, first))).toBe('be ___ [2-9]');
+		expect(hintText(gatve('declension.plural.genitive'), chosenWords({ 'cases.genitive': 'be jokių' }, first))).toBe('be ___ [2-9]');
 	});
 
 	test('is the only part of the hint that is a set: the pronoun stays text', () => {
@@ -161,6 +162,55 @@ describe('a chosen word', () => {
 	});
 });
 
+describe('the question of the case', () => {
+	const asked = firstWords({ ...AS_STORED, questions: true });
+	test.each([
+		[card('noun/gatve', 'declension.plural.genitive'), 'be (ko?) ___ [2-9]'],
+		[card('noun/gatve', 'declension.singular.nominative'), 'čia yra (kas?) ___ [1]'],
+		[card('noun/gatve', 'declension.singular.dative'), 'dovana (kam?) ___ [1]'],
+		[card('noun/gatve', 'declension.singular.accusative'), 'į (ką?) ___ [1]'],
+		[card('noun/gatve', 'declension.singular.locative'), 'esu (kur?) ___ [1]'],
+		[card('adjective/naujas', 'comparative.feminine.singular.instrumental'), 'su (kuo?) dar ___ gatvè [1]'],
+		[card('noun/gatve', 'declension.singular.vocative'), 'labas, ___! [1]'],
+		[card('verb/vaziuoti', 'conjugation.past.firstSingular'), 'aš vakar ___'],
+		[card('adjective/naujas', 'superlative.feminine.singular.genitive'), 'Etiketė']
+	])('%#: %s', (form, text) => {
+		expect(hintText(form, asked)).toBe(text);
+	});
+
+	test('follows the word chosen', () => {
+		expect(hintText(card('noun/gatve', 'declension.plural.genitive'), chosenWords({ 'cases.genitive': 'nėra' }, first, { ...AS_STORED, questions: true }))).toBe('nėra (ko?) ___ [2-9]');
+	});
+});
+
+describe('daug, a word for plural forms only', () => {
+	const PLURAL = card('noun/gatve', 'declension.plural.genitive');
+	const SINGULAR = card('noun/gatve', 'declension.singular.genitive');
+	const optionsOf = (form: WordFormParams) => (wordOf(form) as Extract<Segment, { kind: 'word' }>).options;
+
+	test('is offered last on a genitive plural, and not on a singular or another plural case', () => {
+		expect(optionsOf(PLURAL)).toEqual(['be', 'nėra', 'prie', 'iki', 'daug']);
+		expect(optionsOf(card('adjective/naujas', 'declension.feminine.plural.genitive'))).toContain('daug');
+		expect(optionsOf(SINGULAR)).toEqual(['be', 'nėra', 'prie', 'iki']);
+		expect(optionsOf(card('noun/gatve', 'declension.plural.dative'))).toEqual(['dovana', 'dėkoju', 'padedu']);
+	});
+
+	test('chosen, it is shown on plural cards, and a singular card between them shows the first word', () => {
+		const chosen = chosenWords({ 'cases.genitive': 'daug' }, first);
+		expect([PLURAL, SINGULAR, PLURAL].map((form) => hintText(form, chosen))).toEqual(['daug ___ [2-9]', 'be ___ [1]', 'daug ___ [2-9]']);
+	});
+});
+
+describe('a hint without stress marks', () => {
+	const plain = firstWords({ ...AS_STORED, spell: withoutStress });
+
+	test('has none in the noun after the blank and in the numeral', () => {
+		const form = card('adjective/naujas', 'comparative.feminine.singular.instrumental');
+		expect(hintText(form, plain)).toBe('su dar ___ gatve [1]');
+		expect(hintOf(form, plain).filter((segment) => segment.kind === 'mark')).toEqual([{ kind: 'mark', text: '[1]', detail: 'viena' }]);
+	});
+});
+
 describe('a word at random', () => {
 	const genitive = card('noun/gatve', 'declension.plural.genitive', { gender: 'feminine' });
 
@@ -168,8 +218,9 @@ describe('a word at random', () => {
 
 	test('is drawn from the card’s set, and the segment says so', () => {
 		const context = chosenWords({ 'cases.genitive': RANDOM }, last);
-		expect(hintText(genitive, context)).toBe('iki ___ [2-9]');
-		expect(hintOf(genitive, context)[0]).toMatchObject({ word: 'iki', atRandom: true });
+		expect(hintText(card('noun/gatve', 'declension.singular.genitive', { gender: 'feminine' }), context)).toBe('iki ___ [1]');
+		expect(hintText(genitive, context)).toBe('daug ___ [2-9]');
+		expect(hintOf(genitive, context)[0]).toMatchObject({ word: 'daug', atRandom: true });
 	});
 
 	test('leaves the other sets as they were chosen', () => {
