@@ -37,8 +37,8 @@ describe('reading categories', () => {
 	test('keeps members in category order, with the entry key the entries give, and none for a member without an entry', () => {
 		const months = all.categories.find((c) => c.id === 'months')!;
 		expect(months.members[0]).toEqual({ text: 'sáusis', pos: 'noun', entryKey: 'noun/sausis' });
-		const pets = all.categories.find((c) => c.id === 'pets')!;
-		expect(pets.members.find((m) => m.text === 'šuo')?.entryKey).toBeNull();
+		const pets = partial.all.categories.find((c) => c.id === 'pets')!;
+		expect(pets.members.find((m) => m.text === 'katinas')?.entryKey).toBeNull();
 		expect(pets.members.find((m) => m.text === 'katė')?.entryKey).toBe('noun/kate');
 	});
 
@@ -118,11 +118,11 @@ describe('category pages', () => {
 		expect(months).toContain('<h1 id="content" tabindex="-1">Mėnesiai</h1>');
 	});
 
-	test('pets lists katė and leaves out šuo, which has no entry in the release', () => {
-		const pets = pageAt('categories/topic/pets.html');
+	test('pets lists katė and leaves out katinas when the release has no entry for it', () => {
+		const pets = partial.files.get('categories/topic/pets.html')!;
 		expect(pets).toMatch(/<a href="\.\.\/\.\.\/noun\/kate\.html">[^<]+<\/a>/);
-		expect(pets).not.toContain('šuo');
-		expect(pets).not.toContain('noun/suo.html');
+		expect(pets).not.toContain('katinas');
+		expect(pets).not.toContain('noun/katinas.html');
 	});
 
 	test('pets shows cat next to katė when the release gives that translation, and no translation when it gives none', () => {

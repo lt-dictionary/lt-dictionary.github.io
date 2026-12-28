@@ -12,7 +12,9 @@
 		"build": "esbuild build.ts --bundle --platform=node --format=esm --loader:.svg=text --external:esbuild --external:lightningcss --external:browserslist --external:sass --external:subset-font --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs ${SITE_DICTIONARY:-./data/lt-dictionary} ${SITE_CATEGORIES:-./data/lt-categories} ${SITE_RELEASES:-.tmp/releases} dist",
 		"kit": "esbuild checks/kit/page.ts --bundle --platform=node --format=esm --loader:.svg=text --external:lightningcss --external:browserslist --external:sass --external:subset-font --outfile=.tmp/kit.mjs --log-level=warning && node .tmp/kit.mjs .tmp/kit",
 		"check:static": "npm run kit && esbuild checks/budgets.ts --bundle --platform=node --format=esm --loader:.svg=text --external:esbuild --external:lightningcss --external:browserslist --external:sass --external:subset-font --alias:lt-sentence=${SITE_DICTIONARY:-./data/lt-dictionary}/sentence/index.ts --outfile=.tmp/budgets.mjs --log-level=warning && node .tmp/budgets.mjs dist .tmp/inline-scripts && es-check es2017 'dist/**/*.js' '.tmp/inline-scripts/*.js' --module --checkFeatures --looseGlobMatching",
-		"check:browser": "playwright test && CHROME_PATH=$(node -e \"console.log(require('playwright-core').chromium.executablePath())\") lhci autorun"
+		"check:browser": "npm run check:pages && npm run check:loading",
+		"check:pages": "playwright test",
+		"check:loading": "CHROME_PATH=$(node -e \"console.log(require('playwright-core').chromium.executablePath())\") lhci autorun"
 	},
 	"dependencies": {
 		"ajv": "^8.20.0",

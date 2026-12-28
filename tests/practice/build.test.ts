@@ -124,9 +124,10 @@ describe('the page', () => {
 		expect(foot).not.toContain('Pradžia');
 	});
 
-	test('the sentence view links to the deck list, and the deck view back to the sentence form', () => {
+	test('the sentence view links to the deck list at its foot, and the deck view links nowhere', () => {
 		expect(html).toContain('<a href="#/decks">Kaladės</a>');
-		expect(html).toContain('<a href="./">Sakinių pratybos</a>');
+		expect(html.match(/<p class="links">/g)).toHaveLength(1);
+		expect(html).not.toContain('<a href="./">');
 	});
 });
 

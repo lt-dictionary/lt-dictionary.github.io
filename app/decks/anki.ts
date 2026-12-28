@@ -5,20 +5,13 @@
 import type { StoredCard } from '../../shared/decks/cards';
 import { promptText } from '../practice/task';
 import { openCard, taskOf } from './cards';
+import { fileName } from './files';
 
 export const ANKI_PARENT_DECK = 'Lietuvių formos';
 
 const field = (text: string) => text.replace(/[\t\r\n]+/g, ' ');
 
-/** `Gatvė ir kt.` gives `Gatve-ir-kt.txt`: Lithuanian letters folded to Latin, every other run of non-alphanumerics one `-`. */
-export function ankiFileName(deckName: string): string {
-	const folded = deckName
-		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
-		.replace(/[^A-Za-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '');
-	return `${folded || 'deck'}.txt`;
-}
+export const ankiFileName = (deckName: string) => fileName(deckName, 'txt');
 
 /** A form that the deck asks for in several ways of answering is one line, since Anki takes lines with the same front for one note; its stress is another. */
 export function ankiFile(deckName: string, cards: StoredCard[]): string {
@@ -34,16 +27,4 @@ export function ankiFile(deckName: string, cards: StoredCard[]): string {
 		lines.push([`${prompt.subject} — ${promptText(prompt)}`, right.join(', '), open.subject.replace('#', '::')].map(field).join('\t'));
 	}
 	return `${lines.join('\n')}\n`;
-}
-
-/** Saves a file through the browser's download, without a server. */
-export function saveFile(name: string, text: string): void {
-	const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = name;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

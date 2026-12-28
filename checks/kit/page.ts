@@ -88,6 +88,7 @@ ${trail([{ text: 'usual', href: '#trail' }, { text: 'pointed at', href: '#pointe
 
 const notices = `<p>Deck <span class="current-mark">current</span> <span class="mark mastered">mastered</span> <span class="mark difficult">difficult</span></p>
 <div class="confirm"><p>A question before an action.</p>${row([`<button type="button" class="${buttonClass('filled')}">Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">Cancel</button>`])}</div>
+<div class="confirm"><p>A question before a deletion.</p>${row([`<button type="button" class="${buttonClass('danger')}">${iconHtml(ICONS.TRASH)}Delete</button>`, `<button type="button" class="${buttonClass('outlined')}">${iconHtml(ICONS.CLOSE)}Cancel</button>`, `<button type="button" class="${buttonClass('filled')}">${iconHtml(ICONS.SAVE)}Save</button>`])}</div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
 
 const popup = `<div class="kit-popup"><div class="popup"><div class="popup-title"><strong>Title</strong> <span class="note">a note beside it</span><button type="button" class="btn icon-button popup-close" aria-label="Close" title="Close">${iconHtml(ICONS.CLOSE)}</button></div><p>The content of the popup.</p></div></div>`;
@@ -122,7 +123,7 @@ const kit = (scheme: 'light' | 'dark') =>
 		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-search { max-width: 20rem; margin: 1rem 0; }\n.kit-popup .popup { position: relative; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
 		`<main>
 <h1>Controls, ${scheme} scheme</h1>
-${section('Filled button', buttons('filled'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Search field', searches)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Loading bar, failed load', loading)}</main>`
+${section('Filled button', buttons('filled'))}${section('Danger button', buttons('danger'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Search field', searches)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Loading bar, failed load', loading)}</main>`
 	);
 
 const both = document(

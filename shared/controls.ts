@@ -5,10 +5,13 @@
 
 import { ICON_ATTRIBUTES, shapesOf } from './icons/render';
 
-/** `filled` for the main action, at most one on a page; `outlined` for the others; `text` for an action inside a line of words. */
-export type ButtonKind = 'filled' | 'outlined' | 'text';
+/**
+ * `filled` for the main action, at most one on a page; `danger` in its place where a confirmation deletes
+ * what the reader chose to delete; `outlined` for the others; `text` for an action inside a line of words.
+ */
+export type ButtonKind = 'filled' | 'danger' | 'outlined' | 'text';
 
-const KINDS: Record<ButtonKind, string> = { filled: 'btn btn-primary', outlined: 'btn btn-outline-primary', text: 'btn btn-link' };
+const KINDS: Record<ButtonKind, string> = { filled: 'btn btn-primary', danger: 'btn btn-danger', outlined: 'btn btn-outline-primary', text: 'btn btn-link' };
 
 export const buttonClass = (kind: ButtonKind) => KINDS[kind];
 export const FIELD = 'form-control';

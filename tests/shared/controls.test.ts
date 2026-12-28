@@ -26,6 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the kinds of buttons', () => {
 	test('each kind has the look of its own', () => {
 		expect(buttonClass('filled')).toBe('btn btn-primary');
+		expect(buttonClass('danger')).toBe('btn btn-danger');
 		expect(buttonClass('outlined')).toBe('btn btn-outline-primary');
 		expect(buttonClass('text')).toBe('btn btn-link');
 	});

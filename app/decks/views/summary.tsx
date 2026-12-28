@@ -6,8 +6,9 @@ import { PLAY } from '../../../shared/icons';
 import { DECK_LABELS as L } from '../../labels';
 import { passed } from '../../practice/result';
 import { cryptoRandom, type Session, startSession } from '../../practice/session';
-import { ankiFile, ankiFileName, saveFile } from '../anki';
+import { ankiFile, ankiFileName } from '../anki';
 import { openCard } from '../cards';
+import { saveFile } from '../files';
 import { Button } from '../../ui/button';
 import { CardText } from './card-text';
 

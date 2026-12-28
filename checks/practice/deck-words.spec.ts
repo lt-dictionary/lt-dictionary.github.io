@@ -183,6 +183,7 @@ test.describe('joining the cards words', () => {
 		const cards = [gatve('plural.genitive', ['pronoun/sis']), gatve('plural.accusative', ['pronoun/tas'])];
 		await openDeck(page, cards);
 		await together(page).click();
+		await expect(page.getByRole('button', { name: 'Atšaukti' }).locator('svg.icon[aria-hidden="true"]')).toHaveCount(1);
 		await page.getByRole('button', { name: 'Atšaukti' }).click();
 		await expect(together(page)).not.toBeChecked();
 		await expect(together(page)).toBeFocused();

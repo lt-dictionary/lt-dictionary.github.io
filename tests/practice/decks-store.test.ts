@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
+import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, deleteEmptyDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
 import type { AnswerResult, NewCard } from '../../shared/decks/cards';
 import { addCards, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
 import { type ChooseFormParams, choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
@@ -58,6 +58,26 @@ describe('the stored deck examples', () => {
 });
 
 const results = (...rights: boolean[]): { results: AnswerResult[] } => ({ results: rights.map((right) => ({ right, revealed: 0 })) });
+
+describe('deleting an empty deck', () => {
+	const stateWith = (cards: unknown[]) =>
+		stateOf({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'A', updatedAt: '2026-12-07', cards }, { id: 'b2', name: 'B', updatedAt: '2026-12-01', cards: [] }, { id: 'c3', name: 'C', updatedAt: '2026-12-05', cards: [] }] });
+	const typed = { ...typedCard({ entry: 'noun/gatve', cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas', forms: ['gãtvių'] }), addedAt: '2026-12-07', results: [] };
+
+	test('a deck without cards goes, and the latest updated one becomes current', () => {
+		const after = deleteEmptyDeck(stateWith([]), 'a1');
+		expect(after.decks.map(({ id }) => id)).toEqual(['b2', 'c3']);
+		expect(after.current).toBe('c3');
+	});
+
+	test.each([
+		['a card', typed],
+		['only a card of an unknown exercise', { ...typed, exercise: 'dictation', params: { later: true } }]
+	])('a deck with %s stays', (_, card) => {
+		const before = stateWith([card]);
+		expect(deleteEmptyDeck(before, 'a1')).toEqual(before);
+	});
+});
 
 describe('mastered and difficult cards', () => {
 	test('right first time in each of the last 3 sessions: mastered', () => {

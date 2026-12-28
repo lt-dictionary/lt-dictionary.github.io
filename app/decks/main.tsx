@@ -18,6 +18,7 @@ import { openCard } from './cards';
 import { change, load, sessions } from './page';
 import { recordResults } from './store';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
+import { DeckHead, type Editing, Updated } from './views/deck-head';
 import { DeckList } from './views/deck-list';
 import { SessionCard } from './views/session-card';
 import { SessionBlock } from './views/setup';
@@ -26,7 +27,7 @@ import { Summary } from './views/summary';
 type View =
 	| { kind: 'none' }
 	| { kind: 'list'; state: Decks }
-	| { kind: 'deck'; deck: Deck }
+	| { kind: 'deck'; deck: Deck; current: boolean }
 	| { kind: 'card'; deck: Deck; card: OpenCard; session: Session; step: number }
 	| { kind: 'summary'; deck: Deck; session: Session };
 
@@ -54,7 +55,7 @@ function routed(): Page {
 		address = DECKS_ROUTE;
 		return { view: { kind: 'list', state }, message: '' };
 	}
-	return { view: { kind: 'deck', deck }, message: '' };
+	return { view: { kind: 'deck', deck, current: deck.id === state.current }, message: '' };
 }
 
 /** Numbers the cards a session shows, so that each one is a new component with a fresh answer field. */
@@ -142,7 +143,7 @@ function DecksPage() {
 					{current.kind === 'list' ? (
 						<DeckList state={current.state} act={act} focus={setFocusAfter} />
 					) : current.kind === 'deck' ? (
-						<DeckView deck={current.deck} act={act} say={say} onShow={show(current.deck)} />
+						<DeckView key={current.deck.id} deck={current.deck} current={current.current} act={act} focus={setFocusAfter} say={say} onShow={show(current.deck)} />
 					) : current.kind === 'card' ? (
 						<SessionCard key={current.step} card={current.card} session={current.session} onShow={show(current.deck)} />
 					) : (
@@ -154,15 +155,22 @@ function DecksPage() {
 	);
 }
 
-function DeckView({ deck, act, say, onShow }: { deck: Deck; act: Act; say: (text: string) => void; onShow: (session: Session) => void }) {
+type DeckViewProps = { deck: Deck; current: boolean; act: Act; focus: (id: string) => void; say: (text: string) => void; onShow: (session: Session) => void };
+
+function DeckView({ deck, current, act, focus, say, onShow }: DeckViewProps) {
+	const [editing, setEditing] = useState<Editing | null>(null);
 	return (
 		<>
+			<DeckHead deck={deck} current={current} headingId={DECK_HEADING} editing={editing} setEditing={setEditing} act={act} focus={focus}>
+				<p class="meta">
+					{current ? <span class="current-mark">{L.current}</span> : null}
+					{current ? ' · ' : null}
+					<Updated deck={deck} />
+				</p>
+			</DeckHead>
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
-			{deck.cards.some(openCard) ? <SessionBlock key={deck.id} deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
+			{deck.cards.some(openCard) ? <SessionBlock deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
 			<DeckCards deck={deck} act={act} say={say} />
-			<p class="actions">
-				<a href={DECKS_ROUTE}>{L.allDecks}</a>
-			</p>
 		</>
 	);
 }

@@ -182,7 +182,7 @@ test('a page shows at most one main action', async ({ page }) => {
 	expect(await mainActions(page)).toEqual(['Nauja kaladė']);
 	await deckAction(page, 'Ištrinti');
 	const confirmation = page.locator('.confirm');
-	await expect(confirmation.getByRole('button', { name: 'Ištrinti' })).toHaveClass(/btn-primary/);
+	await expect(confirmation.getByRole('button', { name: 'Ištrinti' })).toHaveClass(/btn-danger/);
 	await expect(confirmation.getByRole('button', { name: 'Atšaukti' })).toHaveClass(/btn-outline-primary/);
 
 	await page.goto(deck);

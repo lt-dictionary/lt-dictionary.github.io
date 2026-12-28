@@ -358,11 +358,6 @@
 	font-size: 1.375rem;
 }
 
-.actions a {
-	display: inline-block;
-	padding: 0.5rem 1rem 0.5rem 0;
-}
-
 .links {
 	margin-top: 2rem;
 	color: var(--muted);
@@ -416,6 +411,15 @@
 .meta {
 	margin: 0 0 0.5rem;
 	color: var(--muted);
+}
+
+.meta .date {
+	white-space: nowrap;
+}
+
+/* On the deck's page the line stands alone beside the menu's button, so its text is centred on the button. */
+.deck-head .meta:first-child {
+	margin-top: calc((var(--icon-button-size) - 1.5em) / 2);
 }
 
 .mark.mastered {

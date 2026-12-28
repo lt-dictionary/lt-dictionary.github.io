@@ -1,5 +1,5 @@
-/* The three kinds of buttons: filled for the main action of a page, outlined for the others, text for
-   an action inside a line of words. */
+/* The kinds of buttons: filled for the main action of a page, the same in red where it confirms a deletion,
+   outlined for the others, text for an action inside a line of words. */
 .btn-primary {
 	--bs-btn-color: var(--background);
 	--bs-btn-bg: var(--link);
@@ -13,6 +13,21 @@
 	--bs-btn-disabled-color: var(--background);
 	--bs-btn-disabled-bg: var(--link);
 	--bs-btn-disabled-border-color: var(--link);
+}
+
+.btn-danger {
+	--bs-btn-color: var(--background);
+	--bs-btn-bg: var(--danger);
+	--bs-btn-border-color: var(--danger);
+	--bs-btn-hover-color: var(--background);
+	--bs-btn-hover-bg: var(--danger-strong);
+	--bs-btn-hover-border-color: var(--danger-strong);
+	--bs-btn-active-color: var(--background);
+	--bs-btn-active-bg: var(--danger-strong);
+	--bs-btn-active-border-color: var(--danger-strong);
+	--bs-btn-disabled-color: var(--background);
+	--bs-btn-disabled-bg: var(--danger);
+	--bs-btn-disabled-border-color: var(--danger);
 }
 
 .btn-outline-primary {

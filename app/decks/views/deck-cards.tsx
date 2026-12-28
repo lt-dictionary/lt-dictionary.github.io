@@ -14,7 +14,7 @@ import { type Group, groupsOf, idOf, typedCards } from '../groups';
 import { cardWords, commonWords, isPronoun, isVocative, joinWords, MAX_ADJECTIVES, rebuild, replaceCards, setCards, type Word } from '../phrase';
 import { removeCard } from '../store';
 import { cellsOf, loadWords } from '../words';
-import { TRASH } from '../../../shared/icons';
+import { CLOSE, TRASH } from '../../../shared/icons';
 import { Button } from '../../ui/button';
 import { Choice } from '../../ui/choice';
 import { IconButton } from '../../ui/icon-button';
@@ -376,7 +376,7 @@ function JoinConfirm({ group, confirm, cancel }: { group: Group; confirm: () => 
 				<Button kind="filled" innerRef={button} onClick={confirm}>
 					{L.join}
 				</Button>
-				<Button kind="outlined" onClick={cancel}>
+				<Button kind="outlined" icon={CLOSE} onClick={cancel}>
 					{L.cancel}
 				</Button>
 			</p>

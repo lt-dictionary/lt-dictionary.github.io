@@ -36,7 +36,6 @@ export const LABELS = {
 /** Every text the deck list and its study sessions show. */
 export const DECK_LABELS = {
 	title: 'Kaladės',
-	allDecks: 'Visos kaladės',
 	noCards: 'Kaladėje kortelių nėra.',
 	together: 'Keisti visas korteles kartu',
 	pronoun: 'Įvardis',
@@ -70,6 +69,10 @@ export const DECK_LABELS = {
 	remove: 'Pašalinti',
 	delete: 'Ištrinti',
 	export: 'Eksportuoti į Anki',
+	exportCsv: 'Eksportuoti į CSV',
+	/** The columns only the CSV table has. */
+	hint: 'Užuomina',
+	way: 'Kaip atsakyti',
 	cardsHeading: 'Kortelės',
 	columns: { base: 'Žodis', label: 'Forma', words: 'Žodžiai', forms: 'Atsakymas', mark: 'Žymė', actions: 'Veiksmai' },
 	updated: 'atnaujinta',
@@ -108,7 +111,6 @@ export const DECK_LABELS = {
 	firstTime: 'Iš pirmo karto:',
 	attempts: 'Bandymų:',
 	exportErrors: 'Eksportuoti klaidas į Anki',
-	sentences: 'Sakinių pratybos',
 	chooseWord: 'Pasirinkite žodį',
 	randomWord: 'Atsitiktinai',
 	/** The exercises and the ways of answering, as the deck page names them. */

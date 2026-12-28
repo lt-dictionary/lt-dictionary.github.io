@@ -9,6 +9,8 @@
 	--divider: light-dark(#dee2e6, #3a3a3a);
 	--link: light-dark(#0b5ccd, #498bf5);
 	--link-strong: light-dark(#08429a, #8ab4f8);
+	--danger: light-dark(#a8251b, #ff9b8f);
+	--danger-strong: light-dark(#861d15, #ffc1b9);
 	--focus: light-dark(#0b5ccd, #498bf5);
 	--band: light-dark(#f2f2f2, #262626);
 	/* The one corner radius of the site: menu items, lists, buttons, fields, checkboxes, marks, boxes. */

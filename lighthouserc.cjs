@@ -32,12 +32,16 @@ function heaviestDictionaryPage(dist = join(__dirname, 'dist')) {
 }
 
 const HEAVIEST = heaviestDictionaryPage();
-const PATHS = FIXED.includes(HEAVIEST) ? FIXED : [...FIXED, HEAVIEST];
+const ALL = FIXED.includes(HEAVIEST) ? FIXED : [...FIXED, HEAVIEST];
+
+/** `LIGHTHOUSE_PART=2/4` measures the second of four parts of the addresses, so that parts can run side by side, each in its own folder. */
+const [PART, PARTS] = (process.env.LIGHTHOUSE_PART ?? '1/1').split('/').map(Number);
+const PATHS = ALL.filter((_, index) => index % PARTS === PART - 1);
 
 module.exports = {
 	ci: {
 		collect: {
-			startServerCommand: `node checks/server.mjs dist ${PORT}`,
+			startServerCommand: `node ${join(__dirname, 'checks/server.mjs')} ${join(__dirname, 'dist')} ${PORT}`,
 			startServerReadyPattern: 'Serving',
 			url: PATHS.map((path) => `http://localhost:${PORT}/${path}`),
 			numberOfRuns: 3,
@@ -61,6 +65,6 @@ module.exports = {
 			}
 		},
 		// Reports stay on disk: the default target would publish them to a public server.
-		upload: { target: 'filesystem', outputDir: '.tmp/lighthouse' }
+		upload: { target: 'filesystem', outputDir: join(process.cwd(), PARTS > 1 ? 'reports' : '.tmp/lighthouse') }
 	}
 };

@@ -17,6 +17,7 @@ export { default as MOON } from './moon.svg';
 export { default as MORE } from './more.svg';
 /** The small triangle inside fills the large one, since icons are drawn by their line alone. */
 export { default as PLAY } from './play.svg';
+export { default as SAVE } from './save.svg';
 export { default as SEARCH } from './search.svg';
 export { default as SELECT } from './select.svg';
 export { default as SHUFFLED } from './shuffled.svg';

@@ -72,7 +72,6 @@ ${counts}
 <div id="deck-view" hidden>
 <p id="intro">${escape(DECK_LABELS.intro)}</p>
 <div id="deck-page"></div>
-<p class="links"><a href="./">${escape(DECK_LABELS.sentences)}</a></p>
 </div>
 <div id="${LOAD_FAILED_ID}" class="load-failed" role="alert">
 <p>${escape(LABELS.loadFailed)}</p>

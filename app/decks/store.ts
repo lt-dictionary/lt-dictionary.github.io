@@ -35,6 +35,11 @@ export function deleteDeck(state: Decks, id: string): Decks {
 	return withCurrent({ ...state, current: state.current === id ? null : state.current, decks: state.decks.filter((deck) => deck.id !== id) });
 }
 
+/** Judged by the stored cards and not by the page, on which another tab's new card may be missing still. */
+export function deleteEmptyDeck(state: Decks, id: string): Decks {
+	return state.decks.some((deck) => deck.id === id && deck.cards.length) ? state : deleteDeck(state, id);
+}
+
 export function setCurrent(state: Decks, id: string): Decks {
 	return state.decks.some((deck) => deck.id === id) ? { ...state, current: id } : state;
 }
