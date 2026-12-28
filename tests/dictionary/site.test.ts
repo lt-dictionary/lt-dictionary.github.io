@@ -128,10 +128,10 @@ describe('the letters of the home page', () => {
 	});
 
 	test('a letter within the limit lists its entries directly', () => {
-		const s = groupByLetter(realEntries()).find((l) => l.letter === 's')!;
-		expect(s.beginnings).toBeUndefined();
-		const page = planSite(realEntries(), { css }).get('letters/s.html')!;
-		expect(page.match(/<li><a href="\.\.\/(?!index|letters|\.\.\/)/g)).toHaveLength(s.entries.length);
+		const d = groupByLetter(realEntries()).find((l) => l.letter === 'd')!;
+		expect(d.beginnings).toBeUndefined();
+		const page = planSite(realEntries(), { css }).get('letters/d.html')!;
+		expect(page.match(/<li><a href="\.\.\/(?!index|letters|\.\.\/)/g)).toHaveLength(d.entries.length);
 	});
 
 	test('a letter over the limit lists two-letter beginnings, and the entries are on their pages', () => {
