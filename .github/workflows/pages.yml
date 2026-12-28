@@ -57,18 +57,77 @@ jobs:
 
       - run: npm run check:static
 
-      - run: npx playwright install --with-deps chromium firefox webkit
-
-      - run: npm run check:browser
-
+      # The check jobs below test this very artifact, and deploy publishes it only when they pass.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
           # Since v4 dotfiles are left out unless asked for; .nojekyll is part of the built site.
           include-hidden-files: true
 
-  deploy:
+  pages:
     needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      # A failure in one part leaves the others running, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: .tmp/artifact
+
+      - run: mkdir -p dist && tar -xf .tmp/artifact/artifact.tar -C dist
+
+      - run: npm run kit
+
+      - run: npx playwright install --with-deps chromium firefox webkit
+
+      - run: npm run check:pages -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # Each part has a machine of its own, because load beside Lighthouse changes the times it measures.
+  loading:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: .tmp/artifact
+
+      - run: mkdir -p dist && tar -xf .tmp/artifact/artifact.tar -C dist
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run check:loading
+        env:
+          LIGHTHOUSE_PART: ${{ matrix.part }}/${{ strategy.job-total }}
+
+  deploy:
+    needs: [build, pages, loading]
     runs-on: ubuntu-latest
     permissions:
       pages: write
