@@ -5,7 +5,7 @@ import { acceptAdjective } from '../word-kinds';
 import { loadIndex } from '../words';
 import { ADD } from '../../../shared/icons';
 import type { SearchRecord } from '../../../shared/search/match';
-import { searchField } from '../../../shared/search-field';
+import { type SearchField, searchField } from '../../../shared/search-field';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 
@@ -68,9 +68,10 @@ export function AddWord({ held, id, onChoose }: AddWordProps) {
 		);
 	return (
 		<WordSearch
-			held={held}
 			label={label}
 			id={id}
+			accept={acceptAdjective(held)}
+			autoFocus
 			onChoose={(record) => {
 				setOpen(false);
 				onChoose(record);
@@ -83,27 +84,39 @@ export function AddWord({ held, id, onChoose }: AddWordProps) {
 	);
 }
 
-type SearchProps = { held: string[]; label: string; id: string; onChoose: (record: SearchRecord) => void; onClose: () => void };
+type SearchProps = {
+	label: string;
+	id: string;
+	accept: (record: SearchRecord) => boolean;
+	onChoose: (record: SearchRecord) => void;
+	/** With it the field closes on Escape and on its cross; without it they empty the field. */
+	onClose?: () => void;
+	autoFocus?: boolean;
+	/** The field itself, for a page that keeps it after a choice. */
+	fieldRef?: { current: SearchField | null };
+};
 
-function WordSearch(props: SearchProps) {
+export function WordSearch(props: SearchProps) {
 	const place = useRef<HTMLDivElement>(null);
-	// The field is built once, but the words held and what a choice does change with the cards.
+	// The field is built once, but the words it accepts and what a choice does change with the cards.
 	const latest = useRef(props);
 	latest.current = props;
 
 	useEffect(() => {
+		const { id, label, onClose, autoFocus, fieldRef } = props;
 		const field = searchField({
-			id: props.id,
-			label: props.label,
-			crossLabel: L.closeSearch,
+			id,
+			label,
+			crossLabel: onClose ? L.closeSearch : L.clearSearch,
 			messages: { none: L.searchNone, unavailable: L.searchUnavailable },
 			load: loadIndex,
-			accept: (record) => acceptAdjective(latest.current.held)(record),
+			accept: (record) => latest.current.accept(record),
 			choice: { choose: (record) => latest.current.onChoose(record) },
-			onClose: () => latest.current.onClose()
+			onClose: onClose && (() => latest.current.onClose!())
 		});
 		place.current!.appendChild(field.element);
-		field.focus();
+		if (fieldRef) fieldRef.current = field;
+		if (autoFocus) field.focus();
 		return () => field.element.remove();
 	}, []);
 

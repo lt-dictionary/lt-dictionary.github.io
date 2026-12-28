@@ -78,12 +78,12 @@ const bareControls = async (page: Page) => {
 	return bare.map((control) => `${new URL(page.url()).pathname.slice(1)}${new URL(page.url()).hash}: ${control}`);
 };
 
-/** The enabled filled buttons in sight, without those of a confirmation, a form that opened for one deck, or the bar. */
+/** The enabled filled buttons in sight, without those of a confirmation, a form opened on the page, or the bar. */
 const mainActions = (page: Page) =>
 	page
 		.locator('.btn-primary:not(:disabled)')
 		.filter({ visible: true })
-		.evaluateAll((buttons) => buttons.filter((button) => !button.closest('.confirm, .join, .rename, .deck-bar')).map((button) => button.textContent!.trim()));
+		.evaluateAll((buttons) => buttons.filter((button) => !button.closest('.confirm, .join, .rename, .add-cards, .deck-bar')).map((button) => button.textContent!.trim()));
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -160,6 +160,12 @@ test('no page of the site shows a control outside the kit', async ({ page }) => 
 	await deckAction(page, 'Ištrinti');
 	await look();
 	await page.goto(deck);
+	await button(page, 'Pridėti kortelių').click();
+	await page.getByRole('combobox', { name: 'Ieškoti žodžio' }).fill('vaziuo');
+	await page.getByRole('option').first().click();
+	await expect(button(page, 'Pridėti pasirinktas')).toBeVisible();
+	await look();
+	await button(page, 'Uždaryti').click();
 	await button(page, 'Būdvardis ar dalyvis').click();
 	await look();
 	await page.keyboard.press('Escape');
@@ -188,6 +194,12 @@ test('a page shows at most one main action', async ({ page }) => {
 	await page.goto(deck);
 	await expect(button(page, 'Pradėti')).toBeVisible();
 	expect(await mainActions(page)).toEqual(['Pradėti']);
+	await button(page, 'Pridėti kortelių').click();
+	await page.getByRole('combobox', { name: 'Ieškoti žodžio' }).fill('vaziuo');
+	await page.getByRole('option').first().click();
+	await expect(page.locator('.add-cards .btn-primary')).toHaveText(['Pridėti pasirinktas']);
+	expect(await mainActions(page)).toEqual(['Pradėti']);
+	await button(page, 'Uždaryti').click();
 
 	await button(page, 'Pradėti').click();
 	await expect(button(page, 'Tikrinti')).toBeVisible();

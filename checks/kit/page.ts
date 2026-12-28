@@ -89,7 +89,7 @@ ${trail([{ text: 'usual', href: '#trail' }, { text: 'pointed at', href: '#pointe
 const notices = `<p>Deck <span class="current-mark">current</span> <span class="mark mastered">mastered</span> <span class="mark difficult">difficult</span></p>
 <div class="confirm"><p>A question before an action.</p>${row([`<button type="button" class="${buttonClass('filled')}">Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">Cancel</button>`])}</div>
 <div class="confirm"><p>A question before a deletion.</p>${row([`<button type="button" class="${buttonClass('danger')}">${iconHtml(ICONS.TRASH)}Delete</button>`, `<button type="button" class="${buttonClass('outlined')}">${iconHtml(ICONS.CLOSE)}Cancel</button>`, `<button type="button" class="${buttonClass('filled')}">${iconHtml(ICONS.SAVE)}Save</button>`])}</div>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table class="paradigm-table"><thead><tr><th>Case</th><th class="feminine">Singular</th></tr></thead><tbody><tr><th>V.</th><td class="feminine"><button type="button" class="form-button">gãtvė</button></td></tr></tbody></table></div>`;
 
 const popup = `<div class="kit-popup"><div class="popup"><div class="popup-title"><strong>Title</strong> <span class="note">a note beside it</span><button type="button" class="btn icon-button popup-close" aria-label="Close" title="Close">${iconHtml(ICONS.CLOSE)}</button></div><p>The content of the popup.</p></div></div>`;
 

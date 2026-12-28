@@ -221,6 +221,13 @@ test.describe('the deck list', () => {
 		await expect(page.locator('h1')).toBeFocused();
 	});
 
+	test('with no deck, says where forms are added and offers a new deck; the introduction names both places', async ({ page }) => {
+		await openWith(page, null);
+		await expect(page.getByText('Kaladžių dar nėra. Sukurkite kaladę arba pridėkite formas žodyno straipsnių puslapiuose.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Nauja kaladė' })).toBeVisible();
+		await expect(page.locator('#intro')).toHaveText('Kaladės laikomos tik šioje naršyklėje. Formas į kaladę pridėkite kaladės puslapyje arba žodyno straipsnių puslapiuose.');
+	});
+
 	test('an empty deck is deleted at once, with the focus on the heading', async ({ page }) => {
 		await openWith(page, state('a1', [deck('a1', 'A', '2026-12-07', []), deck('b2', 'B', '2026-12-01', [GEN_PL])]));
 		await deckAction(deckItem(page, 'A'), 'Ištrinti');
@@ -332,6 +339,7 @@ test.describe('the deck page', () => {
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText('Kortelės (3)');
 		const start = page.getByRole('button', { name: 'Pradėti' });
 		const table = page.getByRole('region', { name: 'Kortelės: gãtvė' });
+		await expect(page.getByRole('button', { name: 'Pridėti kortelių' })).toBeVisible();
 		expect((await start.boundingBox())!.y).toBeLessThan((await table.boundingBox())!.y);
 		await expect(page.getByRole('table').getByRole('row')).toHaveCount(4);
 		await expect(page.locator('#deck-view').getByRole('link')).toHaveCount(0);
@@ -354,11 +362,25 @@ test.describe('the deck page', () => {
 		await expect(page).toHaveTitle('Kaladės – lt-dictionary');
 	});
 
-	test('a deck with no card has its page, which says so and offers no Pradėti', async ({ page }) => {
+	test('a form added on the page goes to its deck, and one added on an entry page still to the current deck', async ({ page }) => {
+		await openDeck(page, state('v1', [deck('g1', 'Gatvė ir kt.', '2026-12-01', []), deck('v1', 'Veiksmažodžiai', '2026-12-01', [])]), 'g1');
+		await page.getByRole('combobox', { name: 'Ieškoti žodžio' }).fill('gatv');
+		await page.getByRole('option', { name: /^gãtvė / }).click();
+		await page.getByRole('checkbox', { name: /^gãtvių / }).check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		await expect(page.getByRole('heading', { level: 2 })).toHaveText('Kortelės (1)');
+		await page.goto('../zodynas/noun/namas.html');
+		await page.locator('.word-menu-button').click();
+		await page.getByRole('button', { name: 'Pridėti į pratybas' }).click();
+		await expect.poll(async () => (await stored(page)).decks.map(({ cards }) => cards.length)).toEqual([1, 14]);
+	});
+
+	test('a deck with no card has its page, which says so, shows the panel that adds cards and offers no Pradėti', async ({ page }) => {
 		await openDeck(page, state('a1', [deck('a1', 'Tuščia', '2026-12-01', [])]), 'a1');
 		await expect(page.locator('h1')).toHaveText('Tuščia');
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText('Kortelės (0)');
 		await expect(page.getByText('Kaladėje kortelių nėra.')).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Pridėti kortelių' })).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Pradėti/ })).toHaveCount(0);
 	});
 

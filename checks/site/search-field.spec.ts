@@ -176,3 +176,34 @@ test('on a page that keeps the field, a choice puts its word there and closes th
 	await expect(page.getByRole('listbox')).toBeVisible();
 	await expect(cross(page)).toBeVisible();
 });
+
+test('the two fields on the page of a deck look as the one of the home page, and each empty one shows its whole placeholder', async ({ page }) => {
+	const look = (name: string) =>
+		page.getByRole('combobox', { name }).evaluate((field: HTMLInputElement) => {
+			const frame = field.closest('.search-field')!;
+			const { borderTopColor, borderTopWidth, borderRadius, backgroundColor } = getComputedStyle(frame);
+			const edge = frame.getBoundingClientRect();
+			const [magnifier, input, button] = [...frame.children].map((part) => part.getBoundingClientRect());
+			const style = getComputedStyle(field);
+			const text = document.body.appendChild(document.createElement('span'));
+			Object.assign(text.style, { position: 'absolute', whiteSpace: 'nowrap', fontFamily: style.fontFamily, fontSize: style.fontSize });
+			text.textContent = field.placeholder;
+			const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - text.getBoundingClientRect().width;
+			text.remove();
+			return { frame: { borderTopColor, borderTopWidth, borderRadius, backgroundColor }, order: magnifier.right <= input.left + 1 && input.right <= button.left + 1 && button.right <= edge.right, room: room >= 0 };
+		});
+	await type(page, 'na');
+	const home = await look('Ieškoti žodyne');
+	const card = { key: 'noun/gatve#declension.plural.genitive', exercise: 'word-form', input: 'enter-answer', params: { entry: 'noun/gatve', cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas: Kilmininkas, Daugiskaita', forms: ['gãtvių'], gender: 'feminine' }, addedAt: '2026-12-01', results: [] };
+	await page.evaluate((value) => localStorage.setItem('practice-decks', value), JSON.stringify({ version: 2, current: 'g1', decks: [{ id: 'g1', name: 'Gatvė', updatedAt: '2026-12-01', cards: [card] }] }));
+	await page.goto('practice/#/decks/g1');
+	for (const [opener, name] of [['Pridėti kortelių', 'Ieškoti žodžio'], ['Būdvardis ar dalyvis', 'Būdvardis ar dalyvis']]) {
+		await page.getByRole('button', { name: opener }).click();
+		const field = page.getByRole('combobox', { name });
+		await expect(field).toBeFocused();
+		expect((await look(name)).room).toBe(true);
+		await field.fill('na');
+		await expect(page.locator('.suggestions').getByRole('option').first()).toBeVisible();
+		expect(await look(name)).toEqual(home);
+	}
+});

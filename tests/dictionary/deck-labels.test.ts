@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { cards } from '../../html/dictionary/deck/labels';
+import { cardCount } from '../../shared/decks/labels';
 
 describe('Lithuanian counts of cards', () => {
 	test.each([
@@ -15,6 +15,6 @@ describe('Lithuanian counts of cards', () => {
 		[111, '111 kortelių'],
 		[300, '300 kortelių']
 	])('%i', (count, text) => {
-		expect(cards(count)).toBe(text);
+		expect(cardCount(count)).toBe(text);
 	});
 });

@@ -93,16 +93,12 @@ export const replaceDeck = (state: Decks, deck: Deck): Decks => ({ ...state, dec
 export type AddResult = { state: Decks; deck: Deck; added: number; full: boolean };
 
 /**
- * Adds cards to the current deck, creating the first deck when there is none. A card the deck holds
+ * Adds cards to a deck, whether or not it is current; null when the deck is gone. A card the deck holds
  * is skipped; when the rest would take the deck past CARD_LIMIT, nothing is added.
  */
-export function addCards(state: Decks, cards: NewCard[], today: string, newId: () => string): AddResult {
-	let next = state;
-	let deck = currentDeck(state);
-	if (!deck) {
-		deck = { id: newId(), name: defaultDeckName(today), updatedAt: today, cards: [] };
-		next = { ...state, current: deck.id, decks: [...state.decks, deck] };
-	}
+export function addCardsTo(state: Decks, deckId: string, cards: NewCard[], today: string): AddResult | null {
+	const deck = state.decks.find(({ id }) => id === deckId);
+	if (!deck) return null;
 	const held = new Set(deck.cards.map((card) => card.key));
 	const fresh: StoredCard[] = [];
 	for (const card of cards) {
@@ -110,8 +106,19 @@ export function addCards(state: Decks, cards: NewCard[], today: string, newId: (
 		held.add(card.key);
 		fresh.push({ key: card.key, exercise: card.exercise, input: card.input, params: card.params, addedAt: today, results: [] });
 	}
-	if (!fresh.length) return { state: next, deck, added: 0, full: false };
-	if (deck.cards.length + fresh.length > CARD_LIMIT) return { state: next, deck, added: 0, full: true };
+	if (!fresh.length) return { state, deck, added: 0, full: false };
+	if (deck.cards.length + fresh.length > CARD_LIMIT) return { state, deck, added: 0, full: true };
 	const updated = { ...deck, updatedAt: today, cards: [...deck.cards, ...fresh] };
-	return { state: replaceDeck(next, updated), deck: updated, added: fresh.length, full: false };
+	return { state: replaceDeck(state, updated), deck: updated, added: fresh.length, full: false };
+}
+
+/** Adds cards to the current deck, as `addCardsTo` does, creating the first deck when there is none. */
+export function addCards(state: Decks, cards: NewCard[], today: string, newId: () => string): AddResult {
+	let next = state;
+	let deck = currentDeck(state);
+	if (!deck) {
+		deck = { id: newId(), name: defaultDeckName(today), updatedAt: today, cards: [] };
+		next = { ...state, current: deck.id, decks: [...state.decks, deck] };
+	}
+	return addCardsTo(next, deck.id, cards, today)!;
 }

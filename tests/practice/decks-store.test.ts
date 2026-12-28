@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createDeck, deckDroppedByNew, deckStorage, deleteDeck, deleteEmptyDeck, markOf, recordResults, removeCard, renameDeck, setCurrent } from '../../app/decks/store';
 import type { AnswerResult, NewCard } from '../../shared/decks/cards';
-import { addCards, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
+import { addCards, addCardsTo, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
 import { type ChooseFormParams, choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
@@ -76,6 +76,39 @@ describe('deleting an empty deck', () => {
 	])('a deck with %s stays', (_, card) => {
 		const before = stateWith([card]);
 		expect(deleteEmptyDeck(before, 'a1')).toEqual(before);
+	});
+});
+
+describe('adding to a deck that need not be current', () => {
+	const card = (i: number) => typedCard({ entry: `noun/${i}`, cell: 'declension.plural.genitive', baseForm: 'gãtvė', label: 'Linksniavimas', forms: ['gãtvių'] });
+	const cards = (from: number, count: number) => Array.from({ length: count }, (_, i) => card(from + i));
+	const stateWith = (held: NewCard[]) =>
+		stateOf({ version: 2, current: 'a1', decks: [{ id: 'a1', name: 'A', updatedAt: '2026-12-01', cards: [] }, { id: 'b2', name: 'B', updatedAt: '2026-12-02', cards: held.map((c) => ({ ...c, addedAt: '2026-12-02', results: [] })) }] });
+
+	test('the cards go to that deck, after its own; the current deck stays as it was and current', () => {
+		const before = stateWith(cards(0, 1));
+		const { state, added, full, deck } = addCardsTo(before, 'b2', cards(1, 2), '2026-12-28')!;
+		expect([added, full]).toEqual([2, false]);
+		expect(state.current).toBe('a1');
+		expect(state.decks[0]).toEqual(before.decks[0]);
+		expect(state.decks[1]).toBe(deck);
+		expect(deck).toMatchObject({ updatedAt: '2026-12-28', cards: [{ key: card(0).key, addedAt: '2026-12-02' }, { key: card(1).key, addedAt: '2026-12-28' }, { key: card(2).key }] });
+	});
+
+	test('a card the deck holds is skipped, and nothing new leaves the state as it was', () => {
+		const before = stateWith(cards(0, 2));
+		expect(addCardsTo(before, 'b2', cards(0, 3), '2026-12-28')).toMatchObject({ added: 1, full: false });
+		expect(addCardsTo(before, 'b2', cards(0, 2), '2026-12-28')).toEqual({ state: before, deck: before.decks[1], added: 0, full: false });
+	});
+
+	test('14 cards do not fit beside 295, and none is added; 5 do', () => {
+		const before = stateWith(cards(0, 295));
+		expect(addCardsTo(before, 'b2', cards(295, 14), '2026-12-28')).toEqual({ state: before, deck: before.decks[1], added: 0, full: true });
+		expect(addCardsTo(before, 'b2', cards(295, 5), '2026-12-28')).toMatchObject({ added: 5, full: false });
+	});
+
+	test('a deck that is gone: null', () => {
+		expect(addCardsTo(stateWith([]), 'c3', cards(0, 1), '2026-12-28')).toBeNull();
 	});
 });
 

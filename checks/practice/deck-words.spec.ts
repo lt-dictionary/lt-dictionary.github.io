@@ -319,6 +319,34 @@ test.describe('words loaded from the dictionary', () => {
 		expect(requests.sort()).toEqual(['/zodynas/adjective/naujas.html', '/zodynas/paieska.json', '/zodynas/pronoun/sis.html']);
 	});
 
+	test('the panel Pridėti kortelių and the words of a card share the index and the page of naũjas', async ({ page }) => {
+		const requests: string[] = [];
+		page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+		await openDeck(page, [gatve('plural.genitive')]);
+		requests.length = 0;
+		await page.getByRole('button', { name: 'Pridėti kortelių' }).click();
+		await page.getByRole('combobox', { name: 'Ieškoti žodžio' }).fill('nauj');
+		await page.getByRole('option', { name: /^naũjas / }).click();
+		await page.getByRole('checkbox', { name: 'naũjas (Linksniavimas: Vardininkas, vyr. vns.)', exact: true }).check();
+		await page.getByRole('button', { name: 'Pridėti pasirinktas' }).click();
+		await expect(answers(page)).toHaveText(['gãtvių', 'naũjas']);
+		await choose(page, 'Būdvardis ar dalyvis', 'nauj', 'naũjas');
+		await expect(answers(page)).toHaveText(['naujų̃ gãtvių', 'naũjas']);
+		expect(requests.sort()).toEqual(['/zodynas/adjective/naujas.html', '/zodynas/paieska.json']);
+	});
+
+	test('the page of a deck without cards fetches nothing of the dictionary until the field gets the focus', async ({ page }) => {
+		const requests: string[] = [];
+		page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+		await openDeck(page, []);
+		const field = page.getByRole('combobox', { name: 'Ieškoti žodžio' });
+		await expect(field).toBeVisible();
+		await page.waitForTimeout(200);
+		expect(requests.filter((path) => path.startsWith('/zodynas/'))).toEqual([]);
+		await field.focus();
+		await expect.poll(() => requests.filter((path) => path.startsWith('/zodynas/'))).toEqual(['/zodynas/paieska.json']);
+	});
+
 	test('a failed entry page says Žodžio formų įkelti nepavyko. and changes no card', async ({ page }) => {
 		const cards = [gatve('plural.genitive')];
 		await openDeck(page, cards);
@@ -339,7 +367,11 @@ test.describe('words loaded from the dictionary', () => {
 for (const scheme of ['light', 'dark'] as const) {
 	test(`in the ${scheme} scheme, axe finds no WCAG 2.2 AA violation with a search open, a join to confirm and a vocative card`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
-		const violations = async () => (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+		const violations = async () => {
+			// A button half under the menu bar, which stays at the top, would count as too small to press.
+			await page.evaluate(() => scrollTo(0, 0));
+			return (await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+		};
 		await openDeck(page, [gatve('plural.genitive', ['pronoun/tas']), gatve('singular.vocative'), gatve('plural.accusative', ['pronoun/sis'])]);
 		await together(page).click();
 		await expect(page.getByRole('button', { name: 'Sujungti' })).toBeVisible();

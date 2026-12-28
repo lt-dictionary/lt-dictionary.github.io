@@ -5,9 +5,9 @@
 import { compose, type SlotChoice, type Tense, TENSES, text } from 'lt-sentence';
 
 import { formsOf } from '../builder/forms';
-import { headerText } from '../header-text';
 import type { BuilderData } from '../pages/builder';
 import { SELECT_FIELD } from '../../../shared/controls';
+import { headerText } from '../../../shared/header-text';
 import { popup } from '../../../shared/popup';
 import { withoutStress } from '../../../shared/spelling';
 import { plainForms, stressedText } from '../../../shared/stress';

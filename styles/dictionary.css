@@ -9,6 +9,7 @@
 @import 'components/icon.css';
 @import 'components/section-heading.css';
 @import 'components/letters.css';
+@import 'components/paradigm-table.css';
 @import 'components/link-list.css';
 @import 'components/suggestions.css';
 @import 'components/search-field.css';
@@ -17,12 +18,6 @@
 @import 'menu.css';
 
 :root {
-	/* Tints of a table cell by grammatical gender: blue for the masculine, pink for the feminine. */
-	--masculine: light-dark(#e8f0fb, #1b2636);
-	--feminine: light-dark(#fbe9f1, #33202a);
-	/* The plural's shade of each gender: a little stronger, as the singular's and the plural's cells sit side by side. */
-	--masculine-plural: light-dark(#d6e4f7, #24344d);
-	--feminine-plural: light-dark(#f5d6e4, #47293a);
 	/* The sign of each gender beside its name: a line on --background, which needs 3:1 or more; the tints are too pale for it. */
 	--masculine-sign: light-dark(#2f7de1, #6ea8fe);
 	--feminine-sign: light-dark(#d6408a, #f27db3);
@@ -214,10 +209,6 @@ h1 {
 	margin: 1rem 0;
 }
 
-table {
-	border-collapse: collapse;
-}
-
 /* A paradigm table's title, above its scrolling block so that it stays in view while the table scrolls. */
 h3 {
 	font-size: 1rem;
@@ -226,91 +217,6 @@ h3 {
 
 h3 + .table-scroll {
 	margin-top: 0;
-}
-
-th,
-td {
-	border: 1px solid var(--divider);
-	padding: 0.25rem 0.5rem;
-	text-align: left;
-	vertical-align: top;
-}
-
-thead th,
-tbody th {
-	background: var(--band);
-	font-weight: normal;
-}
-
-tbody th .note {
-	display: block;
-	font-size: 0.875rem;
-}
-
-/*
- * The tables of the case page and of an entry page: the row headers stay in view while a wide table
- * scrolls sideways. A collapsed table paints the borders of a sticky cell in place of the cell, and Chrome loses them after
- * a scroll; with separate borders each cell draws its own. A cell draws its right and bottom border,
- * and the cells on the table's left and top edges add the left and top one.
- */
-.case-table,
-.paradigm-table {
-	border-collapse: separate;
-	border-spacing: 0;
-}
-
-.case-table th,
-.case-table td,
-.paradigm-table th,
-.paradigm-table td {
-	border-width: 0 1px 1px 0;
-}
-
-.case-table thead tr:first-child > th,
-.paradigm-table thead tr:first-child > * {
-	border-top-width: 1px;
-}
-
-/* The number's cell is a row's first cell under its case's spanning cell, whose border it already has. */
-.case-table tr > :first-child:not(.number),
-.case-table thead th:first-of-type,
-.paradigm-table tr > :first-child {
-	border-left-width: 1px;
-}
-
-/* A person's row header keeps its pronoun on one line and its note, a block, on the next. */
-.case-table tbody th,
-.paradigm-table tbody th,
-.paradigm-table thead td {
-	position: sticky;
-	left: 0;
-	white-space: nowrap;
-}
-
-/* The empty corner above the row headers, so that column headers scroll under it, not beside it. */
-.paradigm-table thead td {
-	background: var(--band);
-}
-
-/* Any table cell of a gender; the text headers still name the gender, so the tint is never the only mark. */
-td.masculine,
-thead th.masculine {
-	background: var(--masculine);
-}
-
-td.feminine,
-thead th.feminine {
-	background: var(--feminine);
-}
-
-td.masculine.plural,
-thead th.masculine.plural {
-	background: var(--masculine-plural);
-}
-
-td.feminine.plural,
-thead th.feminine.plural {
-	background: var(--feminine-plural);
 }
 
 /*

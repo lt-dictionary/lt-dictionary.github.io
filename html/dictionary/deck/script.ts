@@ -3,15 +3,17 @@
  * add every form of the tables, or the forms the reader checks, to the current deck that the practice app
  * at ../practice/ keeps in local storage.
  */
-import { added, allHeld, DECK_LABELS as L, full } from './labels';
+import { DECK_LABELS as L } from './labels';
 import { findWord, PHRASE_PRONOUNS, phraseCards, repeatedAt, searchKey, type WordCells } from './phrase';
-import { headerText } from '../header-text';
 import { type Disclosure, disclosure } from '../word-menu/disclosure';
 import { shownSpelling, spelledNodes, stressSwitch } from '../word-menu/stress-switch';
 import { button, buttonClass, CHECK, FIELD } from '../../../shared/controls';
 import type { NewCard } from '../../../shared/decks/cards';
+import { formsOf, readEntry } from '../../../shared/decks/entry-forms';
+import { added, allHeld, full, noCards, WAY_NAMES } from '../../../shared/decks/labels';
 import { addCards, CARD_LIMIT, currentDeck, type Decks, parseDecks, STORAGE_KEY } from '../../../shared/decks/store';
-import { choiceCard, choiceKey, formKey, type Forms, hasStressCard, lettersCard, lettersKey, stressCard, stressKey, type WordFormParams, typedCard, wrongForms } from '../../../shared/decks/word-form';
+import { cardsInWay, keyInWay, type Way } from '../../../shared/decks/ways';
+import { type WordFormParams, typedCard } from '../../../shared/decks/word-form';
 import { ADD, ADD_SELECTED, CLOSE, SELECT, WRITE } from '../../../shared/icons';
 import { rangeSelect } from '../../../shared/range-select';
 import { stressedText } from '../../../shared/stress';
@@ -54,25 +56,10 @@ function randomId(): string {
 	return id;
 }
 
+/** The reader takes the cells in the page's order, so the two lists go side by side. */
 function cellsOf(section: HTMLElement): Cell[] {
-	const entry = section.dataset.word!;
-	const baseForm = section.dataset.base!;
-	const gender = section.dataset.gender;
-	const cells: Cell[] = [];
 	const tds = section.querySelectorAll<HTMLTableCellElement>('td[data-cell]');
-	for (let i = 0; i < tds.length; i++) {
-		const td = tds[i];
-		const table = td.closest('table')!;
-		const row = td.parentElement as HTMLTableRowElement;
-		const column = table.tHead ? table.tHead.rows[0].cells[td.cellIndex] : null;
-		const title = document.getElementById(table.getAttribute('aria-labelledby') || '');
-		const label = `${headerText(title)}: ${headerText(row.querySelector('th'))}, ${headerText(column)}`;
-		const text = stressedText(td);
-		const form: WordFormParams = { entry, cell: td.dataset.cell!, baseForm, label, forms: text.split(', ') as unknown as Forms };
-		if (gender === 'masculine' || gender === 'feminine') form.gender = gender;
-		cells.push({ td, text, form });
-	}
-	return cells;
+	return formsOf(readEntry(section)).map((form, i) => ({ td: tds[i], text: form.forms.join(', '), form }));
 }
 
 type IndexEntry = { f: string; p: string; u: string; k: string[] };
@@ -127,10 +114,10 @@ function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, stora
 		'fieldset',
 		{ class: 'deck-answer' },
 		element('legend', {}, L.way),
-		element('label', { class: 'choice' }, typing, ' ', L.typing),
-		element('label', { class: 'choice' }, inBoxes, ' ', L.inBoxes),
-		element('label', { class: 'choice' }, choosing, ' ', L.choosing),
-		element('label', { class: 'choice' }, markingStress, ' ', L.markingStress)
+		element('label', { class: 'choice' }, typing, ' ', WAY_NAMES.typing),
+		element('label', { class: 'choice' }, inBoxes, ' ', WAY_NAMES.inBoxes),
+		element('label', { class: 'choice' }, choosing, ' ', WAY_NAMES.choosing),
+		element('label', { class: 'choice' }, markingStress, ' ', WAY_NAMES.markingStress)
 	);
 	/** `content`: what the cell held before its box, such as the button of the example script. */
 	const boxes: { cell: Cell; box: HTMLInputElement; content: Node[] }[] = [];
@@ -182,22 +169,15 @@ function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, stora
 		if (hadFocus) menu.button.focus();
 	}
 
-	const keyOf = (form: WordFormParams) => (markingStress.checked ? stressKey(form) : choosing.checked ? choiceKey(form) : inBoxes.checked ? lettersKey(form) : formKey(form));
+	const chosenWay = (): Way => (markingStress.checked ? 'markingStress' : choosing.checked ? 'choosing' : inBoxes.checked ? 'inBoxes' : 'typing');
 
-	/** The cards of these cells in the way of answering chosen, without those that have no wrong option to offer or no second syllable. */
-	function cardsOf(picked: Cell[]): NewCard[] {
-		if (markingStress.checked) return picked.map(({ form }) => form).filter(hasStressCard).map(stressCard);
-		if (!choosing.checked) return picked.map(({ form }) => (inBoxes.checked ? lettersCard(form) : typedCard(form)));
-		const forms = cells.map(({ form }) => form);
-		const cards: NewCard[] = [];
-		for (const { form } of picked) {
-			const wrong = wrongForms(forms, form.cell, (below) => Math.floor(Math.random() * below));
-			if (wrong.length) cards.push(choiceCard(form, wrong as unknown as Forms));
-		}
-		return cards;
-	}
-
-	const noCards = () => (markingStress.checked ? L.oneSyllable : L.noOptions);
+	const cardsOf = (picked: Cell[]): NewCard[] =>
+		cardsInWay(
+			chosenWay(),
+			picked.map(({ form }) => form),
+			cells.map(({ form }) => form),
+			(below) => Math.floor(Math.random() * below)
+		);
 
 	function add(cards: NewCard[]): void {
 		const state = read();
@@ -232,7 +212,7 @@ function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, stora
 		const deck = typeof state === 'string' ? undefined : currentDeck(state);
 		const held = new Set(deck ? deck.cards.map((card) => card.key) : []);
 		for (const { cell, box } of boxes) {
-			const isHeld = held.has(keyOf(cell.form));
+			const isHeld = held.has(keyInWay(chosenWay(), cell.form));
 			if (isHeld || box.disabled) box.checked = isHeld;
 			box.disabled = isHeld;
 		}
@@ -423,7 +403,7 @@ function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, stora
 		const cards = cardsOf(cells);
 		if (cards.length) return add(cards);
 		hideBar();
-		message.textContent = noCards();
+		message.textContent = noCards(chosenWay());
 	});
 	way.addEventListener('change', () => {
 		message.textContent = '';
@@ -442,7 +422,7 @@ function start(menu: Disclosure, mount: HTMLElement, section: HTMLElement, stora
 		const cards = cardsOf(picked);
 		if (!cards.length) {
 			hideBar();
-			message.textContent = picked.length ? noCards() : L.noneSelected;
+			message.textContent = picked.length ? noCards(chosenWay()) : L.noneSelected;
 			return;
 		}
 		stopPicking();

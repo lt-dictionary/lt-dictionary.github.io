@@ -1,8 +1,8 @@
 /**
  * The dictionary website's search index and entry pages, fetched once per visit: the index when a
- * search opens, an entry page when its word is first put on a card.
+ * search opens, an entry page when its word is first put on a card or its forms are first shown.
  */
-import { stressedText } from '../../shared/stress';
+import { type EntryForms, formsOf, readEntry } from '../../shared/decks/entry-forms';
 import { readIndex, type SearchIndex } from '../../shared/search/match';
 
 const DICTIONARY_PATH = '../zodynas/';
@@ -10,7 +10,7 @@ const DICTIONARY_PATH = '../zodynas/';
 export type Cells = Record<string, string[]>;
 
 let index: Promise<SearchIndex> | null = null;
-const pages = new Map<string, Promise<Cells>>();
+const pages = new Map<string, Promise<EntryForms>>();
 const loaded = new Map<string, Cells>();
 
 async function fetchOk(url: string): Promise<Response> {
@@ -31,29 +31,33 @@ export function loadIndex(): Promise<SearchIndex> {
 }
 
 /**
- * The cells of an entry page, read as the website's own phrase form reads them: each
- * `td[data-cell]` of `section[data-word]`, its stressed forms separated by `, `.
+ * The forms of an entry page. A tab left open during a deployment may fetch a page of another version of
+ * the site: a section without the mark this version reads is an error, never forms read wrong.
  */
-export function readCells(doc: Document): Cells {
+export function readPage(doc: Pick<Document, 'querySelector'>): EntryForms {
 	const section = doc.querySelector<HTMLElement>('section[data-word]');
 	if (!section) throw new Error('no tables');
+	return readEntry(section);
+}
+
+/** The forms by the key of their cell. */
+export function cellsIn(forms: EntryForms): Cells {
 	const cells: Cells = {};
-	const tds = section.querySelectorAll<HTMLTableCellElement>('td[data-cell]');
-	for (let i = 0; i < tds.length; i++) cells[tds[i].dataset.cell!] = stressedText(tds[i]).split(', ');
+	for (const { cell, forms: spelled } of formsOf(forms)) cells[cell] = [...spelled];
 	return cells;
 }
 
 /** The entry key `adjective/naujas` is the page `../zodynas/adjective/naujas.html`, the search index's `u`. */
-export function loadWord(entry: string): Promise<Cells> {
+export function loadWord(entry: string): Promise<EntryForms> {
 	let page = pages.get(entry);
 	if (!page) {
 		page = kept(
 			fetchOk(`${DICTIONARY_PATH}${entry}.html`)
 				.then((response) => response.text())
 				.then((text) => {
-					const cells = readCells(new DOMParser().parseFromString(text, 'text/html'));
-					loaded.set(entry, cells);
-					return cells;
+					const forms = readPage(new DOMParser().parseFromString(text, 'text/html'));
+					loaded.set(entry, cellsIn(forms));
+					return forms;
 				}),
 			() => pages.delete(entry)
 		);

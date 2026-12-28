@@ -10,13 +10,16 @@ import { DECK_LABELS as L } from '../labels';
 import { DECKS_ROUTE, deckIdOf, TRAIL_ID, viewOf } from '../routes';
 import { registerView } from '../view';
 import { type Deck, type Decks, STORAGE_KEY } from '../../shared/decks/store';
+import { ADD } from '../../shared/icons';
 import { trail } from '../../shared/trail';
+import { Button } from '../ui/button';
 import { Message } from '../ui/message';
 import type { OpenCard } from '../practice/exercise';
 import { finished, type Session } from '../practice/session';
 import { openCard } from './cards';
 import { change, load, sessions } from './page';
 import { recordResults } from './store';
+import { AddCards, OPEN_ADD_CARDS } from './views/add-cards';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
 import { DeckHead, type Editing, Updated } from './views/deck-head';
 import { DeckList } from './views/deck-list';
@@ -106,10 +109,14 @@ function DecksPage() {
 
 	const act: Act = (edit, focus) => {
 		const { state, problem } = change(edit);
-		if (!state) return setPage({ view: { kind: 'none' }, message: problem });
+		if (!state) {
+			setPage({ view: { kind: 'none' }, message: problem });
+			return false;
+		}
 		const next = routed();
 		setPage({ view: next.view, message: next.message || problem });
 		if (focus) setFocusAfter(focus);
+		return !problem;
 	};
 
 	const show = (deck: Deck) => (session: Session) => {
@@ -159,6 +166,7 @@ type DeckViewProps = { deck: Deck; current: boolean; act: Act; focus: (id: strin
 
 function DeckView({ deck, current, act, focus, say, onShow }: DeckViewProps) {
 	const [editing, setEditing] = useState<Editing | null>(null);
+	const [adding, setAdding] = useState<'closed' | 'open' | 'opened by the learner'>(deck.cards.length ? 'closed' : 'open');
 	return (
 		<>
 			<DeckHead deck={deck} current={current} headingId={DECK_HEADING} editing={editing} setEditing={setEditing} act={act} focus={focus}>
@@ -168,6 +176,23 @@ function DeckView({ deck, current, act, focus, say, onShow }: DeckViewProps) {
 					<Updated deck={deck} />
 				</p>
 			</DeckHead>
+			{adding === 'closed' ? (
+				<p class="open-add-cards">
+					<Button kind="outlined" icon={ADD} id={OPEN_ADD_CARDS} onClick={() => setAdding('opened by the learner')}>
+						{L.addCards}
+					</Button>
+				</p>
+			) : (
+				<AddCards
+					deck={deck}
+					act={act}
+					autoFocus={adding === 'opened by the learner'}
+					onClose={() => {
+						setAdding('closed');
+						focus(OPEN_ADD_CARDS);
+					}}
+				/>
+			)}
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
 			{deck.cards.some(openCard) ? <SessionBlock deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
 			<DeckCards deck={deck} act={act} say={say} />

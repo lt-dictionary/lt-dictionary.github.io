@@ -1,5 +1,6 @@
 /** A deck as a CSV table for a spreadsheet: a line of column names, then one row per card. */
 import type { StoredCard } from '../../shared/decks/cards';
+import { ADDING_LABELS } from '../../shared/decks/labels';
 import { DECK_LABELS as L } from '../labels';
 import { promptText } from '../practice/task';
 import { openCard, taskOf } from './cards';
@@ -11,7 +12,7 @@ const SEPARATOR = ';';
 /** Without it Excel reads the file in the system's older encoding and breaks the stressed letters. */
 const BYTE_ORDER_MARK = '\ufeff';
 
-const COLUMNS = [L.columns.base, L.columns.label, L.hint, L.columns.forms, L.way, L.columns.mark];
+const COLUMNS = [L.columns.base, L.columns.label, L.hint, L.columns.forms, ADDING_LABELS.way, L.columns.mark];
 
 /** A comma needs quotes too: LibreOffice can split at commas and semicolons at once. */
 const field = (text: string) => (/[;,"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);

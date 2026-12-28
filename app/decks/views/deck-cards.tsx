@@ -21,8 +21,8 @@ import { IconButton } from '../../ui/icon-button';
 import { Mark } from './card-text';
 import { AddWord, PronounSelect } from './word-search';
 
-/** Applies a change to the stored decks, redraws the page and, when given, focuses the element with that id. */
-export type Act = (edit: (state: Decks) => Decks, focus?: string) => void;
+/** Applies a change to the stored decks, redraws the page and, when given, focuses the element with that id. False when the change could not be stored. */
+export type Act = (edit: (state: Decks) => Decks, focus?: string) => boolean;
 
 export const DECK_HEADING = 'content';
 const removeId = (card: StoredCard) => idOf('remove', card.key);

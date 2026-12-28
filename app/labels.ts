@@ -1,3 +1,7 @@
+import { quoted } from '../shared/decks/labels';
+
+export { cardCount } from '../shared/decks/labels';
+
 /** Every text the practice app shows; Lithuanian only, as the dictionary website's builder page. */
 export const LABELS = {
 	title: 'Pratybos',
@@ -41,6 +45,11 @@ export const DECK_LABELS = {
 	pronoun: 'Įvardis',
 	adjective: 'Būdvardis ar dalyvis',
 	closeSearch: 'Uždaryti paiešką',
+	clearSearch: 'Išvalyti paiešką',
+	addCards: 'Pridėti kortelių',
+	findWord: 'Ieškoti žodžio',
+	allForms: 'Visos formos',
+	loadingForms: 'Įkeliama…',
 	removeWord: 'Pašalinti žodį',
 	noPronoun: 'Šauksmininkas be įvardžio',
 	repeated: 'Tokia kortelė kaladėje jau yra.',
@@ -52,12 +61,12 @@ export const DECK_LABELS = {
 	dropCards: 'Sutampančios kortelės bus pašalintos:',
 	join: 'Sujungti',
 	description: 'Jūsų kortelių kaladės su lietuvių kalbos žodžių formomis: mokykitės jų ir eksportuokite į Anki.',
-	intro: 'Kaladės laikomos tik šioje naršyklėje. Formas į kaladę pridėkite žodyno straipsnių puslapiuose.',
+	intro: 'Kaladės laikomos tik šioje naršyklėje. Formas į kaladę pridėkite kaladės puslapyje arba žodyno straipsnių puslapiuose.',
 	unavailable: 'Šioje naršyklėje kaladžių išsaugoti negalima.',
 	newer: 'Kaladės išsaugotos naujesne pratybų versija. Atnaujinkite puslapį.',
 	unreadable: 'Kaladžių šioje naršyklėje perskaityti nepavyko.',
 	saveFailed: 'Kaladžių išsaugoti nepavyko.',
-	empty: 'Kaladžių dar nėra. Formas pridėkite žodyno straipsnių puslapiuose.',
+	empty: 'Kaladžių dar nėra. Sukurkite kaladę arba pridėkite formas žodyno straipsnių puslapiuose.',
 	newDeck: 'Nauja kaladė',
 	create: 'Sukurti',
 	cancel: 'Atšaukti',
@@ -70,9 +79,8 @@ export const DECK_LABELS = {
 	delete: 'Ištrinti',
 	export: 'Eksportuoti į Anki',
 	exportCsv: 'Eksportuoti į CSV',
-	/** The columns only the CSV table has. */
+	/** The CSV table has this column besides `columns` and the way of answering. */
 	hint: 'Užuomina',
-	way: 'Kaip atsakyti',
 	cardsHeading: 'Kortelės',
 	columns: { base: 'Žodis', label: 'Forma', words: 'Žodžiai', forms: 'Atsakymas', mark: 'Žymė', actions: 'Veiksmai' },
 	updated: 'atnaujinta',
@@ -113,14 +121,10 @@ export const DECK_LABELS = {
 	exportErrors: 'Eksportuoti klaidas į Anki',
 	chooseWord: 'Pasirinkite žodį',
 	randomWord: 'Atsitiktinai',
-	/** The exercises and the ways of answering, as the deck page names them. */
+	/** The exercises, as the deck page names them. The ways of answering are in shared/decks/labels.ts. */
 	wordForm: 'Forma',
 	stress: 'Kirtis',
-	enterAnswer: 'Įrašyti',
-	enterLetters: 'Įrašyti į langelius',
-	selectOption: 'Pasirinkti iš variantų',
 	chooseOption: 'Pasirinkite formą',
-	selectSyllable: 'Pažymėti kirtį',
 	chooseSyllable: 'Paspauskite kirčiuotą skiemenį',
 	unknownCards: 'Nežinomos kortelės'
 };
@@ -204,16 +208,6 @@ export const HINT_WORDS = {
 	} as Record<string, Record<string, Record<string, string>>>
 };
 
-/** `kortelė`, `kortelės` or `kortelių`, as Lithuanian counts them: 1 kortelė, 2 kortelės, 10 kortelių, 21 kortelė. */
-export function cardCount(count: number): string {
-	const tens = count % 100;
-	const ones = count % 10;
-	if (ones === 1 && tens !== 11) return `${count} kortelė`;
-	if (ones >= 2 && (tens < 11 || tens > 19)) return `${count} kortelės`;
-	return `${count} kortelių`;
-}
-
-export const quoted = (name: string) => `„${name}“`;
 export const deckActions = (name: string) => `Kaladės ${quoted(name)} veiksmai`;
 export const willDelete = (name: string) => `Kaladžių gali būti ne daugiau kaip 10: nauja kaladė ištrins kaladę ${quoted(name)}.`;
 export const confirmDelete = (name: string) => `Ištrinti kaladę ${quoted(name)} su visomis kortelėmis?`;

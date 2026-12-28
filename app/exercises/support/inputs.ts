@@ -1,6 +1,7 @@
 /** The ways of answering, with the texts of the site and the rules by which a Lithuanian answer is right. */
 import { check, compare, type Exercise } from 'lt-sentence';
 
+import { WAY_NAMES } from '../../../shared/decks/labels';
 import { withoutStress } from '../../../shared/spelling';
 import { DECK_LABELS as L } from '../../labels';
 import { createEnterAnswer, type EnterAnswerOptions } from '../../practice/inputs/enter-answer';
@@ -33,10 +34,10 @@ const typing: Omit<EnterAnswerOptions, 'id' | 'title' | 'boxes'> = {
 	plain: withoutStress
 };
 
-export const enterAnswer = createEnterAnswer({ ...typing, id: 'enter-answer', title: L.enterAnswer, boxes: 'when-opened' });
+export const enterAnswer = createEnterAnswer({ ...typing, id: 'enter-answer', title: WAY_NAMES.typing, boxes: 'when-opened' });
 
-export const enterLetters = createEnterAnswer({ ...typing, id: 'enter-letters', title: L.enterLetters, boxes: 'always' });
+export const enterLetters = createEnterAnswer({ ...typing, id: 'enter-letters', title: WAY_NAMES.inBoxes, boxes: 'always' });
 
-export const selectOption = createSelectOption({ id: 'select-option', title: L.selectOption, texts: { ...texts, choose: L.chooseOption } });
+export const selectOption = createSelectOption({ id: 'select-option', title: WAY_NAMES.choosing, texts: { ...texts, choose: L.chooseOption } });
 
-export const selectSyllable = createSelectOption({ id: 'select-syllable', title: L.selectSyllable, texts: { ...texts, choose: L.chooseSyllable } });
+export const selectSyllable = createSelectOption({ id: 'select-syllable', title: WAY_NAMES.markingStress, texts: { ...texts, choose: L.chooseSyllable } });

@@ -1,0 +1,90 @@
+:root {
+	/* Tints of a table cell by grammatical gender: blue for the masculine, pink for the feminine. */
+	--masculine: light-dark(#e8f0fb, #1b2636);
+	--feminine: light-dark(#fbe9f1, #33202a);
+	/* The plural's shade of each gender: a little stronger, as the singular's and the plural's cells sit side by side. */
+	--masculine-plural: light-dark(#d6e4f7, #24344d);
+	--feminine-plural: light-dark(#f5d6e4, #47293a);
+}
+
+/*
+ * The tables of the case page, of an entry page and of the panel that adds cards to a deck: the row
+ * headers stay in view while a wide table scrolls sideways. A collapsed table paints the borders of a
+ * sticky cell in place of the cell, and Chrome loses them after a scroll; with separate borders each cell
+ * draws its own. A cell draws its right and bottom border, and the cells on the table's left and top edges
+ * add the left and top one.
+ */
+.case-table,
+.paradigm-table {
+	border-collapse: separate;
+	border-spacing: 0;
+}
+
+.case-table th,
+.case-table td,
+.paradigm-table th,
+.paradigm-table td {
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+	vertical-align: top;
+	border: 0 solid var(--divider);
+	border-width: 0 1px 1px 0;
+}
+
+.case-table th,
+.paradigm-table th {
+	background: var(--band);
+	font-weight: normal;
+}
+
+.paradigm-table tbody th .note {
+	display: block;
+	font-size: 0.875rem;
+}
+
+.case-table thead tr:first-child > th,
+.paradigm-table thead tr:first-child > * {
+	border-top-width: 1px;
+}
+
+/* The number's cell is a row's first cell under its case's spanning cell, whose border it already has. */
+.case-table tr > :first-child:not(.number),
+.case-table thead th:first-of-type,
+.paradigm-table tr > :first-child {
+	border-left-width: 1px;
+}
+
+/* A person's row header keeps its pronoun on one line and its note, a block, on the next. */
+.case-table tbody th,
+.paradigm-table tbody th,
+.paradigm-table thead td {
+	position: sticky;
+	left: 0;
+	white-space: nowrap;
+}
+
+/* The empty corner above the row headers, so that column headers scroll under it, not beside it. */
+.paradigm-table thead td {
+	background: var(--band);
+}
+
+/* Any table cell of a gender; the text headers still name the gender, so the tint is never the only mark. */
+.case-table .masculine,
+.paradigm-table .masculine {
+	background: var(--masculine);
+}
+
+.case-table .feminine,
+.paradigm-table .feminine {
+	background: var(--feminine);
+}
+
+.case-table .masculine.plural,
+.paradigm-table .masculine.plural {
+	background: var(--masculine-plural);
+}
+
+.case-table .feminine.plural,
+.paradigm-table .feminine.plural {
+	background: var(--feminine-plural);
+}
