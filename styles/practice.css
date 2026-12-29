@@ -56,13 +56,19 @@
 	color: var(--muted);
 }
 
+.deck-copies,
 .deck-files {
 	margin: 0 0 1rem;
 }
 
+.deck-copies > p,
 .deck-files > p {
 	margin: 0 0 0.5rem;
 	color: var(--muted);
+}
+
+.deck-copies > .button-row + p {
+	margin-top: 1rem;
 }
 
 .file-decks {

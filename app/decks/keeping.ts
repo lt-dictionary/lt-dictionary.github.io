@@ -4,7 +4,7 @@
 export type Keeping = 'kept' | 'open' | 'unknown';
 
 /** Asking takes a few milliseconds; the page waits no longer than this for a browser that does not answer. */
-const LONGEST_WAIT = 200;
+export const LONGEST_WAIT = 200;
 
 /** Missing from Safari before 15.2 and from pages served without HTTPS, whatever the types say. */
 const manager = (): StorageManager | null => ('storage' in navigator && 'persisted' in navigator.storage && 'persist' in navigator.storage ? navigator.storage : null);

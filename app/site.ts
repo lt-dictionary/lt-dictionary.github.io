@@ -1,4 +1,4 @@
-import { absolute, escape, page } from './html';
+import { absolute, escape, page, SITE_NAME } from './html';
 import { DECK_LABELS, LABELS } from './labels';
 import { LOAD_FAILED_ID, LOADING_BAR_ID, LOADING_SCRIPT, LOADING_STATUS_ID, RETRY_ID } from './loading';
 import { indexOf, type Release } from './releases';
@@ -20,6 +20,7 @@ export const DEFAULT_COUNT = 10;
 export const START_SCRIPT = 'start.js';
 export const SENTENCES_SCRIPT = 'sentences.js';
 export const DECKS_SCRIPT = 'decks.js';
+export const MANIFEST = 'app.webmanifest';
 
 export type PracticeOptions = { css: string; startScript: string; script: string; deckScript: string; releases: Release[]; links: Record<string, string>; baseUrl?: string; topics?: MenuTopic[] };
 
@@ -41,7 +42,7 @@ function indexPage(newest: Release, baseUrl: string | undefined, topics: MenuTop
 		baseUrl,
 		topics,
 		trail: trail([{ text: LABELS.home, href: PORTAL_PATH }, { text: LABELS.title }], TRAIL_ID),
-		head: `<script type="module" src="${START_SCRIPT}" blocking="render" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n<script>${LOADING_SCRIPT}</script>\n`,
+		head: `<link rel="manifest" href="${MANIFEST}">\n<script type="module" src="${START_SCRIPT}" blocking="render" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n<script>${LOADING_SCRIPT}</script>\n`,
 		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
 <div id="no-script">
 <p>${escape(LABELS.noScript)}</p>
@@ -82,6 +83,18 @@ ${counts}
 	});
 }
 
+/** The scope is the whole site, so that links to the dictionary open in the app's window. */
+const manifest = () =>
+	json({
+		id: '/practice/',
+		name: SITE_NAME,
+		lang: 'lt',
+		start_url: `./${DECKS_ROUTE}`,
+		scope: PORTAL_PATH,
+		display: 'standalone',
+		icons: [192, 512].map((size) => ({ src: `${PORTAL_PATH}icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' }))
+	});
+
 function sitemap(baseUrl: string): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${escape(absolute(baseUrl, ''))}</loc></url>\n</urlset>\n`;
 }
@@ -91,6 +104,7 @@ export function planPractice({ css, startScript, script, deckScript, releases, l
 	const newest = releases[releases.length - 1];
 	const files = new Map<string, string>();
 	files.set('index.html', indexPage(newest, baseUrl, topics));
+	files.set(MANIFEST, manifest());
 	files.set('site.css', css);
 	files.set(START_SCRIPT, startScript);
 	files.set(SENTENCES_SCRIPT, script);

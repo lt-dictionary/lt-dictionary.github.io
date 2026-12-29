@@ -1,5 +1,5 @@
-/** The site's icon: its files at the site's root, kept in shared/favicon/, and the elements that name them in a page's head. */
-export const ICON_PATHS = ['favicon.ico', 'icon.svg', 'apple-touch-icon.png'];
+/** The site's icon: its files at the site's root, kept in shared/favicon/, and the elements that name them in a page's head. The last two are named by the practice app's manifest alone. */
+export const ICON_PATHS = ['favicon.ico', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 /**
  * `root` leads from the page to the site's root, as in `menuHead`. The pixel icon comes first and states

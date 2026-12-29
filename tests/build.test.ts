@@ -61,7 +61,7 @@ describe('the whole site', () => {
 		expect([...sites().withAddress.keys()].filter((path) => path.endsWith('logo.svg'))).toEqual(['logo.svg']);
 	});
 
-	test('holds the three icons at the root, byte for byte as they are kept', () => {
+	test('holds the icons at the root, byte for byte as they are kept', () => {
 		const files = sites().withAddress as Map<string, unknown>;
 		for (const path of ICON_PATHS) expect(readFileSync(join(import.meta.dirname, '../shared/favicon', path)).equals(files.get(path) as Buffer), path).toBe(true);
 	});

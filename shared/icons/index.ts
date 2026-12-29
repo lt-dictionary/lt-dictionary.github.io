@@ -8,6 +8,7 @@ export { default as DECK } from './deck.svg';
 export { default as DOWNLOAD } from './download.svg';
 export { default as FEMININE } from './feminine.svg';
 export { default as FLASHCARDS } from './flashcards.svg';
+export { default as FOLDER } from './folder.svg';
 export { default as HALF_CIRCLE } from './half-circle.svg';
 export { default as HINT } from './hint.svg';
 export { default as HOME } from './home.svg';

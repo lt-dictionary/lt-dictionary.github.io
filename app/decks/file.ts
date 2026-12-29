@@ -13,7 +13,7 @@ export const writeDeckFile = ({ version, current, decks }: Decks, savedAt: strin
 const within = (value: number, least: number, most: number) => value >= least && value <= most;
 
 /** The day read back: some browsers take `2026-02-30` for 2 March. */
-function isDay(value: unknown): boolean {
+export function isDay(value: unknown): boolean {
 	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 	const time = Date.parse(value);
 	return !isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;

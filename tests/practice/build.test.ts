@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { LOADING_SCRIPT } from '../../app/loading';
 import { linksOf, readReleases } from '../../app/releases';
 import { planPractice } from '../../app/site';
+import { ICON_PATHS } from '../../shared/favicon';
 import { menu, menuHead } from '../../shared/menu';
 import { HOME_ICON } from '../../shared/trail';
 import { realDictionary, tempDir } from './helpers';
@@ -129,6 +130,32 @@ describe('the page', () => {
 		expect(html.match(/<p class="links">/g)).toHaveLength(1);
 		expect(html).not.toContain('<a href="./">');
 	});
+});
+
+describe('the manifest of the installed app', () => {
+	const files = plan(releaseFolder(false));
+
+	test('opens the deck list in a window of its own, with the whole site in it', () => {
+		const manifest = JSON.parse(files.get('app.webmanifest')!);
+		expect(manifest).toMatchObject({ id: '/practice/', name: 'lt-dictionary', display: 'standalone' });
+		const at = 'https://lt-dictionary.github.io/practice/app.webmanifest';
+		expect(new URL(manifest.start_url, at).href).toBe('https://lt-dictionary.github.io/practice/#/decks');
+		expect(new URL(manifest.scope, at).href).toBe('https://lt-dictionary.github.io/');
+	});
+
+	test('names icons of the site’s root in the sizes they have', () => {
+		const { icons } = JSON.parse(files.get('app.webmanifest')!) as { icons: { src: string; sizes: string }[] };
+		expect(icons.map(({ sizes }) => sizes)).toEqual(['192x192', '512x512']);
+		for (const { src, sizes } of icons) {
+			const name = src.replace('../', '');
+			expect(ICON_PATHS).toContain(name);
+			const png = readFileSync(join(import.meta.dirname, '../../shared/favicon', name));
+			// A PNG file states its width and height at bytes 16 and 20.
+			expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(sizes);
+		}
+	});
+
+	test('is named by the page', () => expect(files.get('index.html')).toContain('<link rel="manifest" href="app.webmanifest">'));
 });
 
 describe('links and sitemap', () => {

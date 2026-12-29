@@ -3,6 +3,7 @@
  * the page's script budget; the page's script element names their files in its `data-view-*` attributes.
  * The view on screen stays until the next one has its script and its data, so nothing else shows between.
  */
+import { keepInstalling } from './install';
 import { LOADING_BAR_ID, LOADING_STATUS_ID } from './loading';
 import { TRAIL_ID, type View, viewOf } from './routes';
 import { type PracticeView, whenRegistered } from './view';
@@ -93,6 +94,7 @@ async function open(): Promise<void> {
 	show(name, view, draw);
 }
 
+keepInstalling();
 window.addEventListener('hashchange', () => void open());
 
 // The browser loads the page anew for a link to it without a fragment, such as the menu's to the sentence form.

@@ -1,24 +1,34 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 
 import { type Deck, type Decks, defaultDeckName } from '../../../shared/decks/store';
 import { ADD, CLOSE } from '../../../shared/icons';
 import { deckHref } from '../../routes';
 import { today } from '../../sentences/progress';
 import { cardCount, DECK_LABELS as L, willDelete } from '../../labels';
+import { copying, watchCopying } from '../copying';
 import type { Keeping } from '../keeping';
 import { createDeck, deckDroppedByNew, randomId } from '../store';
 import { Button } from '../../ui/button';
 import type { Act } from './deck-cards';
 import { DeckProgress } from './deck-progress';
+import { DeckCopies } from './deck-copies';
 import { DeckFiles } from './deck-files';
 import { KeepingNote } from './keeping';
 import { DeckHead, type Editing, Updated } from './deck-head';
 
 type ListProps = { state: Decks; act: Act; focus: (id: string) => void; keeping: Keeping; onKept: () => void; say: (text: string) => void };
 
+function useCopying() {
+	const [state, setState] = useState(copying);
+	// A block the list was drawn without would push the page down, so it waits for the next drawing.
+	useLayoutEffect(() => watchCopying((next) => setState((shown) => (shown.kind === 'unavailable' ? shown : next))), []);
+	return state;
+}
+
 export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps) {
 	const [editing, setEditing] = useState<{ deck: string; kind: Editing } | null>(null);
 	const [confirmingNew, setConfirmingNew] = useState(false);
+	const copies = useCopying();
 	const addDeck = () => {
 		setConfirmingNew(false);
 		const id = randomId();
@@ -29,7 +39,8 @@ export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps)
 	return (
 		<>
 			<KeepingNote keeping={keeping} onKept={onKept} say={say} />
-			<DeckFiles state={state} act={act} say={say} />
+			<DeckCopies copies={copies} act={act} focus={focus} say={say} />
+			<DeckFiles state={state} copied={copies.kind === 'writing'} act={act} say={say} />
 			<p class="actions">
 				<Button
 					kind="filled"

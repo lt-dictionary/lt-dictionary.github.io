@@ -38,10 +38,17 @@ export function load(): Outcome {
 	return { state: null, problem: loaded.kind === 'unavailable' ? L.unavailable : loaded.kind === 'newer' ? L.newer : L.unreadable };
 }
 
+let onChange: (() => void) | null = null;
+export const watchChanges = (listener: (() => void) | null) => {
+	onChange = listener;
+};
+
 /** Applies a change to the decks as they are stored now, not as this page last drew them: another tab may have added cards. */
 export function change(edit: (state: Decks) => Decks): Outcome {
 	const loaded = load();
 	if (!loaded.state) return loaded;
 	const next = edit(loaded.state);
-	return decks.save(next) ? { state: next, problem: '' } : { state: loaded.state, problem: L.saveFailed };
+	if (!decks.save(next)) return { state: loaded.state, problem: L.saveFailed };
+	onChange?.();
+	return { state: next, problem: '' };
 }

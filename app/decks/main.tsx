@@ -20,6 +20,7 @@ import { gradeOf } from '../practice/result';
 import { scheduleOf } from '../practice/schedule';
 import { answer, asNew, finished, type Session, withoutCard } from '../practice/session';
 import { openCard } from './cards';
+import { askCopying, startCopying, stopCopying } from './copying';
 import { askKeeping, type Keeping } from './keeping';
 import { change, load, sessions, settings as settingsKept } from './page';
 import { displayOf, type Settings, SETTINGS_KEY } from './settings';
@@ -289,16 +290,18 @@ let mounted = false;
 
 registerView('decks', {
 	prepare: (hash) =>
-		askKeeping().then((keeping) => () => {
+		Promise.all([askKeeping(), mounted ? undefined : askCopying()]).then(([keeping]) => () => {
 			keepingAtFirst = keeping;
 			// Between the addresses of the decks the mounted page finds its way itself.
 			if (mounted) return;
 			mounted = true;
 			address = hash;
 			render(<DecksPage />, container);
+			startCopying();
 		}),
 	leave: () => {
 		mounted = false;
+		stopCopying();
 		render(null, container);
 	}
 });

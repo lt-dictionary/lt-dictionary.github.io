@@ -168,6 +168,23 @@ export const DECK_LABELS = {
 		nothingNew: 'Faile naujų duomenų nėra.',
 		unreadable: 'Faile kaladžių rasti nepavyko.',
 		newer: 'Failas išsaugotas naujesne pratybų versija. Atnaujinkite puslapį.'
+	},
+	copies: {
+		offer: 'Kaladžių kopijas naršyklė gali pati rašyti į jūsų kompiuterio aplanką. Sukurkite joms atskirą aplanką.',
+		choose: 'Rinktis aplanką',
+		chooseOther: 'Rinktis kitą aplanką',
+		allow: 'Leisti rašyti',
+		end: 'Neberašyti',
+		none: 'Kopijų dar nėra.',
+		refused: 'Naršyklė neleido rašyti į aplanką.',
+		unusable: 'Šio aplanko naudoti nepavyko.',
+		question: 'Įkelti kalades iš aplanko?',
+		skip: 'Neįkelti',
+		replaced: 'Paspaudus „Neįkelti“, šios dienos kopija aplanke bus pakeista.',
+		loaded: 'Kaladės įkeltos iš aplanko.',
+		newer: 'Kopija aplanke išsaugota naujesne pratybų versija. Atnaujinkite puslapį.',
+		install: 'Įdiegti programėlę',
+		installed: 'Įdiegtai programėlei leisti rašyti užtenka vieną kartą.'
 	}
 };
 
@@ -259,6 +276,11 @@ export const confirmDelete = (name: string) => `Ištrinti kaladę ${quoted(name)
 
 export const lastSavedAt = (day: string) => `Paskutinį kartą saugota į failą: ${day}`;
 export const fileSavedAt = (day: string) => `Failas išsaugotas ${day}.`;
+export const copiesGoTo = (folder: string) => `Kaladžių kopijos rašomos į aplanką ${quoted(folder)}.`;
+export const copiesBlocked = (folder: string) => `Naršyklė neleidžia rašyti į aplanką ${quoted(folder)}.`;
+export const copyFailed = (folder: string) => `Kopijos įrašyti į aplanką ${quoted(folder)} nepavyko.`;
+export const lastCopiedAt = (day: string) => `Paskutinė kopija: ${day}.`;
+export const copySavedAt = (day: string) => `Kopija išsaugota ${day}.`;
 export const placesText = (places: number) => (places ? `Telpa dar kaladžių: ${places}. Pasirinkite, kurias įkelti.` : 'Kaladžių gali būti ne daugiau kaip 10, naujos nebetelpa.');
 
 /** What loading a file does to one of its decks, after the deck's name. */
