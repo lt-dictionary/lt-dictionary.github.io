@@ -9,17 +9,21 @@ import { today } from '../sentences/progress';
 import { DECK_LABELS as L } from '../labels';
 import { DECKS_ROUTE, deckIdOf, TRAIL_ID, viewOf } from '../routes';
 import { registerView } from '../view';
+import type { AnswerResult, StoredCard } from '../../shared/decks/cards';
 import { type Deck, type Decks, STORAGE_KEY } from '../../shared/decks/store';
 import { ADD } from '../../shared/icons';
 import { trail } from '../../shared/trail';
 import { Button } from '../ui/button';
 import { Message } from '../ui/message';
 import type { OpenCard } from '../practice/exercise';
-import { asNew, finished, type Session, withoutCard } from '../practice/session';
+import { gradeOf } from '../practice/result';
+import { scheduleOf } from '../practice/schedule';
+import { answer, asNew, finished, type Session, withoutCard } from '../practice/session';
 import { openCard } from './cards';
+import { askKeeping, type Keeping } from './keeping';
 import { change, load, sessions, settings as settingsKept } from './page';
 import { displayOf, type Settings, SETTINGS_KEY } from './settings';
-import { type DeckEdit, editDeck, erasingResults, recordResults, removing, retiring } from './store';
+import { answering, type DeckEdit, editDeck, erasingResults, recordingKept, removing, retiring } from './store';
 import { AddCards, OPEN_ADD_CARDS } from './views/add-cards';
 import { type Act, DECK_HEADING, DeckCards } from './views/deck-cards';
 import type { CardAct } from './views/card-menu';
@@ -35,7 +39,7 @@ type View =
 	| { kind: 'none' }
 	| { kind: 'list'; state: Decks }
 	| { kind: 'deck'; deck: Deck; current: boolean }
-	| { kind: 'card'; deck: Deck; card: OpenCard; session: Session; step: number }
+	| { kind: 'card'; deck: Deck; stored: StoredCard; card: OpenCard; session: Session; step: number }
 	| { kind: 'summary'; deck: Deck; session: Session };
 
 /** A view and the message above it. */
@@ -50,6 +54,9 @@ const HOME = { text: homeLink.textContent || '', href: homeLink.getAttribute('hr
 
 /** The fragment of the deck view shown. The page's own may already name the sentence view, which is still loading. */
 let address = DECKS_ROUTE;
+
+/** Asked before the view is drawn, so that nothing moves when the browser answers. */
+let keepingAtFirst: Keeping = 'unknown';
 
 function routed(): Page {
 	const { state, problem } = load();
@@ -80,6 +87,7 @@ let step = 0;
 function DecksPage() {
 	const [{ view: current, message }, setPage] = useState<Page>(routed);
 	const [settings, setSettings] = useState<Settings>(settingsKept.load);
+	const [keeping, setKeeping] = useState(keepingAtFirst);
 	const [focusAfter, setFocusAfter] = useState<string | null>(null);
 	const shown = useRef(current.kind);
 	shown.current = current.kind;
@@ -93,17 +101,24 @@ function DecksPage() {
 			setPage(routed());
 			setFocusAfter(DECK_HEADING);
 		};
-		const onStorage = (event: StorageEvent) => {
-			if (event.key === SETTINGS_KEY) return setSettings(settingsKept.load());
-			if ((event.key !== STORAGE_KEY && event.key !== null) || shown.current === 'card' || shown.current === 'summary') return;
+		const redraw = () => {
+			if (shown.current === 'card' || shown.current === 'summary') return;
 			const next = routed();
 			setPage((page) => ({ view: next.view, message: next.message || page.message }));
 		};
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === SETTINGS_KEY) return setSettings(settingsKept.load());
+			if (event.key === STORAGE_KEY || event.key === null) redraw();
+		};
+		// A tab left open overnight still shows what the day before asked for.
+		const onVisible = () => document.visibilityState === 'visible' && redraw();
 		window.addEventListener('hashchange', onHash);
 		window.addEventListener('storage', onStorage);
+		document.addEventListener('visibilitychange', onVisible);
 		return () => {
 			window.removeEventListener('hashchange', onHash);
 			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('visibilitychange', onVisible);
 		};
 	}, []);
 
@@ -141,21 +156,39 @@ function DecksPage() {
 		return !problem;
 	};
 
+	/** Makes a change in the stored deck and in the session's own copy, which another tab's changes must not reach. */
+	const changeBoth = (deck: Deck, edit: DeckEdit) => ({ deck: edit(deck), problem: change((decks) => editDeck(decks, deck.id, edit)).problem });
+
 	const show = (deck: Deck, said = '') => (session: Session) => {
 		if (finished(session)) {
 			sessions.clear(deck.id);
-			const { state, problem } = change((decks) => recordResults(decks, deck.id, session.first, today()));
-			return setPage({ view: state ? { kind: 'summary', deck, session } : { kind: 'none' }, message: problem || said });
+			return setPage({ view: { kind: 'summary', deck, session }, message: said });
 		}
 		sessions.save(session);
-		const next = deck.cards.filter((card) => card.key === session.queue[0])[0];
-		const card = next && openCard(next);
+		const stored = deck.cards.filter((card) => card.key === session.queue[0])[0];
+		const card = stored && openCard(stored);
 		if (!card) {
 			sessions.clear(deck.id);
 			setFocusAfter(DECK_HEADING);
 			return setPage(routed());
 		}
-		setPage({ view: { kind: 'card', deck, card, session, step: ++step }, message: said });
+		setPage({ view: { kind: 'card', deck, stored, card, session, step: ++step }, message: said });
+	};
+
+	const begin = (deck: Deck) => ({ unrecorded, ...session }: Session) => {
+		if (!unrecorded) return show(deck)(session);
+		const recorded = changeBoth(deck, recordingKept(unrecorded, new Date()));
+		show(recorded.deck, recorded.problem)(session);
+	};
+
+	const answered = (deck: Deck, session: Session) => (result: AnswerResult) => {
+		const now = new Date();
+		const { deck: next, problem } = changeBoth(deck, answering(session.queue[0], result, now));
+		const schedule = (key: string) => {
+			const card = next.cards.filter((other) => other.key === key)[0];
+			return card && scheduleOf(card, now);
+		};
+		show(next, problem)(answer(session, gradeOf(result), schedule, now));
 	};
 
 	const changeSettings = (next: Settings) => {
@@ -170,7 +203,6 @@ function DecksPage() {
 		if (problem) return say(problem);
 		const next = after(session, key);
 		const said = anew(L.did[act], message);
-		// The session's own copy and not the stored deck: another tab's changes must not reach a session.
 		if (next.cards.length) return show(applied(deck), said)(next);
 		sessions.clear(deck.id);
 		const page = routed();
@@ -189,18 +221,19 @@ function DecksPage() {
 			{current.kind === 'none' ? null : (
 				<section id="decks" class="decks">
 					{current.kind === 'list' ? (
-						<DeckList state={current.state} act={act} focus={setFocusAfter} />
+						<DeckList state={current.state} act={act} focus={setFocusAfter} keeping={keeping} onKept={() => setKeeping('kept')} say={say} />
 					) : current.kind === 'deck' ? (
-						<DeckView key={current.deck.id} deck={current.deck} current={current.current} act={act} focus={setFocusAfter} say={say} onShow={show(current.deck)} />
+						<DeckView key={current.deck.id} deck={current.deck} current={current.current} act={act} focus={setFocusAfter} say={say} onShow={begin(current.deck)} />
 					) : current.kind === 'card' ? (
 						<SessionCard
 							step={current.step}
 							card={current.card}
+							schedule={scheduleOf(current.stored, new Date())}
 							session={current.session}
 							settings={settings}
 							onSettings={changeSettings}
 							onWords={(session) => setPage((page) => (page.view.kind === 'card' ? { ...page, view: { ...page.view, session } } : page))}
-							onShow={show(current.deck)}
+							onAnswered={answered(current.deck, current.session)}
 							onAct={actOnCard(current.deck, current.session.queue[0])}
 						/>
 					) : (
@@ -245,7 +278,7 @@ function DeckView({ deck, current, act, focus, say, onShow }: DeckViewProps) {
 			)}
 			<h2>{`${L.cardsHeading} (${deck.cards.length})`}</h2>
 			<DeckProgress deck={deck} />
-			{deck.cards.some(openCard) ? <SessionBlock deck={deck} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
+			{deck.cards.some(openCard) ? <SessionBlock deck={deck} act={act} onShow={onShow} /> : deck.cards.length ? null : <p>{L.noCards}</p>}
 			<DeckCards deck={deck} act={act} say={say} />
 		</>
 	);
@@ -256,7 +289,8 @@ let mounted = false;
 
 registerView('decks', {
 	prepare: (hash) =>
-		Promise.resolve(() => {
+		askKeeping().then((keeping) => () => {
+			keepingAtFirst = keeping;
 			// Between the addresses of the decks the mounted page finds its way itself.
 			if (mounted) return;
 			mounted = true;

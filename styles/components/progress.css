@@ -41,18 +41,18 @@
 	font-size: 0.875rem;
 }
 
-.progress :is(.right, .learned) {
+.progress :is(.right, .later) {
 	color: var(--mastered);
 }
 
-.progress .learning {
+.progress :is(.repeat, .due) {
 	color: var(--hard);
 }
 
-.progress :is(.repeat, .difficult) {
-	color: var(--difficult);
+.progress :is(.open, .fresh) {
+	color: var(--link);
 }
 
-.progress :is(.open, .unseen) {
-	color: var(--link);
+.progress .retired {
+	color: var(--muted);
 }

@@ -23,7 +23,7 @@ const sessions = (page: Page) => page.getByRole('region', { name: 'Nebaigtos pra
 
 test('an unfinished session is listed with its mode and progress, and its link opens the deck in the practice app', async ({ page }) => {
 	await store(page, { 'practice-decks': decks(), 'practice-decks-session:k3x9q2': session });
-	await expect(sessions(page).getByRole('listitem')).toHaveText(['Gatvė ir kt. – Pratimai, atsakyta 6 iš 14']);
+	await expect(sessions(page).getByRole('listitem')).toHaveText(['Gatvė ir kt. – Pratimai, liko 8 iš 14']);
 	await sessions(page).getByRole('link', { name: 'Gatvė ir kt.' }).click();
 	await expect(page).toHaveURL(/\/practice\/#\/decks\/k3x9q2$/);
 });

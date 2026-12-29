@@ -2,14 +2,15 @@
  * The learner's decks as local storage holds them, read by the practice app and by the entry pages,
  * which add cards. The examples in checks/practice/deck-examples.json pin the format.
  */
-import type { AnswerResult, Grade, NewCard, StoredCard } from './cards';
+import type { AnswerResult, Grade, NewCard, Schedule, StoredCard } from './cards';
 import { readWordForm, typedCard } from './word-form';
 
 export const STORAGE_KEY = 'practice-decks';
 export const FORMAT_VERSION = 2;
 export const CARD_LIMIT = 300;
 
-export type Deck = { id: string; name: string; updatedAt: string; cards: StoredCard[] };
+/** `newLimited`: a day gives at most `newPerDay` new cards; without it a day gives them all, and `newPerDay` waits for the limit to be turned on again. */
+export type Deck = { id: string; name: string; updatedAt: string; cards: StoredCard[]; newLimited?: true; newPerDay?: number };
 export type Decks = { version: number; current: string | null; decks: Deck[] };
 
 export const emptyDecks = (): Decks => ({ version: FORMAT_VERSION, current: null, decks: [] });
@@ -30,6 +31,11 @@ function validResult(value: unknown): value is AnswerResult {
 	);
 }
 
+const STEPS: Record<NonNullable<Schedule['step']>, true> = { first: true, second: true, again: true };
+
+const validSchedule = (schedule: Schedule) =>
+	!!schedule && (schedule.step === undefined || STEPS[schedule.step] === true) && typeof schedule.interval === 'number' && typeof schedule.ease === 'number' && isString(schedule.dueAt);
+
 /**
  * Only what every card has. Whether its exercise can show it is found when the card is opened, so
  * that one card of an exercise this page does not know leaves the other cards readable.
@@ -43,6 +49,7 @@ function readCard(value: unknown): StoredCard | null {
 		isString(card.input) &&
 		isString(card.addedAt) &&
 		(card.retiredAt === undefined || isString(card.retiredAt)) &&
+		(card.schedule === undefined || validSchedule(card.schedule)) &&
 		Array.isArray(card.results) &&
 		card.results.every(validResult);
 	return valid ? card : null;
@@ -59,6 +66,7 @@ function readFirstVersion(value: unknown): StoredCard | null {
 function readDeck(value: unknown, read: (card: unknown) => StoredCard | null): Deck | null {
 	const deck = value as Deck;
 	if (!deck || !isString(deck.id) || !isString(deck.name) || !isString(deck.updatedAt) || !Array.isArray(deck.cards)) return null;
+	if ((deck.newLimited !== undefined && deck.newLimited !== true) || (deck.newPerDay !== undefined && typeof deck.newPerDay !== 'number')) return null;
 	const cards = deck.cards.map(read);
 	return cards.every((card): card is StoredCard => card !== null) ? { ...deck, cards } : null;
 }

@@ -119,7 +119,7 @@ test.describe('the panel', () => {
 		await expect(opener(page).or(panel(page))).toHaveCount(0);
 		await page.getByRole('textbox').fill('gatvių');
 		await page.getByRole('button', { name: 'Tikrinti' }).click();
-		await page.getByRole('button', { name: 'Rezultatas' }).click();
+		await page.getByRole('button', { name: /^Lengva/ }).click();
 		await expect(page.getByRole('button', { name: 'Atgal į kaladę' })).toBeVisible();
 		await expect(opener(page).or(panel(page))).toHaveCount(0);
 	});

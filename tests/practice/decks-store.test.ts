@@ -2,9 +2,31 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { createDeck, deckDroppedByNew, deckProgress, deckStorage, deleteDeck, deleteEmptyDeck, editDeck, erasingResults, isStudied, markOf, recordResults, removeCard, renameDeck, retiring, returning, setCurrent } from '../../app/decks/store';
-import type { AnswerResult, NewCard } from '../../shared/decks/cards';
-import { addCards, addCardsTo, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
+import {
+	answering,
+	createDeck,
+	deckDroppedByNew,
+	deckProgress,
+	deckStorage,
+	deleteDeck,
+	deleteEmptyDeck,
+	editDeck,
+	erasingResults,
+	forToday,
+	isStudied,
+	limitingNew,
+	markOf,
+	nextDay,
+	recordingKept,
+	removeCard,
+	renameDeck,
+	retiring,
+	returning,
+	setCurrent,
+	settingNewPerDay
+} from '../../app/decks/store';
+import type { AnswerResult, Grade, NewCard, Schedule, StoredCard } from '../../shared/decks/cards';
+import { addCards, addCardsTo, type Deck, type Decks, emptyDecks, parseDecks, STORAGE_KEY } from '../../shared/decks/store';
 import { type ChooseFormParams, choiceCard, lettersCard, stressCard, typedCard, type WordFormParams } from '../../shared/decks/word-form';
 
 type Example = { name: string; before: unknown; action: Record<string, any>; after: unknown; result?: { added: number; full: boolean }; dropped?: string };
@@ -48,8 +70,8 @@ function run(example: Example): { after: unknown; result?: { added: number; full
 			return { after: editDeck(state, action.deck, returning(action.key, action.today)) };
 		case 'erase':
 			return { after: editDeck(state, action.deck, erasingResults(action.key, action.today)) };
-		case 'record':
-			return { after: recordResults(state, action.deck, action.results, action.today) };
+		case 'answer':
+			return { after: editDeck(state, action.deck, answering(action.key, action.result, new Date(action.now))) };
 	}
 	throw new Error(`unknown action ${action.type}`);
 }
@@ -118,55 +140,114 @@ describe('adding to a deck that need not be current', () => {
 	});
 });
 
-describe('mastered and difficult cards', () => {
-	test('right first time in each of the last 3 sessions: mastered', () => {
-		expect(markOf(results(true, true, true))).toBe('mastered');
-	});
-
-	test('not right first time in 2 or 3 of the last 3: difficult', () => {
-		expect(markOf(results(false, false, true))).toBe('difficult');
-		expect(markOf(results(true, false, false))).toBe('difficult');
-		expect(markOf(results(false, false, false))).toBe('difficult');
-	});
-
-	test('a grade counts in place of the check, and a right answer with letters revealed is not a full one', () => {
-		const good: AnswerResult = { right: true, revealed: 0 };
-		expect(markOf({ results: [good, good, { right: false, revealed: 0, self: 'good' }] })).toBe('mastered');
-		expect(markOf({ results: [good, good, { right: true, revealed: 0.25 }] })).toBeNull();
-		expect(markOf({ results: [{ ...good, self: 'again' }, good, { ...good, revealed: 1 }] })).toBe('difficult');
-	});
-
+describe('difficult cards', () => {
 	const RIGHT: AnswerResult = { right: true, revealed: 0 };
 	const WRONG: AnswerResult = { right: false, revealed: 0 };
-	const EASY: AnswerResult = { ...RIGHT, self: 'easy' };
-	const HARD: AnswerResult = { ...RIGHT, self: 'hard' };
-	const opened = (letters: number): AnswerResult => ({ right: true, revealed: letters / 6 });
+	const graded = (...grades: Grade[]): AnswerResult[] => grades.map((self) => ({ ...RIGHT, self }));
 	test.each<[string, AnswerResult[], ReturnType<typeof markOf>]>([
-		['Lengva', [EASY], 'mastered'],
-		['Gerai', [{ ...RIGHT, self: 'good' }], null],
-		['Lengva after a wrong check', [{ ...WRONG, self: 'easy' }], 'mastered'],
-		['Lengva, right', [EASY, RIGHT], 'mastered'],
-		['Lengva, right, right, right', [EASY, RIGHT, RIGHT, RIGHT], 'mastered'],
-		['Lengva, wrong', [EASY, WRONG], null],
-		['Lengva, Dar kartą', [EASY, { ...RIGHT, self: 'again' }], null],
-		['Lengva, Sunku', [EASY, HARD], null],
-		['wrong, wrong, Lengva', [WRONG, WRONG, EASY], 'mastered'],
-		['Sunku, right, Sunku', [HARD, RIGHT, HARD], 'difficult'],
-		['Sunku, right, wrong', [HARD, RIGHT, WRONG], 'difficult'],
-		['Sunku, right, right', [HARD, RIGHT, RIGHT], null],
-		['right, right, 1 of 6 letters opened', [RIGHT, RIGHT, opened(1)], null],
-		['3 of 6 letters opened twice, right', [opened(3), opened(3), RIGHT], 'difficult'],
-		['2 of 6 letters opened twice, right', [opened(2), opened(2), RIGHT], null],
-		['half opened, wrong, right', [opened(3), WRONG, RIGHT], 'difficult'],
-		['right, right, 3 of 6 letters opened and graded Gerai', [RIGHT, RIGHT, { ...opened(3), self: 'good' }], 'mastered']
+		['Dar kartą, Gerai, Sunku', graded('again', 'good', 'hard'), 'difficult'],
+		['Sunku twice', graded('hard', 'hard'), 'difficult'],
+		['Sunku once', graded('hard', 'good', 'good'), null],
+		['Lengva three times', graded('easy', 'easy', 'easy'), null],
+		['wrong twice, without a grade', [WRONG, RIGHT, WRONG], 'difficult'],
+		['letters opened twice, without a grade', [{ ...RIGHT, revealed: 1 / 6 }, { ...RIGHT, revealed: 1 }, RIGHT], 'difficult'],
+		['wrong by the check but graded Gerai', [{ ...WRONG, self: 'good' }, { ...WRONG, self: 'good' }], null],
+		['one wrong answer', [WRONG], null],
+		['no answer', [], null]
 	])('%s', (_, given, mark) => {
 		expect(markOf({ results: given })).toBe(mark);
 	});
+});
 
-	test('one error in three, fewer than 3 sessions, or none: no mark', () => {
-		expect(markOf(results(true, false, true))).toBeNull();
-		expect(markOf(results(true, true))).toBeNull();
-		expect(markOf(results())).toBeNull();
+describe('answers recorded in a deck', () => {
+	const NOW = new Date('2026-12-29T12:00:00');
+	const card = (name: string, more: Partial<StoredCard> = {}): StoredCard => ({ ...typedCard({ entry: `noun/${name}`, cell: 'c', baseForm: name, label: 'L', forms: [name] }), key: name, addedAt: '2026-12-01', results: [], ...more });
+	const deckOf = (cards: StoredCard[], more: Partial<Deck> = {}): Deck => ({ id: 'a1', name: 'A', updatedAt: '2026-12-01', cards, ...more });
+	const due = (dueAt: string, interval = 8): { schedule: Schedule } => ({ schedule: { interval, ease: 2.5, dueAt } });
+	const answers = (deck: Deck, ...given: [string, Grade, string?][]) => given.reduce((d, [key, self, now]) => answering(key, { right: self !== 'again', revealed: 0, self }, now ? new Date(now) : NOW)(d), deck);
+	const today = (deck: Deck, now = NOW) => {
+		const { due, fresh } = forToday(deck, deck.cards.filter(isStudied), now);
+		return [due.length, fresh.length];
+	};
+	const next = (deck: Deck) => nextDay(deck, deck.cards.filter(isStudied), NOW);
+
+	test('a day keeps its first answer alone, and every answer moves the schedule', () => {
+		const deck = answers(deckOf([card('a'), card('b')]), ['a', 'again'], ['a', 'good'], ['a', 'good']);
+		expect(deck.cards[0].results).toEqual([{ right: false, revealed: 0, self: 'again', answeredAt: '2026-12-29' }]);
+		expect(deck.cards[0].schedule).toEqual({ interval: 1, ease: 2.5, dueAt: '2026-12-30' });
+		expect(deck.cards[1]).toEqual(card('b'));
+		expect(deck.updatedAt).toBe('2026-12-29');
+	});
+
+	test('the first answers of the last 3 days are kept', () => {
+		const deck = answers(deckOf([card('a')]), ['a', 'again', '2026-12-26T12:00:00'], ['a', 'good', '2026-12-27T12:00:00'], ['a', 'good', '2026-12-28T12:00:00'], ['a', 'hard']);
+		expect(deck.cards[0].results.map(({ self, answeredAt }) => [self, answeredAt])).toEqual([['good', '2026-12-27'], ['good', '2026-12-28'], ['hard', '2026-12-29']]);
+	});
+
+	test('a card gone from the deck leaves it as it was', () => {
+		const deck = deckOf([card('a')]);
+		expect(answers(deck, ['b', 'good'])).toBe(deck);
+	});
+
+	test('erased, a card is new again', () => {
+		expect(erasingResults('a', '2026-12-29')(answers(deckOf([card('a')]), ['a', 'easy'])).cards[0]).toEqual(card('a'));
+	});
+
+	test('the answers of a session kept from before are recorded on their days', () => {
+		const deck = recordingKept({ a: { right: true, revealed: 0, answeredAt: '2026-12-27' }, b: { right: false, revealed: 0 } }, NOW)(deckOf([card('a'), card('b'), card('c')]));
+		expect(deck.cards.map(({ results }) => results[0]?.answeredAt)).toEqual(['2026-12-27', '2026-12-29', undefined]);
+		expect(deck.cards.map(({ schedule }) => schedule?.step)).toEqual(['second', 'first', undefined]);
+		expect(deck.updatedAt).toBe('2026-12-29');
+	});
+
+	test('for today: the due cards and the new ones, without those out of study', () => {
+		const cards = [card('a', due('2026-12-29')), card('b', due('2026-12-20')), card('c', due('2026-12-30')), card('d'), card('e'), card('f', { retiredAt: '2026-12-20' })];
+		expect(today(deckOf(cards))).toEqual([2, 2]);
+	});
+
+	test('a number of new cards per day leaves the due ones alone and takes the first in the deck', () => {
+		const deck = deckOf([card('a', due('2026-12-29')), ...['b', 'c', 'd'].map((name) => card(name))], { newLimited: true, newPerDay: 2 });
+		const { fresh } = forToday(deck, deck.cards, NOW);
+		expect(fresh.map(({ key }) => key)).toEqual(['b', 'c']);
+		expect(today(deck)).toEqual([1, 2]);
+	});
+
+	test('new cards started today count toward the number, also those out of study since, and not those of other days', () => {
+		const cards = Array.from({ length: 42 }, (_, i) => card(`k${i}`));
+		const deck = limitingNew(true)(deckOf(cards));
+		expect(today(deck)).toEqual([0, 20]);
+		const started = answers(deck, ...cards.slice(0, 15).map(({ key }): [string, Grade] => [key, 'easy']));
+		expect(today(started)).toEqual([0, 5]);
+		expect(today(retiring('k0', '2026-12-29')(started))).toEqual([0, 5]);
+		expect(today(started, new Date('2026-12-30T12:00:00'))).toEqual([0, 20]);
+		expect(today(settingNewPerDay(30)(started))).toEqual([0, 15]);
+		expect(today(settingNewPerDay(10)(started))).toEqual([0, 0]);
+		expect(today(limitingNew(false)(started))).toEqual([0, 27]);
+	});
+
+	test('the number of new cards stays with the deck while it is not used, and changes no date', () => {
+		const deck = limitingNew(false)(settingNewPerDay(5)(limitingNew(true)(deckOf([]))));
+		expect(deck).toEqual(deckOf([], { newPerDay: 5 }));
+	});
+
+	test('the next day: the earliest due date with its cards', () => {
+		expect(next(deckOf([card('a', due('2027-01-06')), card('b', due('2027-01-06')), card('c', due('2027-02-01'))]))).toEqual({ day: '2027-01-06', count: 2 });
+		expect(next(deckOf([card('a', { ...due('2026-12-30'), retiredAt: '2026-12-29' })]))).toBeNull();
+		expect(next(deckOf([]))).toBeNull();
+	});
+
+	test('new cards held back count for tomorrow, up to the number', () => {
+		const cards = Array.from({ length: 42 }, (_, i) => card(`k${i}`, i < 20 ? { ...due('2026-12-30', 1), results: [{ right: true, revealed: 0, answeredAt: '2026-12-29' }] } : {}));
+		const deck = limitingNew(true)(deckOf(cards));
+		expect(today(deck)).toEqual([0, 0]);
+		expect(next(deck)).toEqual({ day: '2026-12-30', count: 40 });
+		expect(next(deckOf([card('a')], { newLimited: true, newPerDay: 0 }))).toBeNull();
+	});
+
+	test('the progress of a deck counts every card once', () => {
+		const cards = [card('a', due('2026-12-30')), card('b', due('2026-12-29')), ...answers(deckOf([card('c')]), ['c', 'good']).cards, card('d'), card('e', { ...due('2026-12-29'), retiredAt: '2026-12-20' }), card('f', results(true))];
+		expect(deckProgress(cards, NOW)).toEqual({ later: 1, due: 3, fresh: 1, retired: 1 });
+		expect(deckProgress([], NOW)).toEqual({ later: 0, due: 0, fresh: 0, retired: 0 });
 	});
 });
 
@@ -175,12 +256,7 @@ describe('a card taken out of study', () => {
 
 	test('has its own mark, whatever its results give', () => {
 		expect(markOf({ ...results(false, false), retiredAt: RETIRED })).toBe('retired');
-		expect(markOf({ ...results(true, true, true), retiredAt: RETIRED })).toBe('retired');
 		expect(isStudied({ retiredAt: RETIRED })).toBe(false);
-	});
-
-	test('a card mastered by its results is still studied', () => {
-		expect(markOf(results(true, true, true))).toBe('mastered');
 		expect(isStudied({})).toBe(true);
 	});
 
@@ -230,11 +306,4 @@ describe('decks in local storage', () => {
 		storage.setItem(STORAGE_KEY, 'not json');
 		expect(deckStorage(() => storage).load()).toEqual({ kind: 'unreadable' });
 	});
-});
-
-test('the progress of a deck counts every card once, by its mark or by whether it was ever answered', () => {
-	const card = (rights: boolean[], retiredAt?: string) => ({ results: rights.map((right) => ({ right, revealed: 0 })), retiredAt });
-	const cards = [card([true, true, true]), card([], '2026-12-20'), card([false, false], '2026-12-20'), card([true]), card([false]), card([false, false]), card([])];
-	expect(deckProgress(cards)).toEqual({ learned: 3, learning: 2, difficult: 1, unseen: 1 });
-	expect(deckProgress([])).toEqual({ learned: 0, learning: 0, difficult: 0, unseen: 0 });
 });

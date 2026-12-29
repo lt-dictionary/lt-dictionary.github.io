@@ -18,6 +18,7 @@ export function ActionMenu({ label, actions, children }: { label: string; action
 
 	useEffect(() => {
 		if (!open) return;
+		root.current?.querySelector('.action-list')?.scrollIntoView({ block: 'nearest' });
 		const onClick = (event: MouseEvent) => {
 			if (!root.current?.contains(event.target as Node)) setOpen(false);
 		};

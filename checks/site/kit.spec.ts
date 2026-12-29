@@ -85,7 +85,7 @@ const mainActions = (page: Page) =>
 		.filter({ visible: true })
 		.evaluateAll((buttons) => buttons.filter((button) => !button.closest('.confirm, .join, .rename, .add-cards, .deck-bar')).map((button) => button.textContent!.trim()));
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 
 /** Chooses an action from the menu beside the only deck of the list. */
 const deckAction = async (page: Page, action: string) => {
@@ -206,13 +206,24 @@ test('a page shows at most one main action', async ({ page }) => {
 	expect(await mainActions(page)).toEqual(['Tikrinti']);
 	await button(page, 'Tikrinti').click();
 	await expect(button(page, 'Tikrinti')).toBeDisabled();
-	expect(await mainActions(page)).toEqual(['Kita kortelė']);
-	for (const grade of await page.locator('.grades button').all()) await expect(grade).toHaveClass(/btn-outline-primary/);
+	expect(await mainActions(page)).toEqual([expect.stringMatching(/^Dar kartą/)]);
+	await expect(page.locator('.grades .btn-outline-primary')).toHaveCount(3);
 
 	await page.goto('practice/#/decks');
 	await page.goto(deck);
 	await expect(button(page, 'Tęsti')).toHaveClass(/btn-outline-primary/);
 	await expect(button(page, 'Pradėti iš naujo')).toHaveClass(/btn-outline-primary/);
+	await expect(button(page, 'Visa kaladė')).toHaveClass(/btn-outline-primary/);
+	expect(await mainActions(page)).toEqual([]);
+
+	await button(page, 'Visa kaladė').click();
+	while (await page.locator('p.exercise').count()) {
+		await button(page, 'Tikrinti').click();
+		await button(page, /^Lengva/).click();
+	}
+	await page.goto('practice/#/decks');
+	await page.goto(deck);
+	await expect(page.getByText('Šiandien viskas pakartota.')).toBeVisible();
 	expect(await mainActions(page)).toEqual([]);
 });
 

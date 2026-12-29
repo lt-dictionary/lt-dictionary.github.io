@@ -2,15 +2,14 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { StoredCard } from '../../../shared/decks/cards';
 import type { Deck } from '../../../shared/decks/store';
-import { PLAY } from '../../../shared/icons';
 import { DECK_LABELS as L } from '../../labels';
-import { passed } from '../../practice/result';
-import { cryptoRandom, type Session, startSession } from '../../practice/session';
+import type { Session } from '../../practice/session';
 import { ankiFile, ankiFileName } from '../anki';
 import { openCard } from '../cards';
 import { saveFile } from '../files';
 import { Button } from '../../ui/button';
-import { CardText } from './card-text';
+import { CardText, Due } from './card-text';
+import { Today } from './today';
 
 type Props = { deck: Deck; session: Session; onShow: (session: Session) => void; onBack: () => void };
 
@@ -20,7 +19,7 @@ export function Summary({ deck, session, onShow, onBack }: Props) {
 	const byKey: Record<string, StoredCard> = {};
 	for (const card of deck.cards) byKey[card.key] = card;
 	const cards = session.cards.map((key) => byKey[key]);
-	const errors = cards.filter((card) => !passed(session.first[card.key]));
+	const errors = cards.filter((card) => session.firstGrades[card.key] === 'again');
 	return (
 		<>
 			<h2 tabIndex={-1} ref={heading}>
@@ -31,36 +30,19 @@ export function Summary({ deck, session, onShow, onBack }: Props) {
 				{cards.map((card) => (
 					<li key={card.key}>
 						<CardText card={openCard(card)!} />
-						{` — ${L.attempts} ${session.attempts[card.key]}`}
+						{' — '}
+						<Due card={card} />
 					</li>
 				))}
 			</ul>
-			<p class="actions">
-				<Button
-					kind="filled"
-					icon={PLAY}
-					onClick={() =>
-						onShow(
-							startSession(
-								deck.id,
-								deck.cards.map((card) => card.key),
-								session.cards,
-								session.mode,
-								session.order,
-								cryptoRandom
-							)
-						)
-					}
-				>
-					{L.startAgain}
-				</Button>
-				{errors.length ? ' ' : null}
-				{errors.length ? (
+			<Today deck={deck} mode={session.mode} order={session.order} onShow={onShow} />
+			{errors.length ? (
+				<p class="actions">
 					<Button kind="outlined" onClick={() => saveFile(ankiFileName(deck.name), ankiFile(deck.name, errors))}>
 						{L.exportErrors}
 					</Button>
-				) : null}
-			</p>
+				</p>
+			) : null}
 			<p class="actions">
 				<Button kind="outlined" onClick={onBack}>
 					{L.backToDeck}

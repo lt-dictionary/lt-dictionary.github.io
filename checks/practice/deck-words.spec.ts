@@ -97,12 +97,12 @@ test.describe('words of all the noun cards at once', () => {
 		await openDeck(page, [gatve('plural.accusative'), gatve('plural.genitive', ['pronoun/sis', 'adjective/naujas'], [true, true, true])]);
 		await expect(together(page)).not.toBeChecked();
 		const row = page.getByRole('row').filter({ hasText: 'šių̃ naujų̃ gãtvių' });
-		await expect(row).toContainText('Išmokta');
+		await expect(row).toContainText('šiandien');
 		await row.getByRole('button', { name: 'Pašalinti žodį: naujà' }).click();
 		await expect(answers(page)).toHaveText(['gatvès', 'šių̃ gãtvių']);
 		const cards = await storedCards(page);
 		expect(cards[1]).toMatchObject({ key: 'noun/gatve#declension.plural.genitive+pronoun/sis', results: [], addedAt: '2026-12-01' });
-		await expect(page.locator('.mark')).toHaveCount(0);
+		await expect(page.locator('td :is(.mark, .due)')).toHaveCount(0);
 	});
 
 	test('a group not of a noun shows no checkbox and no word buttons', async ({ page }) => {

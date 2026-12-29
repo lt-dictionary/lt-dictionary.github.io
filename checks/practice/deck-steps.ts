@@ -126,7 +126,7 @@ export const iconOf = async (button: Locator) => shapes(await button.locator('sv
 
 export const CSV_COLUMNS = '\ufeffŽodis;Forma;Užuomina;Atsakymas;Kaip atsakyti;Žymė';
 
-/** Starts a session over every card of the deck shown, with the given mode and order. */
+/** Starts a session over the cards the deck shown has for today, with the given mode and order. */
 export async function start(page: Page, options: { mode?: string; order?: string } = {}): Promise<void> {
 	if (options.mode) await page.getByRole('radio', { name: options.mode }).check();
 	if (options.order) await page.getByRole('radio', { name: options.order }).check();
@@ -154,7 +154,7 @@ export async function write(page: Page, given: string): Promise<void> {
 
 export const plain = (text: string) => text.normalize('NFD').replace(/[̀́̃]/g, '').normalize('NFC');
 
-/** Answers every card of a write session right, except `wrongOnce` the first time it comes. */
+/** Answers every card of a write session right until none is left, except `wrongOnce` the first time it comes. */
 export async function finishWrite(page: Page, wrongOnce: string[] = []): Promise<void> {
 	const missed = new Set<string>();
 	while (await page.locator('p.exercise').count()) {
@@ -162,7 +162,7 @@ export async function finishWrite(page: Page, wrongOnce: string[] = []): Promise
 		const wrong = wrongOnce.includes(card.key) && !missed.has(card.key);
 		if (wrong) missed.add(card.key);
 		await write(page, wrong ? 'x' : plain(card.forms[0]));
-		await page.locator('button.next').click();
+		await automatic(page).click();
 	}
 }
 
@@ -179,7 +179,22 @@ export const optionGroup = (page: Page) => page.getByRole('group', { name: 'Pasi
 export const option = (page: Page, text: string) => optionGroup(page).getByRole('button', { name: text, exact: true });
 
 export const grades = (page: Page) => page.getByRole('group', { name: 'Kaip sekėsi?' });
-export const grade = (page: Page, name: string) => grades(page).getByRole('button', { name, exact: true });
+/** A grade by its name; the time until the card is shown again follows it. */
+export const grade = (page: Page, name: string) => grades(page).getByRole('button', { name: new RegExp(`^${name}, `) });
+/** The grade Enter gives, the filled one. */
+export const automatic = (page: Page) => page.locator('.grade.btn-primary');
+/** Grades the answer `Lengva`, after which a session is done with the card, a new one too. */
+export const pass = (page: Page) => grade(page, 'Lengva').click();
+/** The day answers given now are recorded on: it starts at 4:00. */
+export const studyDay = (page: Page) =>
+	page.evaluate(() => {
+		const day = new Date(Date.now() - 4 * 3600_000);
+		return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+	});
+/** The time each grade shows, in the grades' order. */
+export const waits = (page: Page) => grades(page).locator('.wait').allTextContents();
+/** A card that waits for `dueAt` with an interval of days. */
+export const waiting = <Card extends StoredCard>(card: Card, dueAt: string, interval = 8): Card => ({ ...card, schedule: { interval, ease: 2.5, dueAt } });
 
 export const inBoxes = (form: WordFormParams, results: AnswerResult[] = []): StoredCard => ({ ...lettersCard(form), addedAt: '2026-12-01', results });
 export const BOXED_GEN_PL = inBoxes(GEN_PL.params);

@@ -1,5 +1,5 @@
 import { CASE_QUESTIONS } from '../shared/case-questions';
-import { quoted } from '../shared/decks/labels';
+import { cardCount, quoted } from '../shared/decks/labels';
 
 export { cardCount } from '../shared/decks/labels';
 
@@ -85,7 +85,7 @@ export const DECK_LABELS = {
 	cardsHeading: 'Kortelės',
 	columns: { base: 'Žodis', label: 'Forma', words: 'Žodžiai', forms: 'Atsakymas', mark: 'Žymė', actions: 'Veiksmai' },
 	updated: 'atnaujinta',
-	marks: { retired: 'Išmokta, nebekartojama', mastered: 'Išmokta', difficult: 'Sunki' },
+	marks: { retired: 'Išmokta, nebekartojama', difficult: 'Sunki' },
 	backToDeck: 'Atgal į kaladę',
 	unfinished: 'Turite nebaigtą sesiją.',
 	resume: 'Tęsti',
@@ -95,6 +95,11 @@ export const DECK_LABELS = {
 	orders: { shuffled: 'Sumaišyti', deck: 'Kaip kaladėje' },
 	start: 'Pradėti',
 	startAgain: 'Pradėti iš naujo',
+	wholeDeck: 'Visa kaladė',
+	newCards: 'Naujos kortelės',
+	allNew: 'Neriboti naujų kortelių',
+	newPerDay: 'Naujų kortelių per dieną',
+	dayDone: 'Šiandien viskas pakartota.',
 	remaining: 'Liko atsakyti:',
 	of: 'iš',
 	prompt: 'Įrašykite formą',
@@ -116,13 +121,12 @@ export const DECK_LABELS = {
 	reveal: 'Rodyti atsakymą',
 	howItWent: 'Kaip sekėsi?',
 	grades: { again: 'Dar kartą', hard: 'Sunku', good: 'Gerai', easy: 'Lengva' },
-	next: 'Kita kortelė',
 	finish: 'Rezultatas',
 	/** Under the progress bar: `Teisingai: 1`. */
 	progress: { right: 'Teisingai', repeat: 'Kartoti', open: 'Neatsakyta' },
 	deckProgressName: 'Kaladės pažanga',
-	/** Under the bar of a deck: `Išmoktos: 3`. */
-	deckProgress: { learned: 'Išmoktos', learning: 'Mokomos', difficult: 'Sunkios', unseen: 'Nepradėtos' },
+	/** Under the bar of a deck: `Vėliau: 14`. */
+	deckProgress: { later: 'Vėliau', due: 'Kartoti', fresh: 'Naujos', retired: 'Nebekartojamos' },
 	cardMenu: 'Kortelės veiksmai ir nustatymai',
 	showStress: 'Rodyti kirčius kortelėse',
 	showQuestion: 'Rodyti linksnio klausimą',
@@ -134,7 +138,6 @@ export const DECK_LABELS = {
 	returnToStudy: 'Grąžinti į kartojimą',
 	allRetired: 'Visos kortelės pažymėtos kaip išmoktos.',
 	firstTime: 'Iš pirmo karto:',
-	attempts: 'Bandymų:',
 	exportErrors: 'Eksportuoti klaidas į Anki',
 	chooseWord: 'Pasirinkite žodį',
 	randomWord: 'Atsitiktinai',
@@ -143,7 +146,14 @@ export const DECK_LABELS = {
 	stress: 'Kirtis',
 	chooseOption: 'Pasirinkite formą',
 	chooseSyllable: 'Paspauskite kirčiuotą skiemenį',
-	unknownCards: 'Nežinomos kortelės'
+	unknownCards: 'Nežinomos kortelės',
+	keeping: {
+		open: 'Trūkstant vietos naršyklė gali kalades ištrinti.',
+		kept: 'Trūkstant vietos naršyklė kaladžių neištrins.',
+		safari: 'Naršyklė „Safari“ ištrina svetainės duomenis, jei per 7 naudojimosi ja dienas svetainėje nieko nepaspaudžiate.',
+		ask: 'Prašyti neištrinti',
+		refused: 'Naršyklė kol kas nesutiko. Vėliau ji gali sutikti.'
+	}
 };
 
 type WordSet = [string, ...string[]];
@@ -231,3 +241,20 @@ export const HINT_WORDS = {
 export const deckActions = (name: string) => `Kaladės ${quoted(name)} veiksmai`;
 export const willDelete = (name: string) => `Kaladžių gali būti ne daugiau kaip 10: nauja kaladė ištrins kaladę ${quoted(name)}.`;
 export const confirmDelete = (name: string) => `Ištrinti kaladę ${quoted(name)} su visomis kortelėmis?`;
+
+const MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
+
+export const forTodayText = (due: number, fresh: number) => `Šiandien: kartoti ${due}, naujos ${fresh}`;
+
+/** The day of the next cards, `days` from today: `Kita kortelė: sausio 6 d. (2 kortelės)`. */
+export function nextDayText(day: string, days: number, count: number): string {
+	const [year, month, date] = day.split('-').map(Number);
+	const name = days === 1 ? 'rytoj' : `${days >= 365 ? `${year} m. ` : ''}${MONTHS[month - 1]} ${date} d.`;
+	return `Kita kortelė: ${name} (${cardCount(count)})`;
+}
+
+/** When a card is due, a number of days from today. */
+export const dueText = (days: number) => (days <= 0 ? 'šiandien' : days === 1 ? 'rytoj' : `po ${days} d.`);
+
+/** On a grade: how long until the card is shown again. */
+export const waitText = (wait: { minutes: number } | { days: number }) => ('minutes' in wait ? `${wait.minutes} min.` : `${wait.days} d.`);

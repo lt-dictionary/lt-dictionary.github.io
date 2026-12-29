@@ -2,16 +2,13 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { contrast } from '../contrast';
 import type { StoredCard } from '../../shared/decks/cards';
-import {
-	ACC_PL, answerField, BOXED_GEN_PL, boxes, CHOSEN_GEN_PL, DAT_SG, drawn, GEN_PL, GATVE_DECK, gatve, grade, iconOf, LONG_PHRASE, oneCard, openButton, openDeck, openLetters, overflow, PHRASE, plain, start,
-	STRESS_GEN_PL, VAZIUOJA, write
-} from './deck-steps';
+import { ACC_PL, answerField, automatic, BOXED_GEN_PL, boxes, CHOSEN_GEN_PL, DAT_SG, drawn, gatve, GATVE_DECK, GEN_PL, grade, iconOf, LONG_PHRASE, oneCard, openButton, openDeck, openLetters, overflow, pass, PHRASE, plain, start, STRESS_GEN_PL, VAZIUOJA, waiting, write } from './deck-steps';
 
 const FIVE = [GEN_PL, ACC_PL, DAT_SG, gatve('singular', 0), gatve('singular', 3)];
 const letters = (page: Page) => page.getByRole('group', { name: 'Lietuviškos raidės' });
 const letter = (page: Page, name: string) => letters(page).getByRole('button', { name, exact: true });
 const checkButton = (page: Page) => page.getByRole('button', { name: 'Tikrinti' });
-const next = (page: Page) => page.locator('button.next').click();
+const next = (page: Page) => automatic(page).click();
 const begin = async (page: Page, cards: StoredCard[], mode?: string) => {
 	await openDeck(page, oneCard(...cards), 'g1');
 	await start(page, { mode, order: 'Kaip kaladėje' });
@@ -37,14 +34,14 @@ test.describe('the progress of a session', () => {
 		await write(page, 'x');
 		await next(page);
 		await write(page, 'gatves');
-		await grade(page, 'Gerai').click();
+		await pass(page);
 		await expect(counts(page)).toHaveText('Teisingai: 1Kartoti: 2Neatsakyta: 11');
 		expect(await share(page, 'right')).toBeCloseTo(1 / 14, 2);
 		expect(await share(page, 'repeat')).toBeCloseTo(2 / 14, 2);
 	});
 
-	test('a slip graded Gerai counts as right, and a repeated card answered right leaves Kartoti', async ({ page }) => {
-		await begin(page, [GEN_PL, ACC_PL]);
+	test('a slip in a due card graded Gerai counts as right, and a new card leaves Kartoti once the session is done with it', async ({ page }) => {
+		await begin(page, [waiting(GEN_PL, '2026-12-01'), ACC_PL]);
 		await write(page, 'gatviu');
 		await grade(page, 'Gerai').click();
 		await expect(counts(page)).toHaveText('Teisingai: 1Kartoti: 0Neatsakyta: 1');
@@ -54,6 +51,9 @@ test.describe('the progress of a session', () => {
 		await expect(counts(page)).toHaveText('Teisingai: 0Kartoti: 1Neatsakyta: 1');
 		await write(page, 'gatves');
 		await next(page);
+		await expect(counts(page)).toHaveText('Teisingai: 0Kartoti: 2Neatsakyta: 0');
+		await write(page, 'gatvių');
+		await pass(page);
 		await expect(counts(page)).toHaveText('Teisingai: 1Kartoti: 1Neatsakyta: 0');
 	});
 
@@ -61,7 +61,7 @@ test.describe('the progress of a session', () => {
 		test.use({ reducedMotion: 'no-preference' });
 
 		for (const [name, go] of [
-			['the next card', async (page: Page) => next(page)],
+			['the next card', pass],
 			['an action on the card', async (page: Page) => {
 				await page.getByRole('button', { name: 'Kortelės veiksmai ir nustatymai' }).click();
 				await page.getByRole('button', { name: 'Pažymėti kaip išmoktą' }).click();
@@ -70,7 +70,7 @@ test.describe('the progress of a session', () => {
 			test(`its parts grow from their lengths before with ${name}`, async ({ page }) => {
 				await begin(page, FIVE);
 				await write(page, 'gatvių');
-				await next(page);
+				await pass(page);
 				await expect.poll(() => share(page, 'right')).toBeCloseTo(1 / 5, 2);
 				await page.locator('.progress-bar .right').evaluate((part) => {
 					const seen: number[] = [];
@@ -99,7 +99,7 @@ test.describe('the progress of a session', () => {
 	test('is read as a heading that is not seen, and the bar is hidden from screen readers', async ({ page }) => {
 		await begin(page, FIVE);
 		await write(page, 'gatvių');
-		await next(page);
+		await pass(page);
 		const heading = page.getByRole('heading', { name: 'Liko atsakyti: 4 iš 5' });
 		await expect(heading).toHaveCount(1);
 		expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1);
@@ -113,7 +113,7 @@ test('the name of the deck is not seen while a card is shown, and is on the summ
 	await expect(heading).toHaveCount(1);
 	expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1);
 	await write(page, 'gatvių');
-	await next(page);
+	await pass(page);
 	await expect(page.locator('.score')).toBeVisible();
 	expect((await heading.boundingBox())!.width).toBeGreaterThan(10);
 });
@@ -127,7 +127,7 @@ test.describe('the place of a card', () => {
 		const keys = [(await letter(page, 'ą').boundingBox())!, (await letter(page, 'ž').boundingBox())!];
 		expect(Math.abs((keys[0].x + keys[1].x + keys[1].width) / 2 - column)).toBeLessThanOrEqual(1);
 		await write(page, 'gatve');
-		for (const part of [page.locator('button.next'), page.locator('.result')]) expect(Math.abs((await middle(part)) - column)).toBeLessThanOrEqual(1);
+		expect(Math.abs((await middle(page.locator('.result'))) - column)).toBeLessThanOrEqual(1);
 		const gradesOf = [(await grade(page, 'Dar kartą').boundingBox())!, (await grade(page, 'Lengva').boundingBox())!];
 		expect(Math.abs((gradesOf[0].x + gradesOf[1].x + gradesOf[1].width) / 2 - column)).toBeLessThanOrEqual(1);
 		const lines = await page.locator('.comparison [lang]').evaluateAll((all) => all.map((line) => line.getBoundingClientRect().x));
@@ -160,7 +160,7 @@ test.describe('the place of a card', () => {
 				await page.keyboard.type('x');
 				await checkButton(page).click();
 			}
-			await expect(page.locator('button.next')).toBeVisible();
+			await expect(automatic(page)).toBeVisible();
 			await inside();
 		});
 	}
@@ -282,14 +282,14 @@ test.describe('the Lithuanian letters', () => {
 	});
 });
 
-test('Tikrinti shows a check mark, and the next button an arrow, for the last card too', async ({ page }) => {
+test('Tikrinti shows a check mark, and the grades are the only buttons that go on, for the last card too', async ({ page }) => {
 	await begin(page, [GEN_PL, ACC_PL]);
 	expect(await iconOf(checkButton(page))).toBe(drawn('check-mark'));
-	for (const [card, text] of [[GEN_PL, 'Kita kortelė'], [ACC_PL, 'Rezultatas']] as const) {
+	for (const card of [GEN_PL, ACC_PL]) {
 		await write(page, plain(card.params.forms[0]));
-		await expect(page.locator('button.next')).toHaveText(text);
-		expect(await iconOf(page.locator('button.next'))).toBe(drawn('arrow-right'));
-		await next(page);
+		await expect(page.locator('.grades button')).toHaveCount(4);
+		await expect(page.getByRole('button', { name: /^(Kita kortelė|Rezultatas)$/ })).toHaveCount(0);
+		await pass(page);
 	}
 });
 
@@ -345,8 +345,9 @@ for (const scheme of ['light', 'dark'] as const) {
 					const behind = ({ backgroundColor }: { backgroundColor: string }) => (backgroundColor === 'rgba(0, 0, 0, 0)' ? background : backgroundColor);
 					await page.mouse.move(0, 0);
 					const rest = await colors();
-					seen.add(rest.color);
-					expect(rest.borderTopColor).toBe(rest.color);
+					seen.add(rest.borderTopColor);
+					expect(rest.borderTopColor).toBe(name === 'Gerai' ? rest.backgroundColor : rest.color);
+					if (name === 'Gerai') expect(rest.color).toBe(background);
 					expect(contrast(rest.color, behind(rest))).toBeGreaterThanOrEqual(4.5);
 					await grade(page, name).hover();
 					const pointed = await colors();

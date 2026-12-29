@@ -5,15 +5,17 @@ import { ADD, CLOSE } from '../../../shared/icons';
 import { deckHref } from '../../routes';
 import { today } from '../../sentences/progress';
 import { cardCount, DECK_LABELS as L, willDelete } from '../../labels';
+import type { Keeping } from '../keeping';
 import { createDeck, deckDroppedByNew, randomId } from '../store';
 import { Button } from '../../ui/button';
 import type { Act } from './deck-cards';
 import { DeckProgress } from './deck-progress';
+import { KeepingNote } from './keeping';
 import { DeckHead, type Editing, Updated } from './deck-head';
 
-type ListProps = { state: Decks; act: Act; focus: (id: string) => void };
+type ListProps = { state: Decks; act: Act; focus: (id: string) => void; keeping: Keeping; onKept: () => void; say: (text: string) => void };
 
-export function DeckList({ state, act, focus }: ListProps) {
+export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps) {
 	const [editing, setEditing] = useState<{ deck: string; kind: Editing } | null>(null);
 	const [confirmingNew, setConfirmingNew] = useState(false);
 	const addDeck = () => {
@@ -25,6 +27,7 @@ export function DeckList({ state, act, focus }: ListProps) {
 	const ordered = state.decks.slice().sort((a, b) => (a.updatedAt === b.updatedAt ? 0 : a.updatedAt > b.updatedAt ? -1 : 1));
 	return (
 		<>
+			<KeepingNote keeping={keeping} onKept={onKept} say={say} />
 			<p class="actions">
 				<Button
 					kind="filled"

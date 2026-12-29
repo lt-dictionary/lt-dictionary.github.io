@@ -17,8 +17,10 @@
 
 :root {
 	--mastered: light-dark(#1a6b32, #7ee2a8);
+	--mastered-strong: light-dark(#114b22, #b1efca);
 	--difficult: light-dark(#a8251b, #ff9b8f);
 	--hard: light-dark(#8a5200, #f2b84b);
+	--hard-strong: light-dark(#633b00, #f8d590);
 	--result-gap: 0.75rem;
 }
 
@@ -37,6 +39,20 @@
 .settings label {
 	display: block;
 	padding: 0.25rem 0;
+}
+
+.new-per-day .form-control {
+	display: inline-block;
+	width: 6rem;
+}
+
+.today {
+	font-weight: bold;
+}
+
+.keeping {
+	margin: 0 0 1rem;
+	color: var(--muted);
 }
 
 .error,
@@ -129,8 +145,11 @@
 	color: var(--muted);
 }
 
-/* An outlined button in the grade's own colour. */
+/* A button in the grade's own colour, the time until the card is shown again over its name. */
 .grade {
+	display: inline-flex;
+	flex-direction: column-reverse;
+	align-items: center;
 	--bs-btn-color: var(--grade);
 	--bs-btn-border-color: var(--grade);
 	--bs-btn-hover-bg: var(--grade);
@@ -139,20 +158,38 @@
 	--bs-btn-active-border-color: var(--grade);
 }
 
+.grade .wait {
+	font-size: 0.875rem;
+}
+
+/* The automatic grade. */
+.grade.btn-primary {
+	--bs-btn-color: var(--background);
+	--bs-btn-bg: var(--grade);
+	--bs-btn-hover-bg: var(--grade-strong);
+	--bs-btn-hover-border-color: var(--grade-strong);
+	--bs-btn-active-bg: var(--grade-strong);
+	--bs-btn-active-border-color: var(--grade-strong);
+}
+
 .grade.again {
 	--grade: var(--difficult);
+	--grade-strong: var(--danger-strong);
 }
 
 .grade.hard {
 	--grade: var(--hard);
+	--grade-strong: var(--hard-strong);
 }
 
 .grade.good {
 	--grade: var(--mastered);
+	--grade-strong: var(--mastered-strong);
 }
 
 .grade.easy {
 	--grade: var(--link);
+	--grade-strong: var(--link-strong);
 }
 
 /* The options of a card answered by choosing. Margins and not a flex box, which a fieldset cannot be in Chrome before 86. */
@@ -570,8 +607,7 @@
 	white-space: normal;
 }
 
-.mark.retired,
-.mark.mastered {
+.mark.retired {
 	color: var(--mastered);
 }
 

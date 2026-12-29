@@ -25,13 +25,18 @@ describe('the CSV table of a deck', () => {
 	});
 
 	test('a typed card gives its base form, label, hint, forms, way of answering and mark', () => {
-		expect(rows([stored(typedCard(GENITIVE), [RIGHT, RIGHT, RIGHT])])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;Išmokta`]);
+		expect(rows([stored(typedCard(GENITIVE), [RIGHT, RIGHT, RIGHT])])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;`]);
 		expect(rows([stored(typedCard(GENITIVE), [WRONG, WRONG])])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;Sunki`]);
 	});
 
 	test('a card taken out of study says so in place of the mark its results give', () => {
 		const retired = { ...stored(typedCard(GENITIVE), [WRONG, WRONG]), retiredAt: '2026-12-28' };
 		expect(rows([retired])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;"Išmokta, nebekartojama"`]);
+	});
+
+	test('the day a card is due is left out', () => {
+		const due = { ...stored(typedCard(GENITIVE), [WRONG, WRONG]), schedule: { interval: 1, ease: 2.5, dueAt: '2026-12-30' } };
+		expect(rows([due])).toEqual([`gãtvė;${QUOTED};be ___ [2-9];gãtvių;Įrašyti;Sunki`]);
 	});
 
 	test('two forms of a cell are one field, in quotes for its comma', () => {

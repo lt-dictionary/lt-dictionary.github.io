@@ -24,6 +24,11 @@ describe('the file Anki imports', () => {
 		expect(lines).toHaveLength(7);
 	});
 
+	test('the schedule of a card is left out', () => {
+		const due = { ...GENITIVE_PLURAL, schedule: { interval: 8, ease: 2.5, dueAt: '2027-01-06' } };
+		expect(ankiFile('A', [due])).toBe(ankiFile('A', [GENITIVE_PLURAL]));
+	});
+
 	test('a cell with two forms has both on the back', () => {
 		const abatija = card('declension.singular.nominative', 'Linksniavimas: Vardininkas, Vienaskaita', ['abatijà', 'abãtija'], 'noun/abatija', 'abatijà');
 		expect(ankiFile('A', [abatija]).split('\n')[4].split('\t')[1]).toBe('abatijà, abãtija');
