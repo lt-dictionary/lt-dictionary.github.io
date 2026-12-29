@@ -1,0 +1,56 @@
+/* A window that must be answered, over the whole page: over its menu too and the loading bar. */
+.dialog-layer {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background: rgb(0 0 0 / 0.5);
+}
+
+.dialog {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 32rem;
+	max-width: 100%;
+	max-height: 100%;
+	padding: 1rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--background);
+	color: var(--text);
+	box-shadow: var(--shadow);
+}
+
+/* It takes the focus only for the keyboard to start from. */
+.dialog:focus {
+	outline: none;
+}
+
+/* Named by both, to outweigh the headings of the page the window stands in. */
+.dialog-layer .dialog > h2 {
+	margin: 0;
+	font-size: 1.25rem;
+}
+
+/* The one part that gives way on a low screen. The padding keeps the focus outline of a checkbox from being cut off. */
+.dialog-content {
+	min-height: 0;
+	margin: 0.5rem -0.5rem 1rem;
+	padding: 0 0.5rem;
+	overflow-y: auto;
+	overflow-wrap: break-word;
+	overscroll-behavior: contain;
+}
+
+.dialog > .button-row {
+	flex-shrink: 0;
+	justify-content: flex-end;
+	margin: 0;
+}

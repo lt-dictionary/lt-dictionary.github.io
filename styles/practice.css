@@ -3,6 +3,7 @@
 @import 'components/field.css';
 @import 'components/controls.css';
 @import 'components/action-menu.css';
+@import 'components/dialog.css';
 @import 'components/progress.css';
 @import 'components/crumbs.css';
 @import 'components/icon.css';
@@ -53,6 +54,25 @@
 .keeping {
 	margin: 0 0 1rem;
 	color: var(--muted);
+}
+
+.deck-files {
+	margin: 0 0 1rem;
+}
+
+.deck-files > p {
+	margin: 0 0 0.5rem;
+	color: var(--muted);
+}
+
+.file-decks {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.file-decks > li {
+	padding: 0.25rem 0;
 }
 
 .error,

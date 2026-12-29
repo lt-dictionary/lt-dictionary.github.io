@@ -100,6 +100,8 @@ const notices = `<p>Deck <span class="current-mark">current</span> <span class="
 
 const popup = `<div class="kit-popup"><div class="popup"><div class="popup-title"><strong>Title</strong> <span class="note">a note beside it</span><button type="button" class="btn icon-button popup-close" aria-label="Close" title="Close">${iconHtml(ICONS.CLOSE)}</button></div><p>The content of the popup.</p></div></div>`;
 
+const dialog = `<div class="kit-dialog"><div class="dialog-layer"><div class="dialog"><h2>A question that must be answered</h2><div class="dialog-content"><p>What an answer would do.</p><ul class="file-decks"><li><strong>One</strong>: gets 5 cards</li><li><label class="choice"><input type="checkbox" class="${CHECK}" checked> <strong>Another</strong>: chosen</label></li></ul></div>${row([`<button type="button" class="${buttonClass('filled')}">${iconHtml(ICONS.UPLOAD)}Confirm</button>`, `<button type="button" class="${buttonClass('outlined')}">${iconHtml(ICONS.CLOSE)}Cancel</button>`]).replace(/^<p|p>$/g, (tag) => tag.replace('p', 'div'))}</div></div></div>`;
+
 /** Placed in the page instead of at the top of the window, and stopped where a load of a second has brought it. */
 const loading = `<div class="kit-loading"><div class="loading-bar" role="progressbar" aria-label="Loading"></div></div>
 <div class="kit-failed"><div class="load-failed"><p>The text for a view that could not be loaded.</p>${row([`<button type="button" class="${buttonClass('filled')}">Try again</button>`])}</div></div>`;
@@ -127,10 +129,10 @@ const kit = (scheme: 'light' | 'dark') =>
 	document(
 		`Controls, ${scheme} scheme`,
 		` data-theme="${scheme}"`,
-		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-settings { min-height: 12rem; margin-top: 2rem; }\n.kit-search { max-width: 20rem; margin: 1rem 0; }\n.kit-popup .popup { position: relative; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
+		`${css}\n${stateRules(css)}\n.kit-menu { min-height: 11rem; }\n.kit-actions { display: flex; justify-content: flex-end; width: 14rem; min-height: 9rem; }\n.kit-settings { min-height: 12rem; margin-top: 2rem; }\n.kit-search { max-width: 20rem; margin: 1rem 0; }\n.kit-popup .popup { position: relative; }\n.kit-dialog .dialog-layer { position: relative; z-index: 0; }\n.kit-loading .loading-bar { display: block; position: static; transform: scaleX(0.6); }\n.kit-failed .load-failed { display: block; }`,
 		`<main>
 <h1>Controls, ${scheme} scheme</h1>
-${section('Filled button', buttons('filled'))}${section('Danger button', buttons('danger'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Search field', searches)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Loading bar, failed load', loading)}</main>`
+${section('Filled button', buttons('filled'))}${section('Danger button', buttons('danger'))}${section('Outlined button', buttons('outlined'))}${section('Text button', buttons('text'))}${section('Icon button', iconButtons)}${section('Fields', fields)}${section('Search field', searches)}${section('Checks', checks)}${section('Parts of an exercise', exercise)}${section('Menu list, trail, suggestions', lists)}${section('Marks, notices, tables', notices)}${section('Popup', popup)}${section('Window that must be answered', dialog)}${section('Loading bar, failed load', loading)}</main>`
 	);
 
 const both = document(

@@ -127,7 +127,7 @@ test.describe('the deck list', () => {
 		await openWith(page, state('a1', [deck('a1', 'A', '2026-12-07', []), deck('b2', 'B', '2026-12-01', [])]));
 		await deckAction(deckItem(page, 'B'), 'Pervadinti');
 		await page.getByRole('textbox', { name: 'Naujas pavadinimas' }).fill('Veiksmažodžiai');
-		await page.getByRole('button', { name: 'Išsaugoti' }).click();
+		await page.getByRole('button', { name: 'Išsaugoti', exact: true }).click();
 		await deckAction(deckItem(page, 'Veiksmažodžiai'), 'Padaryti dabartine');
 		const after = await stored(page);
 		expect(after.decks[1].name).toBe('Veiksmažodžiai');
@@ -401,7 +401,7 @@ test.describe('the state of a deck on its page', () => {
 		const name = page.getByRole('textbox', { name: 'Naujas pavadinimas' });
 		await expect(name).toBeFocused();
 		await name.fill('Gatvės');
-		await page.getByRole('button', { name: 'Išsaugoti' }).click();
+		await page.getByRole('button', { name: 'Išsaugoti', exact: true }).click();
 		await expect(page.locator('h1')).toHaveText('Gatvės');
 		await expect(page.locator('h1')).toBeFocused();
 		await expect(trail(page).locator('[aria-current="page"]')).toHaveText('Gatvės');

@@ -5,8 +5,8 @@ import { gradeOf } from './result';
 type Step = NonNullable<Schedule['step']>;
 
 const START_EASE = 2.5;
-const LEAST_EASE = 1.3;
-const LONGEST_INTERVAL = 36_500;
+export const LEAST_EASE = 1.3;
+export const LONGEST_INTERVAL = 36_500;
 const EASE_CHANGE: Record<Grade, number> = { again: -0.2, hard: -0.15, good: 0, easy: 0.15 };
 const DAY_STARTS_AT = 4;
 

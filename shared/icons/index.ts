@@ -25,4 +25,5 @@ export { default as SHUFFLED } from './shuffled.svg';
 export { default as SUN } from './sun.svg';
 export { default as TRASH } from './trash.svg';
 export { default as TURN_BACK } from './turn-back.svg';
+export { default as UPLOAD } from './upload.svg';
 export { default as WRITE } from './write.svg';

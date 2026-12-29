@@ -1,5 +1,7 @@
 import { CASE_QUESTIONS } from '../shared/case-questions';
 import { cardCount, quoted } from '../shared/decks/labels';
+import { CARD_LIMIT } from '../shared/decks/store';
+import type { DeckOutcome } from './decks/join';
 
 export { cardCount } from '../shared/decks/labels';
 
@@ -153,6 +155,19 @@ export const DECK_LABELS = {
 		safari: 'Naršyklė „Safari“ ištrina svetainės duomenis, jei per 7 naudojimosi ja dienas svetainėje nieko nepaspaudžiate.',
 		ask: 'Prašyti neištrinti',
 		refused: 'Naršyklė kol kas nesutiko. Vėliau ji gali sutikti.'
+	},
+	file: {
+		save: 'Išsaugoti į failą',
+		load: 'Įkelti iš failo',
+		neverSaved: 'Į failą dar nesaugota.',
+		question: 'Įkelti kalades iš failo?',
+		confirm: 'Įkelti',
+		close: 'Uždaryti',
+		loaded: 'Kaladės įkeltos iš failo.',
+		notAll: 'Įkeltos ne visos kaladės: kai kurios netelpa.',
+		nothingNew: 'Faile naujų duomenų nėra.',
+		unreadable: 'Faile kaladžių rasti nepavyko.',
+		newer: 'Failas išsaugotas naujesne pratybų versija. Atnaujinkite puslapį.'
 	}
 };
 
@@ -241,6 +256,25 @@ export const HINT_WORDS = {
 export const deckActions = (name: string) => `Kaladės ${quoted(name)} veiksmai`;
 export const willDelete = (name: string) => `Kaladžių gali būti ne daugiau kaip 10: nauja kaladė ištrins kaladę ${quoted(name)}.`;
 export const confirmDelete = (name: string) => `Ištrinti kaladę ${quoted(name)} su visomis kortelėmis?`;
+
+export const lastSavedAt = (day: string) => `Paskutinį kartą saugota į failą: ${day}`;
+export const fileSavedAt = (day: string) => `Failas išsaugotas ${day}.`;
+export const placesText = (places: number) => (places ? `Telpa dar kaladžių: ${places}. Pasirinkite, kurias įkelti.` : 'Kaladžių gali būti ne daugiau kaip 10, naujos nebetelpa.');
+
+/** What loading a file does to one of its decks, after the deck's name. */
+export function outcomeText(outcome: DeckOutcome): string {
+	switch (outcome.kind) {
+		case 'new':
+			return `nauja kaladė, ${cardCount(outcome.cards)}`;
+		case 'joined':
+			if (!outcome.updated) return `pridedama kortelių: ${outcome.added}`;
+			return outcome.added ? `pridedama kortelių: ${outcome.added}, atnaujinama: ${outcome.updated}` : `atnaujinama kortelių: ${outcome.updated}`;
+		case 'same':
+			return 'be pakeitimų';
+		case 'too large':
+			return `netelpa, kaladėje gali būti ne daugiau kaip ${cardCount(CARD_LIMIT)}`;
+	}
+}
 
 const MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
 

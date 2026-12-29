@@ -9,6 +9,26 @@ export const decks = deckStorage(() => window.localStorage);
 export const sessions = sessionStore(() => window.localStorage);
 export const settings = settingsStore(() => window.localStorage);
 
+const SAVED_AT_KEY = 'practice-decks-saved-at';
+
+/** The day this browser last saved the decks to a file. Apart from the decks, which the file would carry to a browser where it is not true. */
+export const savingDay = {
+	load(): string | null {
+		try {
+			return window.localStorage.getItem(SAVED_AT_KEY);
+		} catch {
+			return null;
+		}
+	},
+	save(day: string): void {
+		try {
+			window.localStorage.setItem(SAVED_AT_KEY, day);
+		} catch {
+			// The day holds for the open page only.
+		}
+	}
+};
+
 /** `state`: the decks, or null when they cannot be shown; `problem`: what to tell the reader, empty when all went well. */
 export type Outcome = { state: Decks | null; problem: string };
 

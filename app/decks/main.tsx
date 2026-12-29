@@ -91,7 +91,7 @@ function DecksPage() {
 	const [focusAfter, setFocusAfter] = useState<string | null>(null);
 	const shown = useRef(current.kind);
 	shown.current = current.kind;
-	const say = (text: string) => setPage((page) => ({ ...page, message: text }));
+	const say = (text: string) => setPage((page) => ({ ...page, message: anew(text, page.message) }));
 
 	// A layout effect, which runs with the first drawing: the address may change before the page is painted.
 	useLayoutEffect(() => {

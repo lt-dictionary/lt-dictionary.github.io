@@ -83,7 +83,7 @@ const mainActions = (page: Page) =>
 	page
 		.locator('.btn-primary:not(:disabled)')
 		.filter({ visible: true })
-		.evaluateAll((buttons) => buttons.filter((button) => !button.closest('.confirm, .join, .rename, .add-cards, .deck-bar')).map((button) => button.textContent!.trim()));
+		.evaluateAll((buttons) => buttons.filter((button) => !button.closest('.confirm, .dialog, .join, .rename, .add-cards, .deck-bar')).map((button) => button.textContent!.trim()));
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 

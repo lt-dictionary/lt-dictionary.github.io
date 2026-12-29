@@ -10,6 +10,7 @@ import { createDeck, deckDroppedByNew, randomId } from '../store';
 import { Button } from '../../ui/button';
 import type { Act } from './deck-cards';
 import { DeckProgress } from './deck-progress';
+import { DeckFiles } from './deck-files';
 import { KeepingNote } from './keeping';
 import { DeckHead, type Editing, Updated } from './deck-head';
 
@@ -28,6 +29,7 @@ export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps)
 	return (
 		<>
 			<KeepingNote keeping={keeping} onKept={onKept} say={say} />
+			<DeckFiles state={state} act={act} say={say} />
 			<p class="actions">
 				<Button
 					kind="filled"
