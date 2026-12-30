@@ -21,6 +21,8 @@ const WRITING: Mode = { mode: 'readwrite' };
 const DATABASE = 'practice-copies';
 const STORE = 'folder';
 const KEY = 'folder';
+/** In local storage, says that there is a folder to ask for: opening IndexedDB would make every learner without one wait for the deck list. */
+const CHOSEN_KEY = 'practice-copies';
 
 export const canWriteFolders = () => 'showDirectoryPicker' in window && 'indexedDB' in window && 'locks' in navigator;
 
@@ -46,9 +48,23 @@ function inStore<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => ID
 	});
 }
 
-export const readFolder = () => inStore<KeptFolder | undefined>('readonly', (store) => store.get(KEY));
-export const keepFolder = (kept: KeptFolder) => inStore('readwrite', (store) => store.put(kept, KEY));
-export const forgetFolder = () => inStore('readwrite', (store) => store.delete(KEY));
+function isChosen(): boolean {
+	try {
+		return window.localStorage.getItem(CHOSEN_KEY) !== null;
+	} catch {
+		return false;
+	}
+}
+
+export const readFolder = async () => (isChosen() ? inStore<KeptFolder | undefined>('readonly', (store) => store.get(KEY)) : undefined);
+export async function keepFolder(kept: KeptFolder): Promise<void> {
+	await inStore('readwrite', (store) => store.put(kept, KEY));
+	window.localStorage.setItem(CHOSEN_KEY, 'folder');
+}
+export async function forgetFolder(): Promise<void> {
+	window.localStorage.removeItem(CHOSEN_KEY);
+	await inStore('readwrite', (store) => store.delete(KEY));
+}
 
 /** Null when the learner closed the browser's window, and when the browser refused the folder, which it has then said itself. */
 export const pickFolder = (): Promise<FileSystemDirectoryHandle | null> =>

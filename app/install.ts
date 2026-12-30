@@ -10,7 +10,19 @@ declare global {
 	}
 }
 
+export const MANIFEST = 'app.webmanifest';
+const MANIFEST_DELAY = 3000;
+
+/** The page's own HTML does not name the manifest: Chrome would fetch it and an icon while the reader waits for the page. */
+function nameManifest(): void {
+	const link = document.createElement('link');
+	link.rel = 'manifest';
+	link.href = MANIFEST;
+	document.head.appendChild(link);
+}
+
 export function keepInstalling(): void {
+	window.addEventListener('load', () => window.setTimeout(nameManifest, MANIFEST_DELAY));
 	window.addEventListener('beforeinstallprompt', (event) => {
 		event.preventDefault();
 		window.practiceInstalling = event;

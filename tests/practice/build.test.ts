@@ -155,7 +155,7 @@ describe('the manifest of the installed app', () => {
 		}
 	});
 
-	test('is named by the page', () => expect(files.get('index.html')).toContain('<link rel="manifest" href="app.webmanifest">'));
+	test('is not named by the page, whose first showing it would delay: start.js names it later', () => expect(files.get('index.html')).not.toContain('manifest'));
 });
 
 describe('links and sitemap', () => {

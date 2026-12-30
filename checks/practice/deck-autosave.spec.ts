@@ -174,32 +174,64 @@ test.describe('a browser that cannot keep or write a folder', () => {
 		await works(page);
 	});
 
-	test('IndexedDB refuses to open', async ({ page }) => {
+	const refuse = () => {
+		IDBFactory.prototype.open = () => {
+			throw new DOMException('', 'SecurityError');
+		};
+	};
+
+	test('no folder chosen: IndexedDB is not opened, since the list would wait for it', async ({ page }) => {
 		await page.addInitScript(() => {
-			IDBFactory.prototype.open = () => {
-				throw new DOMException('', 'SecurityError');
+			const open = IDBFactory.prototype.open;
+			IDBFactory.prototype.open = function (...given) {
+				(window as Acted).pressed!.push('opened');
+				return open.apply(this, given);
 			};
 		});
-		await works(page);
+		await openWith(page, TWO);
+		await expect(text(page)).toHaveText(OFFER);
+		await button(page, 'Nauja kaladė').click();
+		await wait(page);
+		await page.waitForTimeout(300);
+		expect(await pressed(page)).toEqual([]);
+	});
+
+	test('IndexedDB refuses to open: a folder cannot be taken, and the page says so', async ({ page }) => {
+		await page.addInitScript(refuse);
+		await openWith(page, TWO);
+		await choose(page);
+		await said(page, 'Šio aplanko naudoti nepavyko.');
+		await expect(text(page)).toHaveText(OFFER);
+		expect(await files(page)).toEqual({});
+	});
+
+	test('IndexedDB refuses to open a folder chosen before: the list works without the block', async ({ page }) => {
+		await chosenFolder(page);
+		await page.addInitScript(refuse);
+		await page.reload();
+		await expect(button(page, 'Įkelti iš failo')).toBeVisible();
+		await expect(block(page)).toHaveCount(0);
+		await button(page, 'Nauja kaladė').click();
+		await expect(page.locator('article.deck-item')).toHaveCount(3);
 	});
 
 	test('IndexedDB does not answer in time: the list is drawn without the block, and nothing is pushed in later', async ({ page }) => {
+		await chosenFolder(page);
 		await page.addInitScript(() => {
 			const open = IDBFactory.prototype.open;
 			IDBFactory.prototype.open = function (...given) {
 				const late = new EventTarget() as unknown as IDBOpenDBRequest;
 				window.setTimeout(() => {
 					const request = open.apply(this, given);
-					for (const name of ['upgradeneeded', 'success'] as const)
-						request.addEventListener(name, (event) => {
-							Object.defineProperty(late, 'result', { configurable: true, value: request.result });
-							late[`on${name}`]?.(event as IDBVersionChangeEvent);
-						});
+					request.addEventListener('success', (event) => {
+						Object.defineProperty(late, 'result', { value: request.result });
+						late.onsuccess?.(event);
+					});
 				}, 1000);
 				return late;
 			};
 		});
-		await openWith(page, TWO);
+		await page.reload();
 		await expect(button(page, 'Įkelti iš failo')).toBeVisible();
 		await page.clock.fastForward(2500);
 		await page.waitForTimeout(300);
@@ -207,7 +239,7 @@ test.describe('a browser that cannot keep or write a folder', () => {
 		await page.goto('#/decks/g1');
 		await expect(page.getByRole('heading', { name: 'Gatvė ir kt.' })).toBeVisible();
 		await page.goto('#/decks');
-		await expect(text(page)).toHaveText(OFFER);
+		await expect(text(page)).toHaveText(WRITING);
 	});
 });
 

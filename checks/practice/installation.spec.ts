@@ -89,6 +89,7 @@ test('a browser that offers nothing: no button', async ({ page }) => {
 
 test('Chrome finds no fault with the manifest, whose icons are images of their size', async ({ page, context, request }) => {
 	await page.goto('#/decks');
+	await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 	const session: CDPSession = await context.newCDPSession(page);
 	const { url, errors, data } = await session.send('Page.getAppManifest');
 	expect(new URL(url).pathname).toBe('/practice/app.webmanifest');
@@ -108,9 +109,12 @@ test('Chrome finds no fault with the manifest, whose icons are images of their s
 	}
 });
 
-test('only the practice page names the manifest', async ({ page }) => {
+test('only the practice page names the manifest, and not while the page is still loading', async ({ page }) => {
+	await page.clock.install();
 	for (const [path, count] of [['./', 1], ['../', 0], ['../zodynas/noun/gatve.html', 0]] as const) {
 		await page.goto(path);
+		await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+		await page.clock.runFor(3000);
 		await expect(page.locator('link[rel="manifest"]')).toHaveCount(count);
 	}
 });

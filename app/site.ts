@@ -1,4 +1,5 @@
 import { absolute, escape, page, SITE_NAME } from './html';
+import { MANIFEST } from './install';
 import { DECK_LABELS, LABELS } from './labels';
 import { LOAD_FAILED_ID, LOADING_BAR_ID, LOADING_SCRIPT, LOADING_STATUS_ID, RETRY_ID } from './loading';
 import { indexOf, type Release } from './releases';
@@ -20,7 +21,6 @@ export const DEFAULT_COUNT = 10;
 export const START_SCRIPT = 'start.js';
 export const SENTENCES_SCRIPT = 'sentences.js';
 export const DECKS_SCRIPT = 'decks.js';
-export const MANIFEST = 'app.webmanifest';
 
 export type PracticeOptions = { css: string; startScript: string; script: string; deckScript: string; releases: Release[]; links: Record<string, string>; baseUrl?: string; topics?: MenuTopic[] };
 
@@ -42,7 +42,7 @@ function indexPage(newest: Release, baseUrl: string | undefined, topics: MenuTop
 		baseUrl,
 		topics,
 		trail: trail([{ text: LABELS.home, href: PORTAL_PATH }, { text: LABELS.title }], TRAIL_ID),
-		head: `<link rel="manifest" href="${MANIFEST}">\n<script type="module" src="${START_SCRIPT}" blocking="render" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n<script>${LOADING_SCRIPT}</script>\n`,
+		head: `<script type="module" src="${START_SCRIPT}" blocking="render" data-view-sentences="${SENTENCES_SCRIPT}" data-view-decks="${DECKS_SCRIPT}"></script>\n<script>${LOADING_SCRIPT}</script>\n`,
 		main: `<h1 id="content" tabindex="-1">${LABELS.title}</h1>
 <div id="no-script">
 <p>${escape(LABELS.noScript)}</p>
