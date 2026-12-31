@@ -66,8 +66,12 @@ test.describe('the deck list', () => {
 	test('with no deck, says where forms are added and offers a new deck; the introduction names both places', async ({ page }) => {
 		await openWith(page, null);
 		await expect(page.getByText('Kaladžių dar nėra. Sukurkite kaladę arba pridėkite formas žodyno straipsnių puslapiuose.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Nauja kaladė' })).toBeVisible();
+		await expect(page.locator('#decks').getByRole('button')).toHaveText(['Nauja kaladė', 'Įkelti iš failo']);
+		await expect(page.locator('.keeping, .deck-copies')).toHaveCount(0);
 		await expect(page.locator('#intro')).toHaveText('Kaladės laikomos tik šioje naršyklėje. Formas į kaladę pridėkite kaladės puslapyje arba žodyno straipsnių puslapiuose.');
+		await page.getByRole('button', { name: 'Nauja kaladė' }).click();
+		await expect(page.locator('.deck-item h2')).toBeFocused();
+		await expect(page.locator('.keeping')).toBeVisible();
 	});
 
 	test('an empty deck is deleted at once, with the focus on the heading', async ({ page }) => {

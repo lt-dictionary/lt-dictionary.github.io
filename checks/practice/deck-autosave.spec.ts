@@ -80,7 +80,7 @@ const copied = async (page: Page, name = TODAY) => JSON.parse((await files(page)
 async function wait(page: Page): Promise<void> {
 	await page.clock.fastForward(3000);
 }
-async function chosenFolder(page: Page, decks: Stored | null = TWO): Promise<void> {
+async function chosenFolder(page: Page, decks = TWO): Promise<void> {
 	await openWith(page, decks);
 	await choose(page);
 	await expect(button(page, 'Neberašyti')).toBeVisible();
@@ -139,14 +139,30 @@ test.describe('choosing a folder', () => {
 		await said(page, 'Šio aplanko naudoti nepavyko.');
 	});
 
-	test('no deck yet: the first copy comes with the first deck', async ({ page }) => {
-		await chosenFolder(page, null);
-		await expect(text(page)).toHaveText('Kaladžių kopijos rašomos į aplanką „kalades“. Kopijų dar nėra.');
-		expect(await files(page)).toEqual({});
+	test('no deck yet: nothing about copies until the first deck', async ({ page }) => {
+		await openWith(page, null);
+		await expect(button(page, 'Nauja kaladė')).toBeVisible();
+		await expect(block(page)).toHaveCount(0);
 		await button(page, 'Nauja kaladė').click();
-		await wait(page);
+		await expect(text(page)).toHaveText(OFFER);
+		await choose(page);
 		await expect(text(page)).toHaveText(WRITING);
 		expect((await copied(page))!.decks).toHaveLength(1);
+	});
+
+	test('the only deck deleted: the folder is still named, the next deck is copied, and ending without a deck leaves the focus on the heading', async ({ page }) => {
+		await chosenFolder(page, state('g1', [TWO.decks[0]]));
+		await remove(page, 'Gatvė ir kt.');
+		await expect(text(page)).toHaveText(WRITING);
+		await button(page, 'Nauja kaladė').click();
+		await wait(page);
+		await expect.poll(async () => (await copied(page))!.decks[0].id).not.toBe('g1');
+		await page.locator('article.deck-item').getByRole('button', { name: /veiksmai$/ }).click();
+		await button(page, 'Ištrinti').click();
+		await expect(page.locator('article.deck-item')).toHaveCount(0);
+		await button(page, 'Neberašyti').click();
+		await expect(block(page)).toHaveCount(0);
+		await expect(page.locator('h1')).toBeFocused();
 	});
 });
 
@@ -379,14 +395,16 @@ test.describe('the days of the copies', () => {
 
 test.describe('a folder that already holds copies', () => {
 	const older = { 'kalades-2026-12-20.json': copyOf(state('v1', [TWO.decks[1]]), '2026-12-20') };
-	const holding = async (page: Page, held: Record<string, string>, decks: Stored | null = null) => {
+	const holding = async (page: Page, held: Record<string, string>, decks: Stored) => {
 		await openWith(page, decks);
 		await put(page, held);
 		await choose(page);
 	};
 
+	const EMPTY = deck('e1', 'Tuščia', '2026-12-30', []);
+
 	test('decks the browser lost come back, and the copies go on', async ({ page }) => {
-		await holding(page, { ...older, 'kalades-2026-12-29.json': copyOf(TWO, '2026-12-29') });
+		await holding(page, { ...older, 'kalades-2026-12-29.json': copyOf(TWO, '2026-12-29') }, state('e1', [EMPTY]));
 		await expect(dialog(page)).toContainText('Kopija išsaugota 2026-12-29.');
 		expect(await dialog(page).getByRole('listitem').allTextContents()).toEqual(['Gatvė ir kt.: nauja kaladė, 2 kortelės', 'Veiksmažodžiai: nauja kaladė, 1 kortelė']);
 		await expect(dialog(page).getByRole('button')).toHaveText(['Įkelti', 'Neįkelti', 'Atšaukti']);
@@ -394,13 +412,12 @@ test.describe('a folder that already holds copies', () => {
 		await inDialog(page, 'Įkelti').click();
 		await said(page, 'Kaladės įkeltos iš aplanko.');
 		await expect(button(page, 'Neberašyti')).toBeFocused();
-		expect(await stored(page)).toEqual(TWO);
-		// Nothing changed since that copy, so there is no other one.
-		await expect(text(page)).toContainText('Paskutinė kopija: 2026-12-29.');
-		await button(page, 'Nauja kaladė').click();
-		await wait(page);
+		expect((await stored(page)).decks).toEqual([EMPTY, ...TWO.decks]);
 		await expect(text(page)).toHaveText(WRITING);
 		expect((await copied(page))!.decks).toHaveLength(3);
+		await button(page, 'Nauja kaladė').click();
+		await wait(page);
+		await expect.poll(async () => (await copied(page))!.decks.length).toBe(4);
 	});
 
 	test('not loading: the decks stay, and the copy of the day is replaced, as the window says', async ({ page }) => {
@@ -447,7 +464,7 @@ test.describe('a folder that already holds copies', () => {
 	});
 
 	test('an unreadable latest copy gives way to the one before it', async ({ page }) => {
-		await holding(page, { ...older, 'kalades-2026-12-29.json': '{"version":' });
+		await holding(page, { ...older, 'kalades-2026-12-29.json': '{"version":' }, state('e1', [EMPTY]));
 		await expect(dialog(page)).toContainText('Kopija išsaugota 2026-12-20.');
 	});
 

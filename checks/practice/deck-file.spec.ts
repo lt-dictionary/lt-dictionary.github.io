@@ -374,6 +374,20 @@ test.describe('decks changed while the window is open', () => {
 		expect((await stored(page)).decks[0].cards).toEqual([GEN_PL, ABATIJA, ACC_PL]);
 	});
 
+	test('the first deck created in another tab leaves the window open', async ({ page, context }) => {
+		await openWith(page, null);
+		await choose(page, fileOf(state('v1', [VERBS])));
+		await expect(dialog(page)).toBeVisible();
+		const tab = await context.newPage();
+		await tab.goto('#/decks');
+		await tab.getByRole('button', { name: 'Nauja kaladė' }).click();
+		await expect(page.locator('article.deck-item')).toHaveCount(1);
+		await expect(dialog(page)).toBeFocused();
+		await inDialog(page, 'Įkelti').click();
+		await said(page, LOADED);
+		expect((await stored(page)).decks).toHaveLength(2);
+	});
+
 	test('the last place taken: no deck is deleted, and the page says that not all fitted', async ({ page, context }) => {
 		await openWith(page, state('m0', empty(9)));
 		await choose(page, fileOf(state('v1', [VERBS])));

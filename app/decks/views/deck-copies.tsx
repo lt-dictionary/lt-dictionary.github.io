@@ -17,10 +17,11 @@ const CHOOSE = 'choose-folder';
 const END = 'end-copies';
 
 type Asked = { handle: FileSystemDirectoryHandle; found: FoundCopy; joined: Joined; replaced: boolean };
-type Props = { copies: Copying; act: Act; focus: (id: string) => void; say: (text: string) => void };
+/** `offered`: false without a deck, when there is nothing to copy yet; a folder chosen before is shown all the same. */
+type Props = { copies: Copying; offered: boolean; act: Act; focus: (id: string) => void; say: (text: string) => void };
 
 /** The folder the copies go to, or the button that chooses one, and the window that asks about copies found in it. */
-export function DeckCopies({ copies, act, focus, say }: Props) {
+export function DeckCopies({ copies, offered, act, focus, say }: Props) {
 	const [asked, setAsked] = useState<Asked | null>(null);
 	const [ready, setReady] = useState(installing);
 	const unusable = () => say(L.copies.unusable);
@@ -51,7 +52,7 @@ export function DeckCopies({ copies, act, focus, say }: Props) {
 	};
 
 	const allow = () => allowCopying().then((allowed) => (allowed ? focus(END) : say(L.copies.refused)), unusable);
-	const end = () => endCopying().then(() => focus(CHOOSE), unusable);
+	const end = () => endCopying().then(() => focus(offered ? CHOOSE : DECK_HEADING), unusable);
 	const askToInstall = async () => {
 		await install(ready!).catch(() => undefined);
 		setReady(installing());
@@ -65,6 +66,7 @@ export function DeckCopies({ copies, act, focus, say }: Props) {
 		</Button>
 	);
 	if (copies.kind === 'unavailable' && !ready) return null;
+	if (!offered && !asked && (copies.kind === 'unavailable' || copies.kind === 'none')) return null;
 	return (
 		<div class="deck-copies">
 			{copies.kind === 'unavailable' ? null : (

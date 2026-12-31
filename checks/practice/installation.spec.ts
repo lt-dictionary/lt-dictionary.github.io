@@ -60,10 +60,25 @@ for (const [name, outcome] of [
 	});
 
 test('ready before the decks are opened from the sentence form', async ({ page }) => {
+	await openWith(page, GATVE_DECK);
 	await page.goto('#/sentences');
+	await page.reload();
 	await expect(page.locator('#nustatymai')).toBeVisible();
 	await offer(page, 'accepted');
 	await page.goto('#/decks');
+	await expect(button(page)).toBeVisible();
+});
+
+test('ready without a deck: the button waits for the first one', async ({ page }) => {
+	await openWith(page, null);
+	await page.goto('#/sentences');
+	await page.reload();
+	await expect(page.locator('#nustatymai')).toBeVisible();
+	await offer(page, 'accepted');
+	await page.goto('#/decks');
+	await expect(page.getByRole('button', { name: 'Nauja kaladė' })).toBeVisible();
+	await expect(button(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Nauja kaladė' }).click();
 	await expect(button(page)).toBeVisible();
 });
 

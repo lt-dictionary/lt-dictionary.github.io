@@ -36,24 +36,31 @@ export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps)
 	};
 	const dropped = confirmingNew ? deckDroppedByNew(state) : undefined;
 	const ordered = state.decks.slice().sort((a, b) => (a.updatedAt === b.updatedAt ? 0 : a.updatedAt > b.updatedAt ? -1 : 1));
+	const empty = !state.decks.length;
+	const newDeck = (
+		<p class="actions">
+			<Button
+				kind="filled"
+				icon={ADD}
+				onClick={() => {
+					if (!deckDroppedByNew(state)) return addDeck();
+					setConfirmingNew(true);
+					focus('confirm-new');
+				}}
+			>
+				{L.newDeck}
+			</Button>
+		</p>
+	);
 	return (
 		<>
-			<KeepingNote keeping={keeping} onKept={onKept} say={say} />
-			<DeckCopies copies={copies} act={act} focus={focus} say={say} />
+			{empty ? null : <KeepingNote keeping={keeping} onKept={onKept} say={say} />}
+			<DeckCopies copies={copies} offered={!empty} act={act} focus={focus} say={say} />
+			{empty ? <p>{L.empty}</p> : null}
+			{/* The button changes places, not the files: their open window must outlast the first deck, which another tab may store. */}
+			{empty ? newDeck : null}
 			<DeckFiles state={state} copied={copies.kind === 'writing'} act={act} say={say} />
-			<p class="actions">
-				<Button
-					kind="filled"
-					icon={ADD}
-					onClick={() => {
-						if (!deckDroppedByNew(state)) return addDeck();
-						setConfirmingNew(true);
-						focus('confirm-new');
-					}}
-				>
-					{L.newDeck}
-				</Button>
-			</p>
+			{empty ? null : newDeck}
 			{dropped ? (
 				<div class="confirm" role="group" aria-labelledby="confirm-new-text">
 					<p id="confirm-new-text">{willDelete(dropped.name)}</p>
@@ -67,7 +74,6 @@ export function DeckList({ state, act, focus, keeping, onKept, say }: ListProps)
 					</p>
 				</div>
 			) : null}
-			{state.decks.length ? null : <p>{L.empty}</p>}
 			{ordered.map((deck) => (
 				<DeckItem
 					key={deck.id}
