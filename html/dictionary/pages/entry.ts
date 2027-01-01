@@ -7,7 +7,7 @@ import { type Crumb, href, html, Html, join, page, scriptJson } from '../html';
 import { bothSpellings, spelled, spelledForms } from '../spelled';
 import { DECK_LABELS } from '../deck/labels';
 import { type CaseLink, cellKey, paradigmTable } from './paradigm-table';
-import { FEMININE, MASCULINE } from '../../../shared/icons';
+import { FEMININE, MASCULINE, MORE } from '../../../shared/icons';
 import { iconHtml } from '../../../shared/icons/render';
 import { withoutStress } from '../../../shared/spelling';
 import { STRESS_SCRIPT } from '../../../shared/stress';
@@ -128,7 +128,7 @@ export function entryPage({ key, display, listing, baseUrl, categories = [], sha
 		earlyScript: deck ? STRESS_SCRIPT : undefined,
 		main: html`<div class="word-head">
 <h1 id="content" tabindex="-1">${bothSpellings(display.stressedForms.join(', '), display.plain)}</h1>
-${deck ? html`<div id="word-menu" class="word-menu"><button type="button" class="btn btn-outline-primary word-menu-button" aria-expanded="false">${DECK_LABELS.menu}</button></div>
+${deck ? html`<div id="word-menu" class="word-menu"><button type="button" class="btn icon-button word-menu-button" aria-label="${DECK_LABELS.menu}" title="${DECK_LABELS.menu}" aria-expanded="false">${new Html(iconHtml(MORE))}</button></div>
 ` : ''}</div>
 <p class="facts">${join(facts, ' · ')}</p>
 ${categories.map(

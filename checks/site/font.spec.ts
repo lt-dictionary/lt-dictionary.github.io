@@ -35,7 +35,7 @@ const LATIN = ['/fonts/noto-sans-latin-400.woff2', '/fonts/noto-sans-latin-700.w
 
 for (const { path, texts } of [
 	{ path: '', texts: ['h1', '.menu-list summary'] },
-	{ path: 'zodynas/noun/gatve.html', texts: ['h1', 'td[data-cell="declension.plural.genitive"]', '.word-menu-button'] },
+	{ path: 'zodynas/noun/gatve.html', texts: ['h1', 'td[data-cell="declension.plural.genitive"]'] },
 	{ path: 'zodynas/verb/ryskinti.html', texts: ['h1', 'th[scope="row"]', 'td[data-cell]'] },
 	{ path: 'practice/#/decks', texts: ['h1', 'button[type="button"].btn-primary'] },
 	{ path: 'zodynas/nera/', texts: ['h1', 'main p'] }
@@ -44,6 +44,12 @@ for (const { path, texts } of [
 		await open(page, path);
 		for (const text of texts) expect(await drawnWith(page, text), text).toEqual(['Noto Sans site']);
 	});
+
+test('the actions in the menu of a word are in the site’s font', async ({ page }) => {
+	await open(page, 'zodynas/noun/gatve.html');
+	await page.getByRole('button', { name: 'Kirčiai ir pratybos' }).click();
+	expect(await drawnWith(page, '.word-menu-panel .action')).toEqual(['Noto Sans site']);
+});
 
 test('letters with a mark of their own under the stress mark, and Russian, come from the site’s font', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('stress-marks', 'on'));

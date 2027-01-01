@@ -36,9 +36,12 @@ h1 {
 	margin: 1rem 0 0.25rem;
 }
 
+/* Centred beside a higher button, the heading starts between two pixels, and a page scrolls by whole ones:
+   without the spare pixel the skip link may leave the heading's edge under the menu bar. */
 .word-head h1 {
 	min-width: 0;
 	margin: 0 0.5rem 0 0;
+	scroll-margin-top: 1px;
 }
 
 /* Its room is there from the first paint wherever the script will run, so nothing moves when it does. */
@@ -51,22 +54,6 @@ h1 {
 
 :root[data-stress] .word-menu {
 	display: block;
-}
-
-.word-menu-button::after {
-	content: '';
-	display: inline-block;
-	width: 0.4em;
-	height: 0.4em;
-	margin: 0 0.125rem 0.2em 0.5rem;
-	border-right: 2px solid currentColor;
-	border-bottom: 2px solid currentColor;
-	transform: rotate(45deg);
-}
-
-.word-menu-button[aria-expanded='true']::after {
-	margin-bottom: -0.1em;
-	transform: rotate(225deg);
 }
 
 .word-menu-panel {

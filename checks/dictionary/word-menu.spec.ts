@@ -117,6 +117,21 @@ test.describe('the switch of the stress marks', () => {
 });
 
 test.describe('the menu', () => {
+	test('opens from three dots at the edge of the column, which a screen reader and a tooltip name', async ({ page }) => {
+		await page.goto(GATVE);
+		const button = menuButton(page);
+		await expect(button).toHaveText('');
+		await expect(button).toHaveAccessibleName('Kirčiai ir pratybos');
+		await expect(button).toHaveAttribute('title', 'Kirčiai ir pratybos');
+		await expect(button).toHaveAttribute('aria-expanded', 'false');
+		await expect(button.locator('svg')).toHaveCount(1);
+		await expect(button.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+		await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect(button).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+		const right = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().right);
+		expect(Math.abs((await right('.word-menu-button')) - (await right('.word-head')))).toBeLessThanOrEqual(1);
+	});
+
 	test('of a noun holds the switch, the ways of answering and the actions, and moves nothing when it opens', async ({ page }) => {
 		await page.goto(GATVE);
 		const top = () => page.locator('.table-scroll').evaluate((block) => block.getBoundingClientRect().top + window.scrollY);
@@ -240,6 +255,15 @@ test.describe('the menu at 320 px', () => {
 			}
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 		});
+
+	test('has its button on the line of the heading', async ({ page }) => {
+		await page.goto(GATVE);
+		const word = (await heading(page).boundingBox())!;
+		const button = (await menuButton(page).boundingBox())!;
+		const middle = button.y + button.height / 2;
+		expect(middle).toBeGreaterThan(word.y);
+		expect(middle).toBeLessThan(word.y + word.height);
+	});
 
 	test('takes its room before the script runs, so the table does not move', async ({ page }) => {
 		const top = () => page.locator('.table-scroll').evaluate((block) => block.getBoundingClientRect().top);

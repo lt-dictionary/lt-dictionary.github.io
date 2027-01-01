@@ -16,7 +16,7 @@ const saveButton = (page: Page) => page.getByRole('button', { name: 'Išsaugoti 
 const loadButton = (page: Page) => page.getByRole('button', { name: 'Įkelti iš failo' });
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Įkelti kalades iš failo?' });
 const inDialog = (page: Page, name: string) => dialog(page).getByRole('button', { name, exact: true });
-const lines = (page: Page) => dialog(page).getByRole('listitem').allTextContents();
+const lines = (page: Page) => dialog(page).getByRole('listitem');
 const said = (page: Page, text: string) => expect(page.getByRole('status').filter({ hasText: text })).toHaveCount(1);
 const day = (page: Page) => page.locator('.deck-files > p');
 
@@ -163,7 +163,7 @@ test.describe('asking before loading', () => {
 		await openWith(page, mine);
 		await choose(page, file);
 		await expect(dialog(page)).toContainText('Failas išsaugotas 2026-12-30.');
-		expect(await lines(page)).toEqual(['Gatvė ir kt.: pridedama kortelių: 5', 'Veiksmažodžiai: nauja kaladė, 80 kortelių']);
+		await expect(lines(page)).toHaveText(['Gatvė ir kt.: pridedama kortelių: 5', 'Veiksmažodžiai: nauja kaladė, 80 kortelių']);
 		await expect(dialog(page).getByRole('checkbox')).toHaveCount(0);
 		expect(await stored(page)).toEqual(mine);
 		await inDialog(page, 'Įkelti').click();
@@ -186,7 +186,7 @@ test.describe('asking before loading', () => {
 		const answered = { ...waiting(GEN_PL, '2027-01-04'), results: [{ right: true, revealed: 0, answeredAt: '2026-12-29' }] };
 		await openWith(page, state('a', [deck('a', 'A', '2026-12-01', [GEN_PL]), deck('b', 'B', '2026-12-01', [GEN_PL]), deck('c', 'C', '2026-12-01', [ABATIJA])]));
 		await choose(page, fileOf(state('a', [deck('a', 'A', '2026-12-01', [answered]), deck('b', 'B', '2026-12-01', [answered, ACC_PL]), deck('c', 'C', '2026-12-01', [ABATIJA])])));
-		expect(await lines(page)).toEqual(['A: atnaujinama kortelių: 1', 'B: pridedama kortelių: 1, atnaujinama: 1', 'C: be pakeitimų']);
+		await expect(lines(page)).toHaveText(['A: atnaujinama kortelių: 1', 'B: pridedama kortelių: 1, atnaujinama: 1', 'C: be pakeitimų']);
 	});
 
 	for (const [name, close] of [
@@ -244,7 +244,7 @@ test.describe('asking before loading', () => {
 			localStorage.setItem(key, JSON.stringify(decks));
 		}, KEY);
 		await choose(page, text);
-		expect(await lines(page)).toEqual(['Gatvė ir kt.: pridedama kortelių: 1']);
+		await expect(lines(page)).toHaveText(['Gatvė ir kt.: pridedama kortelių: 1']);
 		await inDialog(page, 'Įkelti').click();
 		await said(page, LOADED);
 		expect((await stored(page)).decks[0].cards).toEqual(NINE);
@@ -256,7 +256,7 @@ test.describe('asking before loading', () => {
 		await deckAction(deckItem(page, 'Veiksmažodžiai'), 'Ištrinti');
 		await expect(deckItem(page, 'Veiksmažodžiai')).toHaveCount(0);
 		await choose(page, text);
-		expect(await lines(page)).toEqual(['Gatvė ir kt.: be pakeitimų', 'Veiksmažodžiai: nauja kaladė, 0 kortelių']);
+		await expect(lines(page)).toHaveText(['Gatvė ir kt.: be pakeitimų', 'Veiksmažodžiai: nauja kaladė, 0 kortelių']);
 	});
 });
 
@@ -315,7 +315,7 @@ test.describe('limits', () => {
 		const large = deck('g1', 'Gatvė ir kt.', '2026-12-01', copies(290, 'a'));
 		await openWith(page, state('g1', [large]));
 		await choose(page, fileOf(state('g1', [deck('g1', 'Gatvė ir kt.', '2026-12-01', copies(11, 'b')), VERBS])));
-		expect((await lines(page))[0]).toBe('Gatvė ir kt.: netelpa, kaladėje gali būti ne daugiau kaip 300 kortelių');
+		await expect(lines(page).first()).toHaveText('Gatvė ir kt.: netelpa, kaladėje gali būti ne daugiau kaip 300 kortelių');
 		await inDialog(page, 'Įkelti').click();
 		await said(page, LOADED);
 		expect((await stored(page)).decks).toEqual([large, VERBS]);
