@@ -386,10 +386,10 @@ describe('usage sections', () => {
 		expect(place).toMatch(/^Vieta <span class="note">\(kur\?\)<\/span>: <a href="\.\.\/noun\/vilnius\.html"><span class="stressed">Vìlniuje<\/span><span class="plain"> Vilniuje<\/span><\/a>, /);
 	});
 
-	test('the page of sėdė́ti asks ant ko?, and links griñdų only when grindys has a page', () => {
+	test('the page of sėdė́ti asks ant ko?, and links grindų̃ only when grindys has a page', () => {
 		const ant = both('añt', 'ant');
 		const table = `${ant} <a href="../noun/stalas.html">${both('stãlo', 'stalo')}</a>`;
-		const floor = both('griñdų', 'grindų');
+		const floor = both('grindų̃', 'grindų');
 		const [place] = slotsOf('verb/sedeti.html');
 		expect(place).toMatch(/^Vieta <span class="note">\(ant ko\?\)<\/span>: <span class="stressed">añt<\/span><span class="plain"> ant<\/span> <a /);
 		expect(place.endsWith(`${table}, ${ant} <a href="../noun/grindys.html">${floor}</a>`)).toBe(true);
